@@ -5,6 +5,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
+use Livewire\Livewire;
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::emailVerification());
@@ -24,6 +25,72 @@ test('unverified users are redirected to the email verification prompt', functio
     $response = $this->actingAs($user)->get(route('appearance.edit'));
 
     $response->assertRedirect(route('verification.notice'));
+});
+
+test('local users can register, log in and access protected pages without verifying their email', function () {
+    $user = User::factory()->unverified()->make();
+    $this->assertDatabaseMissing('users', ['email' => $user->email]);
+
+    app()->detectEnvironment(fn (): string => 'local');
+
+    $this->get(route('register'))->assertOk();
+    $this->post(route('register'), [
+        '_token' => csrf_token(),
+        'name' => $user->name,
+        'email' => $user->email,
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('appearance.edit'))->assertOk();
+    $this->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+
+    $this->post(route('logout'), ['_token' => csrf_token()])->assertRedirect(route('home'));
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+
+    $this->post(route('login'), [
+        '_token' => csrf_token(),
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->get(route('dashboard'))->assertOk();
+    $this->assertDatabaseHas('users', ['email' => $user->email, 'email_verified_at' => null]);
+});
+
+test('unverified users cannot open protected pages outside local development', function (string $environment) {
+    $user = User::factory()->unverified()->create();
+
+    app()->detectEnvironment(fn (): string => $environment);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->get(route('appearance.edit'))->assertRedirect(route('verification.notice'));
+})->with(['production', 'staging']);
+
+test('production enforces verification again on a protected Livewire update', function () {
+    $user = User::factory()->unverified()->create();
+
+    app()->detectEnvironment(fn (): string => 'local');
+
+    $page = $this->actingAs($user)->get(route('appearance.edit'))->assertOk();
+
+    preg_match('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);
+    expect($matches)->toHaveCount(2);
+
+    app()->detectEnvironment(fn (): string => 'production');
+
+    $this->postJson(Livewire::getUpdateUri(), [
+        '_token' => csrf_token(),
+        'components' => [[
+            'snapshot' => html_entity_decode($matches[1], ENT_QUOTES, 'UTF-8'),
+            'updates' => [],
+            'calls' => [],
+        ]],
+    ], ['X-Livewire' => 'true'])->assertForbidden();
 });
 
 test('email can be verified', function () {

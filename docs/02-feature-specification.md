@@ -40,7 +40,9 @@ The following task order is proposed. Only the first task is ready for a focused
 
 ## 3. P1-002 — Account management and security (PL-01, PL-08)
 
-Reuse Fortify. Proposed verification boundary: unverified users may access verification/resend, logout and essential account correction; verified users may access personal modules. Review direct passkey enrollment and registration rate limiting. Preserve recovery, password confirmation and two-factor flows. Define and test account lifecycle, export/deletion behavior, and permissions before launching publicly. No new auth provider or social login in this phase. Detailed policy and acceptance criteria pending.
+Reuse Fortify. For localhost development with `APP_ENV=local`, users can register, sign in, and access the dashboard and other authenticated pages before verifying their email. This does not set `email_verified_at`. Fortify's verification links and resend flow remain available. In production and all other environments, routes marked `verified` still require verification, including their Livewire updates. Password confirmation and other authentication controls continue to apply.
+
+Defer production email delivery and SMTP setup, end-to-end verification testing on the deployed origin, and further authentication hardening to deployment preparation. Review direct passkey enrollment and registration rate limiting at that point. Before public launch, define and test account export, deletion, and permissions. Recovery, password confirmation, two-factor authentication, and passkeys continue to use Fortify. Detailed production policy and acceptance criteria remain pending.
 
 ## 4. P1-003 — Profile and personal preferences (PL-02, PL-03)
 
