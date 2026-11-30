@@ -101,8 +101,8 @@ new #[Title('Security settings')] class extends Component {
                 'id' => $passkey->id,
                 'name' => $passkey->name,
                 'authenticator' => $passkey->authenticator,
-                'created_at_diff' => $passkey->created_at->diffForHumans(),
-                'last_used_at_diff' => $passkey->last_used_at?->diffForHumans(),
+                'created_at_diff' => $passkey->created_at->locale(app()->getLocale())->diffForHumans(),
+                'last_used_at_diff' => $passkey->last_used_at?->locale(app()->getLocale())->diffForHumans(),
             ])
             ->toArray();
     }

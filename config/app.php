@@ -1,5 +1,7 @@
 <?php
 
+$appName = env('APP_NAME', 'ISL MYself');
+
 return [
 
     /*
@@ -13,7 +15,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => $appName === 'Laravel' ? 'ISL MYself' : $appName,
 
     /*
     |--------------------------------------------------------------------------
@@ -78,11 +80,16 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => 'en',
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => 'en',
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+
+    'supported_locales' => [
+        'en' => 'English',
+        'km' => 'ខ្មែរ',
+    ],
 
     /*
     |--------------------------------------------------------------------------

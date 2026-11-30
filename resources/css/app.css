@@ -37,6 +37,10 @@
 }
 
 @layer base {
+    html:lang(km), [lang="km"] {
+        font-family: 'Noto Sans Khmer', 'Khmer OS System', 'Leelawadee UI', 'Khmer Sangam MN', system-ui, sans-serif;
+        line-height: 1.6;
+    }
 
     *,
     ::after,

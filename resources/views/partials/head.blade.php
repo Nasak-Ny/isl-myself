@@ -2,8 +2,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
 <title>
-    {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
+    {{ filled($title ?? null) ? __($title).' - '.config('app.name') : config('app.name') }}
 </title>
+
+<meta name="application-name" content="{{ config('app.name') }}" />
+<meta name="description" content="{{ __('A personal space for fitness, nutrition, and well-being.') }}" />
 
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">

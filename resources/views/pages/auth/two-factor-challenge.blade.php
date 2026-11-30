@@ -53,7 +53,7 @@
                                 x-model="code"
                                 length="6"
                                 name="code"
-                                label="OTP Code"
+                                :label="__('Authentication code')"
                                 label:sr-only
                                 class="mx-auto"
                              />
@@ -65,6 +65,8 @@
                             <flux:input
                                 type="text"
                                 name="recovery_code"
+                                :label="__('Recovery code')"
+                                label:sr-only
                                 x-ref="recovery_code"
                                 x-bind:required="showRecoveryInput"
                                 autocomplete="one-time-code"
