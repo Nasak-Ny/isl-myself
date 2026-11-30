@@ -8,6 +8,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read UserProfile|null $profile
+ * @property-read UserPreference $preferences
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -42,6 +45,23 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->locale !== null && array_key_exists($this->locale, config('app.supported_locales'))
             ? $this->locale
             : null;
+    }
+
+    /** @return HasOne<UserProfile, $this> */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(UserProfile::class);
+    }
+
+    /** @return HasOne<UserPreference, $this> */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(UserPreference::class)->withDefault();
+    }
+
+    public function displayName(): string
+    {
+        return $this->profile->display_name ?? $this->name;
     }
 
     /**
@@ -62,7 +82,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function initials(): string
     {
-        $initials = Str::initials($this->name, true);
+        $initials = Str::initials($this->displayName(), true);
 
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)

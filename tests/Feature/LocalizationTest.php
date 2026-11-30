@@ -106,7 +106,7 @@ test('a separate Livewire request localizes validation for the account language'
 
     $page = $this->actingAs($user)->get(route('profile.edit'))
         ->assertOk()
-        ->assertSee('ការកំណត់ប្រវត្តិរូប - ISL MYself')
+        ->assertSee('ការកំណត់គណនី - ISL MYself')
         ->assertSee('Dashboard');
 
     preg_match('/wire:snapshot="([^"]+)"/', $page->getContent(), $matches);

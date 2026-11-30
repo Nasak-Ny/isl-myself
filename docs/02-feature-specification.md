@@ -46,7 +46,20 @@ Defer production email delivery and SMTP setup, end-to-end verification testing 
 
 ## 4. P1-003 — Profile and personal preferences (PL-02, PL-03)
 
-Separate authentication identity from optional personal and fitness-specific information. Support name, locale, theme, timezone and measurement units. Use canonical stored units and user-local dates. Do not require sex, date of birth, weight or height merely to use the platform; request them only when relevant, with clear purpose and eligibility rules. Proposed defaults: metric units, browser timezone when valid with configurable fallback. Define exact storage, validation and lifecycle in the detailed task specification.
+Account settings remain at `/settings/profile` and keep the existing name, email, and account management flows. Personal Profile (`/settings/personal-profile`) and Preferences (`/settings/preferences`) are private. They require authentication and verified email outside local development. Livewire saves check the same access conditions and only update the signed-in account. Appearance and Security retain their existing behavior.
+
+| Storage | Fields and behavior |
+| --- | --- |
+| `user_profiles` | Optional display name (100 characters), birth date, gender, and biography (500 characters). Gender is `male` or `female` when set. A missing or cleared display name falls back to the account name. All fields can be cleared. |
+| `user_preferences` | Valid IANA timezone, `metric` or `imperial` measurement system, and `12h` or `24h` time format. A missing row resolves to UTC, metric, and 12-hour time. A valid browser timezone can be selected explicitly and only persists on save. |
+
+Both models use a unique `user_id` foreign key with cascade deletion and belong to one user. Users can have one profile and one preference record. Existing users get effective defaults without a backfill. Language still uses `users.locale` through the existing switcher, and appearance stays in the existing Flux mechanism. These are separate from the new preference row.
+
+Birth dates are validated as real, nonfuture dates within the database-supported range and stored as DATE values in `Y-m-d` form. Show saved birth dates as `d M, Y` in English and use a translated month name in Khmer. General dates use `d/m/Y` (DD/MM/YYYY), and timestamps remain stored in UTC. `DateDisplay` formats dates at the point of display. Use effective preferences to resolve the user's local day before formatting. No age or date format preference is stored.
+
+**Acceptance criteria.** Owners can update or clear personal fields and save valid preferences in English or Khmer. Invalid values, guest access, non-local unverified access, and cross-account Livewire saves are rejected. Deleting an account removes both dependent records. Existing authentication, locale switching, and appearance settings continue to work. The new migrations are tested on isolated SQLite.
+
+**Limitations.** Date picker navigation and timezone suggestions use native browser controls and can vary by browser. Khmer copy needs native-speaker review. Age will be calculated when a feature needs it. Fitness measurements and unit conversion belong to later module specifications.
 
 ## 5. P1-004 — Onboarding (PL-02)
 

@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Models\UserPreference;
+use App\Models\UserProfile;
 use Livewire\Livewire;
 
 test('profile page is displayed', function () {
@@ -80,6 +82,8 @@ test('email verification status is unchanged when email address is unchanged', f
 
 test('user can delete their account', function () {
     $user = User::factory()->create();
+    UserProfile::factory()->for($user)->create();
+    UserPreference::factory()->for($user)->create();
 
     $this->actingAs($user);
 
@@ -93,6 +97,8 @@ test('user can delete their account', function () {
 
     expect($user->fresh())->toBeNull();
     expect(auth()->check())->toBeFalse();
+    $this->assertDatabaseMissing('user_profiles', ['user_id' => $user->id]);
+    $this->assertDatabaseMissing('user_preferences', ['user_id' => $user->id]);
 });
 
 test('correct password must be provided to delete account', function () {
