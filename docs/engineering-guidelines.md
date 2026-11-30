@@ -1,0 +1,35 @@
+# ISL MYself engineering guidelines
+
+## Laravel and Livewire
+
+- Follow the current Laravel, Blade, and Livewire patterns in the surrounding code. Prefer named routes for navigation. Use explicit PHP types and descriptive names, and use Artisan generators for new framework files.
+- Keep Livewire state server-side when it represents persisted data. Validate inputs and authorize actions on the server, including Livewire updates. Reuse Blade and Flux components for presentation and Alpine.js for local UI interaction.
+- Follow the repository layout and use the existing patterns before introducing an abstraction. Use Pint for PHP formatting.
+
+## Module boundaries and business logic
+
+- Build a modular monolith within the existing Laravel application. Keep platform concerns such as identity, preferences, and privacy separate from fitness records. Share logic when two modules have the same requirements. Add future domains when their scope is approved.
+- Keep components and controllers focused on input, authorization, and responses. Put calculations and workflows that span records in focused PHP classes within the relevant domain. Use database transactions for related writes that must succeed together.
+
+## Ownership, authorization, and privacy
+
+- Personal records belong to an authenticated user and are private by default. Determine ownership server-side and scope queries, lists, exports, and asset retrieval to the records the requester may access.
+- Define policy abilities and enforce them on reads and writes, including direct requests and Livewire actions. Keep shared catalogs distinct from personal entries. Give administrators specific capabilities and require explicit, revocable grants for any future sharing.
+- Keep sensitive files on private storage and authorize every download. Avoid recording personal values, tokens, or credentials in logs. Before public launch, verify production HTTPS, email delivery, and authentication flows, and document retention, backups, restore, export, and deletion.
+
+## Localization and historical records
+
+- Provide English and Khmer translations for shipped interface text, appropriate fonts and fallback behavior, and localized dates and numbers. Preserve the language of user-entered content. Use the user's intended local day for daily totals and consistent internal units for storage and calculations.
+- Preserve the logged values or version of a food, exercise, or template when subsequent edits would otherwise change history. Evaluate historical targets using their effective dates. Keep missing values distinct from zero, label estimates, and retain records when a user disables a module.
+
+## Testing
+
+- Add focused Pest coverage for behavior changes. Use feature tests for HTTP and Livewire behavior, factories for test records, and unit tests for calculations or rules that do not need the framework.
+- Keep the default suite isolated in SQLite memory with the database guard enabled. Use separate disposable infrastructure when checking behavior specific to MariaDB.
+- Test ownership with two unrelated users. Test authorized reads and writes, denied cross-user requests, list and export scoping, and that denied writes leave records intact. Cover historical behavior and both locale and timezone boundaries where they affect results.
+- Run relevant tests during development, then `composer ci:check` before review.
+
+## Dependencies and documentation
+
+- Use APIs that match the installed versions. Install from the committed lockfiles and get approval before adding, removing, or changing package versions. Review lockfile changes alongside the manifest.
+- Update the [PRD](01-product-requirements.md) when approved product scope changes. Keep setup commands in the [README](../README.md) and shared engineering decisions here. Use repository-relative paths and keep machine-specific settings, secrets, and personal data out of tracked documentation.

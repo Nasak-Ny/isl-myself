@@ -22,17 +22,32 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
+          extensions: pdo_sqlite, sqlite3
           tools: composer:v2
           coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install PHP Dependencies
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs
+
+      - name: Prepare Test Application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Build Assets
+        run: npm run build
 
       - name: Run CI Checks
         run: composer ci:check

@@ -1,0 +1,43 @@
+# ISL MYself
+
+ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a multi-user personal life management platform. The first release focuses on fitness, nutrition, and physical well-being, with private records and goals that each user can choose for themselves.
+
+The project is in **Phase 0: Technical Foundation**. The existing Laravel starter supplies authentication and account settings. Fitness and personal life modules are planned.
+
+## Stack and requirements
+
+- Laravel 13, Livewire 4, Alpine.js bundled with Livewire, Tailwind CSS 4, and Flux UI.
+- PHP 8.5 and Composer 2. Enable `pdo_sqlite` for tests even if you develop against MariaDB. For MariaDB development, also enable `pdo_mysql`.
+- Node.js 24.x (24.11.0 or newer) and npm. Vite Plus builds the frontend.
+
+## Fresh local setup
+
+1. Run `composer install` and `npm ci` to install the locked dependencies.
+2. Copy `.env.example` to `.env` if the file does not exist. Run `php artisan key:generate --no-interaction` only when initializing a fresh environment.
+3. For the default SQLite connection, create an empty `database/database.sqlite` file if none exists. For MariaDB, create a dedicated development database and configure its connection in the ignored `.env` file.
+4. Confirm that the connection belongs to your development environment, then run `php artisan migrate --no-interaction`. Run `npm run build` to generate the frontend assets.
+
+Keep credentials and generated keys in local or deployment configuration. Commit only example settings and placeholders.
+
+## Daily development and testing
+
+| Command | Purpose |
+| --- | --- |
+| `composer run dev` | Start the Laravel server, queue listener, and Vite. Open the address printed by the server. |
+| `npm run build` | Build the assets used by the app and page-rendering tests. |
+| `php artisan test --compact --no-interaction` | Run Pest. Add a test path or `--filter` for focused work. |
+| `composer ci:check` | Clear cached Laravel configuration, check Pint formatting, run PHPStan with Larastan, and run Pest. |
+
+Before running tests directly, run `php artisan config:clear --no-interaction` if the app configuration is cached. Build assets if the Vite manifest is missing. On Windows, use `npm.cmd` in PowerShell if script policy blocks `npm`. Use `php --ini` to find the active CLI configuration and enable `extension=pdo_sqlite` there if it is disabled. The optional `extension=sqlite3` can be enabled alongside it. Confirm with `php -m`.
+
+### Test database safety
+
+The feature suite uses SQLite `:memory:` and creates its schema on first use. It rejects cached or unsafe database configuration and exposes only its SQLite connection. Test cache, sessions, and mail use in-process stores, and queues run synchronously. No manual database migration is needed for this suite. Use a separate disposable instance and explicit configuration for any future MariaDB integration suite.
+
+GitHub Actions installs from both lockfiles, prepares a disposable application key, builds assets, and runs `composer ci:check` on PHP 8.5 and Node 24.x.
+
+## Project documents
+
+- [Product Requirements Document](docs/01-product-requirements.md)
+- [Release roadmap](docs/01-product-requirements.md#11-release-roadmap)
+- [Engineering guidelines](docs/engineering-guidelines.md)
