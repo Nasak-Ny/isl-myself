@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 /**
- * @phpstan-type Feature array{name: string, description: string, icon: string, available: bool, default_visible: bool, parent?: string, route?: string}
+ * @phpstan-type Feature array{name: string, description: string, icon: string, available: bool, default_visible: bool, parent?: string, route?: string, ability?: string}
  */
 final class FeatureRegistry
 {

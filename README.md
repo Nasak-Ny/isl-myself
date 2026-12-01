@@ -2,7 +2,7 @@
 
 ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a multi-user personal life management platform. The first release focuses on fitness, nutrition, and physical well-being, with private records and goals that each user can choose for themselves.
 
-The project is in **Phase 0: Technical Foundation**. The existing Laravel starter supplies authentication and account settings. Fitness and personal life modules are planned.
+The project is in **Phase 1: Platform Foundation**. Registration, onboarding, personal preferences, workspace visibility, and the personalized overview are available. Fitness tracking modules are planned for later phases.
 
 ## Stack and requirements
 
@@ -39,5 +39,6 @@ GitHub Actions installs from both lockfiles, prepares a disposable application k
 ## Project documents
 
 - [Product Requirements Document](docs/01-product-requirements.md)
+- [Feature specification](docs/02-feature-specification.md)
 - [Release roadmap](docs/01-product-requirements.md#11-release-roadmap)
 - [Engineering guidelines](docs/engineering-guidelines.md)

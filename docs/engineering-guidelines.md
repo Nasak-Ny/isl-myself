@@ -10,7 +10,7 @@
 
 - Build a modular monolith within the existing Laravel application. Keep platform concerns such as identity, preferences, and privacy separate from fitness records. Share logic when two modules have the same requirements. Add future domains when their scope is approved.
 - Keep components and controllers focused on input, authorization, and responses. Put calculations and workflows that span records in focused PHP classes within the relevant domain. Use database transactions for related writes that must succeed together.
-- Register implemented features in `config/workspace.php` with a stable `snake_case` key, localized metadata, availability and visibility defaults, and a parent domain for modules. Add named routes once they work. Use `FeatureRegistry::visibleTo()` for presentation and enforce access through the feature's own authorization policies. Preserve saved overrides and historical records when features are hidden or retired.
+- Register implemented features in `config/workspace.php` with a stable `snake_case` key, localized metadata, availability and visibility defaults, and a parent domain for modules. For workspace links, add a working named GET `route` that needs no supplied parameters and the corresponding authorization `ability`. `WorkspaceNavigation` uses `FeatureRegistry::visibleTo()` to resolve links. Enforce access through the feature's own policies and preserve records and overrides when features are hidden or retired.
 
 ## Ownership, authorization, and privacy
 

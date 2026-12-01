@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.3 | Status: P1-001 through P1-005 implemented; later tasks and domain specifications pending
+Version: 0.4 | Status: P1-001 through P1-006 implemented. Later tasks and domain specifications are pending.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -101,7 +101,17 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 7. P1-006 — Navigation and dashboard (PL-05)
 
-Create a responsive platform shell and useful empty state with routes to implemented features. Reuse existing layout and components. Show only actual user data; no fictional statistics in production. Keep mobile logging access convenient, and maintain language/theme behavior. Domain-specific widgets will be added when their data sources exist. Final visual design pending.
+**Application shell.** The authenticated layout uses the ISL MYself wordmark, a desktop sidebar, and a mobile drawer with a compact header. The shared account menu provides account settings, appearance access for eligible users, and logout. The existing language switcher and Flux light, dark, and system modes remain available. Navigation has a skip link, current-page indicators, and room for wrapped labels in English and Khmer.
+
+**Navigation.** Workspace links to Overview. Life domains shows effective domains and their authorized destinations. Personal links to Settings and My Modules for eligible accounts. `WorkspaceNavigation` consumes `FeatureRegistry::visibleTo()`. It ignores unavailable entries and includes a domain or module link only when the user can use the declared ability and its named GET route resolves without supplied parameters. Unlinked domains can appear as non-interactive labels. The controller passes the same resolved domains to the dashboard and its shell, so both surfaces use one preference lookup. Visibility controls presentation. Routes and actions still enforce verification, onboarding, and feature-specific authorization as appropriate.
+
+**Overview.** The dashboard greets the user by their effective display name and shows their current local date as DD/MM/YYYY. Domain cards use registry names, icons, and descriptions. Health & Fitness displays its development status. Quick access links lead to Personal Profile, Preferences, and My Modules. When all domains are hidden, the empty state links to My Modules and leaves saved choices intact. Cards and shortcuts stack at smaller widths.
+
+**Future integration.** Register a working named GET route and its authorization `ability` alongside localized metadata to surface a destination. Keep its own route and action authorization in place. Supported child modules can appear in both the sidebar and domain card through the same registry entry.
+
+**Acceptance criteria.** Guests, incomplete accounts, and unverified accounts outside local development follow the existing access rules. Eligible users see the right greeting, local date, and translated shell. Hiding or restoring a domain updates both surfaces for that account. Missing routes, unavailable modules, and denied destinations are omitted. Settings remain accessible when no domains are visible.
+
+**Limitations.** Dashboard content reflects implemented features. Domain-specific metrics and activity summaries depend on future modules. Khmer copy requires native-speaker review.
 
 ## 8. P1-007 — Review and exit criteria
 
