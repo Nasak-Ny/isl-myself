@@ -22,6 +22,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property string|null $locale
+ * @property int $onboarding_step
+ * @property Carbon|null $onboarding_completed_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -39,6 +41,24 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    public const FIRST_ONBOARDING_STEP = 1;
+
+    public const FINAL_ONBOARDING_STEP = 4;
+
+    protected $attributes = [
+        'onboarding_step' => self::FIRST_ONBOARDING_STEP,
+    ];
+
+    public function hasCompletedOnboarding(): bool
+    {
+        return $this->onboarding_completed_at !== null;
+    }
+
+    public function currentOnboardingStep(): int
+    {
+        return max(self::FIRST_ONBOARDING_STEP, min(self::FINAL_ONBOARDING_STEP, $this->onboarding_step));
+    }
 
     public function preferredLocale(): ?string
     {
@@ -73,6 +93,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'onboarding_step' => 'integer',
+            'onboarding_completed_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

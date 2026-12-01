@@ -46,6 +46,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function onboarded(): static
+    {
+        return $this->state(fn (): array => [
+            'onboarding_step' => User::FINAL_ONBOARDING_STEP,
+            'onboarding_completed_at' => now(),
+        ]);
+    }
+
     /**
      * Indicate that the model has two-factor authentication configured.
      */

@@ -42,7 +42,8 @@ test('local users can register, log in and access protected pages without verify
         'password_confirmation' => 'password',
     ])->assertRedirect(route('dashboard', absolute: false));
 
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('dashboard'))->assertRedirect(route('onboarding.index'));
+    $this->get(route('onboarding.index'))->assertOk();
     $this->get(route('appearance.edit'))->assertOk();
     $this->get(route('security.edit'))->assertRedirect(route('password.confirm'));
 
@@ -55,7 +56,8 @@ test('local users can register, log in and access protected pages without verify
         'password' => 'password',
     ])->assertRedirect(route('dashboard', absolute: false));
 
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('dashboard'))->assertRedirect(route('onboarding.index'));
+    $this->get(route('onboarding.index'))->assertOk();
     $this->assertDatabaseHas('users', ['email' => $user->email, 'email_verified_at' => null]);
 });
 

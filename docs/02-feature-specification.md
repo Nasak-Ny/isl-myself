@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.1 | Status: proposed Phase 1 baseline; later domain specifications pending
+Version: 0.2 | Status: P1-001 through P1-004 implemented; later tasks and domain specifications pending
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -8,7 +8,7 @@ Parent: `docs/01-product-requirements.md`. Follow the existing engineering guide
 
 ISL MYself (I Sror Lanh Myself, meaning I Love Myself) is a public-registration, multi-user personal life management platform. The first domain is Health & Fitness; other domains are candidates for later releases. Support English and Khmer, light and dark appearance, and private records with optional sharing in a later phase. Do not introduce React, replace the starter kit, change dependencies without approval, or upgrade the existing MariaDB instance as part of Phase 1. Keep the default test suite isolated in SQLite memory.
 
-The following task order is proposed. Only the first task is ready for a focused implementation request; subsequent tasks require detailed design and approval. The initial release also needs account export/deletion, goals, journals, analytics and minimal administration as described in the PRD; these are not all Phase 1 deliverables.
+Each remaining task requires its own implementation approval. The initial release also needs the account lifecycle, goals, journals, analytics, and minimal administration described in the PRD.
 
 ## 2. P1-001 — Branding and localization (PL-03)
 
@@ -63,7 +63,17 @@ Birth dates are validated as real, nonfuture dates within the database-supported
 
 ## 5. P1-004 — Onboarding (PL-02)
 
-After verification, introduce a resumable setup with optional profile preferences and choice of relevant domains/modules. Allow users to skip nonessential fields and revisit settings. Fitness goal and baseline data should be optional and handled by the fitness domain when implemented. Never invent measurements or default everyone to a weight-loss goal. Decide eligibility and onboarding completion rules before implementation.
+`/onboarding` (`onboarding.index`) guides eligible users through Welcome, Personal Profile, Preferences, and a final summary. Incomplete accounts entering the dashboard are sent to their saved step. Completed accounts go directly to the dashboard. Both routes use the existing authentication and email verification policy, including the local-only bypass. The onboarding redirect is applied to the dashboard entry point and can be reused for future protected modules. Logout, locale switching, verification, and settings retain their existing access rules.
+
+The migration adds `users.onboarding_step` (steps 1–4, default 1) and nullable `users.onboarding_completed_at`. Existing accounts start incomplete without fabricated personal data. Profile and preference edits use the existing records and the same validation as Settings. Display name, birth date, and gender are optional and prefilled when saved. Biography remains in Settings. Birth dates use localized month names for display and DATE storage, while general dates retain DD/MM/YYYY.
+
+Continue validates and saves the current step with its progress update. Back and Skip this step discard unsaved edits and preserve database values. The wizard resumes at the last persisted step after a new session. Language uses the existing account switcher and saves immediately, separately from the rest of the form. Changing language reloads the current step. A valid browser timezone is offered as an explicit suggestion, and absent preferences remain UTC, metric, and 12-hour time.
+
+The summary uses the effective display name and saved preferences. Get started on the final step and Skip setup record completion and send the user to the dashboard. Repeated completion leaves the original timestamp intact. Livewire verifies the signed-in account and the persisted step before saving, including stale requests.
+
+**Acceptance criteria.** Incomplete eligible accounts can resume, backtrack, skip optional steps, or finish. Invalid input and cross-account requests cannot change saved information. Guests are sent to sign-in, and unverified users outside local development must verify before onboarding. Completed accounts can open the dashboard and do not return to the wizard. The interface and validation are available in English and Khmer.
+
+**Limitations.** Unsaved edits are kept on the open page and are discarded on reload, including a language switch. Native date and timezone controls can vary by browser. Khmer copy still needs native-speaker review. Choosing modules belongs to P1-005.
 
 ## 6. P1-005 — Life domains and module management (PL-04)
 
@@ -79,4 +89,4 @@ Review registration and verification access, locale persistence, user isolation,
 
 ## 9. Open decisions and later specifications
 
-Adult eligibility and privacy/retention policy remain pending. English fallback, guest session locale, account locale storage, metric defaults, and proposed task order are recommendations, not owner-approved decisions. Final wordmark/logo and Khmer copy are subject to owner review. Fitness goals, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications. Do not implement those features from this foundation draft.
+Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Fitness goals, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.

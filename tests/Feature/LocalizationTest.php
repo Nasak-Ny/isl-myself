@@ -43,7 +43,7 @@ test('an unsupported stored guest locale falls back to English', function () {
 });
 
 test('accounts use the session language until they save a preference that survives signing out and back in', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->onboarded()->create();
 
     $this->withSession(['locale' => 'km'])
         ->actingAs($user)
@@ -72,7 +72,7 @@ test('accounts use the session language until they save a preference that surviv
 
 test('the language endpoint only changes the authenticated account', function () {
     $user = User::factory()->create(['locale' => 'en']);
-    $otherUser = User::factory()->create(['locale' => 'en']);
+    $otherUser = User::factory()->onboarded()->create(['locale' => 'en']);
 
     $this->actingAs($user)
         ->post(route('locale.update'), ['locale' => 'km', 'user_id' => $otherUser->id])
