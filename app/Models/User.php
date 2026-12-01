@@ -8,6 +8,7 @@ use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -77,6 +78,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function preferences(): HasOne
     {
         return $this->hasOne(UserPreference::class)->withDefault();
+    }
+
+    /** @return HasMany<UserFeaturePreference, $this> */
+    public function featurePreferences(): HasMany
+    {
+        return $this->hasMany(UserFeaturePreference::class);
     }
 
     public function displayName(): string

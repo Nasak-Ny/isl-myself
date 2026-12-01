@@ -1,0 +1,74 @@
+<?php
+
+use App\Support\FeatureRegistry;
+use Flux\Flux;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+new #[Title('My Modules')] class extends Component {
+    #[Locked]
+    public int $ownerId;
+
+    public mixed $showHealthFitness = false;
+
+    public function mount(FeatureRegistry $registry): void
+    {
+        Gate::authorize('manage-personal-settings');
+
+        $user = Auth::user();
+        $this->ownerId = $user->id;
+        $this->showHealthFitness = isset($registry->visibleTo($user)[FeatureRegistry::HEALTH_FITNESS]);
+    }
+
+    #[Computed]
+    public function healthFitness(): array
+    {
+        return app(FeatureRegistry::class)->all()[FeatureRegistry::HEALTH_FITNESS];
+    }
+
+    public function save(FeatureRegistry $registry): void
+    {
+        Gate::authorize('manage-personal-settings');
+        abort_unless(Auth::id() === $this->ownerId, 403);
+
+        $validated = $this->validate(
+            ['showHealthFitness' => ['required', 'boolean:strict']],
+            attributes: ['showHealthFitness' => __('Workspace visibility')],
+        );
+
+        $registry->setVisibility(Auth::user(), FeatureRegistry::HEALTH_FITNESS, $validated['showHealthFitness']);
+
+        Flux::toast(variant: 'success', text: __('Module preferences saved.'));
+    }
+}; ?>
+
+<section class="w-full">
+    @include('partials.settings-heading')
+
+    <x-pages::settings.layout :heading="__('My Modules')" :subheading="__('Choose what appears in your workspace.')">
+        <form wire:submit="save" class="flex flex-col items-start gap-6">
+            <flux:card class="flex w-full flex-col gap-5">
+                <div class="flex items-start gap-3">
+                    <flux:icon :name="$this->healthFitness['icon']" class="size-5 shrink-0" aria-hidden="true" />
+
+                    <div class="min-w-0">
+                        <flux:heading level="2">{{ __($this->healthFitness['name']) }}</flux:heading>
+                        <flux:text>{{ __($this->healthFitness['description']) }}</flux:text>
+                    </div>
+                </div>
+
+                <flux:switch
+                    wire:model="showHealthFitness"
+                    :label="__('Show :domain in my workspace', ['domain' => __($this->healthFitness['name'])])"
+                    :description="__('Hiding a feature keeps its data.')"
+                />
+            </flux:card>
+
+            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+        </form>
+    </x-pages::settings.layout>
+</section>

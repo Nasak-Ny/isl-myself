@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.2 | Status: P1-001 through P1-004 implemented; later tasks and domain specifications pending
+Version: 0.3 | Status: P1-001 through P1-005 implemented; later tasks and domain specifications pending
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -77,7 +77,19 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 6. P1-005 — Life domains and module management (PL-04)
 
-Expose only implemented capabilities. Health & Fitness is the initial domain; future domains must not be represented as working features. Users can hide supported modules without deleting historical data. Prefer a code-defined registry of available modules plus user preferences over speculative generic schemas. Feature visibility is not authorization. Exact module preferences and navigation behavior pending.
+**Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
+
+**Availability.** Health & Fitness (`health_fitness`) is available as a workspace preference and visible by default. Its tracking features are under development. Fitness Goals, Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+
+**Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
+
+**Settings and authorization.** My Modules (`/settings/modules`, `modules.edit`) uses the existing settings layout. The Health & Fitness switch is labeled in English and Khmer, explains that hiding keeps data, and shows a confirmation after Save. Route and Livewire access follow the existing authentication and verification policy, including the local-only bypass. Saves use the current user's relationship and reject stale requests from another account. Visibility controls presentation. Each domain route and action still enforces its own policies and scopes queries to authorized records.
+
+**Future integration.** Navigation and dashboard consumers should use `FeatureRegistry::visibleTo()` and link only to authorized destinations that have a registered route. Data and individual preferences are retained when a feature is hidden. Onboarding remains a separate four-step flow.
+
+**Acceptance criteria.** The default applies without inserting records. Eligible users can hide and restore the workspace and see the choice after reopening settings. Parent visibility and availability override display of child modules while preserving their individual choices. Invalid keys, duplicate overrides, and unauthorized or stale writes are rejected. Deleting an account removes its overrides. Both locales render the settings page and confirmation, and existing onboarding and personal settings tests pass on isolated SQLite.
+
+**Limitations.** The workspace preference is saved in Settings. Navigation and dashboard integration belong to P1-006. Review Khmer wording with a native speaker. Project calendar time uses `Asia/Phnom_Penh` and PHP uses UTC, so local-day calculations must select a timezone explicitly. MariaDB `TIMESTAMP` interpretation also depends on the connection's session timezone. The current development session follows the server timezone at UTC+07:00, so timestamps written as timezone-less UTC strings can represent a different instant when read through a session using UTC. Review that conversion before introducing database-generated timestamps, changing the session timezone, or using SQL to group records by local day.
 
 ## 7. P1-006 — Navigation and dashboard (PL-05)
 
