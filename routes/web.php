@@ -11,6 +11,9 @@ Route::post('locale', LocaleController::class)->name('locale.update');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('onboarding', 'pages::onboarding')->name('onboarding.index');
     Route::get('dashboard', DashboardController::class)->middleware(EnsureOnboardingCompleted::class)->name('dashboard');
+    Route::view('fitness', 'fitness.index')
+        ->middleware([EnsureOnboardingCompleted::class, 'can:access-fitness'])
+        ->name('fitness.index');
 });
 
 require __DIR__.'/settings.php';

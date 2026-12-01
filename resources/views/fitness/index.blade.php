@@ -1,0 +1,50 @@
+<x-layouts::app :title="__('Health & Fitness')">
+    <div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8">
+        <flux:breadcrumbs role="navigation" :aria-label="__('Breadcrumbs')" class="flex-wrap">
+            <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item aria-current="page">{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <section aria-labelledby="fitness-heading" class="flex min-w-0 flex-col gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-9 dark:border-emerald-400/15 dark:bg-[#123427]">
+            <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-700 sm:size-14 dark:bg-white/10 dark:text-emerald-200">
+                <flux:icon.heart class="size-6" aria-hidden="true" />
+            </div>
+            <div class="min-w-0">
+                <h1 id="fitness-heading" class="text-3xl leading-tight font-semibold wrap-anywhere text-emerald-950 sm:text-4xl dark:text-white">{{ __('Health & Fitness') }}</h1>
+                <p class="mt-2 text-sm leading-relaxed text-emerald-900 sm:text-base dark:text-emerald-50/90">{{ __('Your workspace for fitness goals and body progress.') }}</p>
+            </div>
+        </section>
+
+        <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
+                    <flux:icon.clipboard-document-list class="size-5" aria-hidden="true" />
+                </div>
+                <div>
+                    <flux:heading level="2" size="lg">{{ __('Tracking is coming') }}</flux:heading>
+                    <flux:text class="mt-1">{{ __('Fitness records will appear here as tracking features are released.') }}</flux:text>
+                </div>
+            </flux:card>
+
+            <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
+                <flux:heading level="2" size="lg">{{ __('What comes next') }}</flux:heading>
+
+                <ul class="divide-y divide-zinc-200 dark:divide-white/10">
+                    @foreach ([
+                        ['icon' => 'identification', 'name' => 'Fitness profile', 'description' => 'Keep your fitness-specific details in one place.'],
+                        ['icon' => 'flag', 'name' => 'Fitness goals and phases', 'description' => 'Set goals and organize them into phases.'],
+                        ['icon' => 'chart-bar', 'name' => 'Body measurements and progress', 'description' => 'Log measurements and review changes over time.'],
+                    ] as $plannedFeature)
+                        <li class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                            <flux:icon :name="$plannedFeature['icon']" class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                            <div class="min-w-0 wrap-anywhere">
+                                <flux:heading level="3">{{ __($plannedFeature['name']) }}</flux:heading>
+                                <flux:text class="mt-1">{{ __($plannedFeature['description']) }}</flux:text>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </flux:card>
+        </div>
+    </div>
+</x-layouts::app>

@@ -46,7 +46,9 @@ test('the default dashboard uses one feature preference query and shows working 
         ->assertSeeText('Hello, Account Name')
         ->assertSeeHtml('<time datetime="2026-11-30">30/11/2026</time>')
         ->assertSeeText('Health & Fitness')
-        ->assertSeeText('Fitness tracking features are under development.')
+        ->assertSeeText('Goals and body progress tracking are coming next.')
+        ->assertSeeText('Open Health & Fitness')
+        ->assertSeeHtml('href="'.route('fitness.index').'"')
         ->assertSeeText('Quick access')
         ->assertSee(route('personal-profile.edit'))
         ->assertSee(route('preferences.edit'))
@@ -74,7 +76,8 @@ test('hiding and restoring a domain updates both workspace surfaces without affe
 
     $this->get(route('dashboard'))->assertOk()
         ->assertDontSeeText('Health & Fitness')
-        ->assertDontSeeText('Fitness tracking features are under development.')
+        ->assertDontSeeText('Goals and body progress tracking are coming next.')
+        ->assertDontSeeHtml('href="'.route('fitness.index').'"')
         ->assertSeeText('No life domains are visible')
         ->assertSee(route('modules.edit'))
         ->assertSee(route('profile.edit'));
@@ -82,11 +85,11 @@ test('hiding and restoring a domain updates both workspace surfaces without affe
     $this->get(route('appearance.edit'))->assertOk()->assertSeeText('System');
     $this->assertDatabaseHas('user_feature_preferences', ['user_id' => $owner->id, 'feature_key' => FeatureRegistry::HEALTH_FITNESS, 'is_enabled' => false]);
 
-    $this->actingAs($other)->get(route('dashboard'))->assertOk()->assertSeeText('Health & Fitness');
+    $this->actingAs($other)->get(route('dashboard'))->assertOk()->assertSeeHtml('href="'.route('fitness.index').'"');
 
     $this->actingAs($owner);
     Livewire::test('pages::settings.modules')->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
-    $this->get(route('dashboard'))->assertOk()->assertSeeText('Health & Fitness')->assertDontSeeText('No life domains are visible');
+    $this->get(route('dashboard'))->assertOk()->assertSeeHtml('href="'.route('fitness.index').'"')->assertDontSeeText('No life domains are visible');
     $this->get(route('preferences.edit'))->assertOk()->assertSeeText('Health & Fitness');
 });
 

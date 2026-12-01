@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Gate::define('manage-personal-settings', fn (User $user): bool => $user->hasVerifiedEmail() || app()->isLocal());
+        Gate::define('access-fitness', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
     }
 
     /**

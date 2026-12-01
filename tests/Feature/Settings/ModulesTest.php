@@ -22,8 +22,8 @@ test('my modules is linked from settings and renders only the workspace preferen
         ->assertHasNoErrors()
         ->assertDispatched('toast-show', slots: ['text' => $saved]);
 })->with([
-    'English' => ['en', 'My Modules', 'Fitness tracking features are under development.', 'Module preferences saved.'],
-    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'មុខងារតាមដានកាយសម្បទាកំពុងត្រូវបានអភិវឌ្ឍ។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
+    'English' => ['en', 'My Modules', 'Goals and body progress tracking are coming next.', 'Module preferences saved.'],
+    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'មុខងារគោលដៅ និងការតាមដានវឌ្ឍនភាពរាងកាយនឹងមាននៅដំណាក់កាលបន្ទាប់។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
 ]);
 
 test('a user can hide and restore their workspace without changing another account', function () {

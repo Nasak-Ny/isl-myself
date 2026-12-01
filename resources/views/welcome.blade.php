@@ -11,7 +11,9 @@
 
         <main class="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-16 sm:py-24">
             <section class="max-w-2xl space-y-6">
-                <h1 class="text-4xl font-semibold sm:text-6xl">{{ __('Take care of yourself, one day at a time.') }}</h1>
+                <h1 class="text-4xl font-semibold sm:text-6xl">
+                    {{ __('Take care of yourself, one day at a time.') }}
+                </h1>
 
                 <p class="max-w-lg text-base text-zinc-600 sm:text-lg dark:text-zinc-300">
                     {{ __('ISL MYself means I Love Myself. We are building a personal space for fitness, nutrition, and well-being.') }}

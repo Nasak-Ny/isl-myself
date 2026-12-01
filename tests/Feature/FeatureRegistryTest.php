@@ -12,7 +12,9 @@ test('existing accounts see the workspace default without saving preference rows
     $visible = app(FeatureRegistry::class)->visibleTo($user);
 
     expect(array_keys($visible))->toBe([FeatureRegistry::HEALTH_FITNESS]);
-    expect($visible[FeatureRegistry::HEALTH_FITNESS])->not->toHaveKey('route');
+    expect($visible[FeatureRegistry::HEALTH_FITNESS])
+        ->toHaveKey('route', 'fitness.index')
+        ->toHaveKey('ability', 'access-fitness');
     $this->assertDatabaseEmpty('user_feature_preferences');
 });
 

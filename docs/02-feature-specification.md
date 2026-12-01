@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.5 | Status: Phase 1 complete for local development. Phase 2 — Goals and Body Progress is ready for detailed planning.
+Version: 0.6 | Status: Phase 1 complete for local development. P2-001 is implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -87,7 +87,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
 
-**Availability.** Health & Fitness (`health_fitness`) is available as a workspace preference and visible by default. Its tracking features are under development. Fitness Goals, Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+**Availability.** Health & Fitness (`health_fitness`) is visible by default. Its workspace destination was added in P2-001. Fitness Goals, Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
 
 **Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
 
@@ -105,7 +105,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Navigation.** Workspace links to Overview. Life domains shows effective domains and their authorized destinations. Personal links to Settings and My Modules for eligible accounts. `WorkspaceNavigation` consumes `FeatureRegistry::visibleTo()`. It ignores unavailable entries and includes a domain or module link only when the user can use the declared ability and its named GET route resolves without supplied parameters. Unlinked domains can appear as non-interactive labels. The controller passes the same resolved domains to the dashboard and its shell, so both surfaces use one preference lookup. Visibility controls presentation. Routes and actions still enforce verification, onboarding, and feature-specific authorization as appropriate.
 
-**Overview.** The dashboard greets the user by their effective display name and shows their current local date as DD/MM/YYYY. Domain cards use registry names, icons, and descriptions. Health & Fitness displays its development status. Quick access links lead to Personal Profile, Preferences, and My Modules. When all domains are hidden, the empty state links to My Modules and leaves saved choices intact. Cards and shortcuts stack at smaller widths.
+**Overview.** The dashboard greets the user by their effective display name and shows their current local date as DD/MM/YYYY. Domain cards use registry names, icons, and descriptions. The Health & Fitness card opens the workspace and describes the tracking features planned next. Quick access links lead to Personal Profile, Preferences, and My Modules. When all domains are hidden, the empty state links to My Modules and leaves saved choices intact. Cards and shortcuts stack at smaller widths.
 
 **Future integration.** Register a working named GET route and its authorization `ability` alongside localized metadata to surface a destination. Keep its own route and action authorization in place. Supported child modules can appear in both the sidebar and domain card through the same registry entry.
 
@@ -137,3 +137,29 @@ The summary uses the effective display name and saved preferences. Get started o
 ## 9. Open decisions and later specifications
 
 Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Fitness goals, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
+
+## 10. Phase 2 — Goals and Body Progress
+
+P2-001 is implemented. P2-002 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+
+| Task | Scope |
+| --- | --- |
+| P2-001 | Fitness workspace |
+| P2-002 | Fitness profile |
+| P2-003 | Fitness goals |
+| P2-004 | Fitness phases |
+| P2-005 | Body measurements |
+| P2-006 | Measurement history |
+| P2-007 | Progress analytics |
+| P2-008 | Dashboard integration |
+| P2-009 | Phase 2 closeout |
+
+### P2-001 — Fitness workspace
+
+**Route and authorization.** `GET /fitness` (`fitness.index`) requires authentication, email verification under the existing local-only bypass policy, completed onboarding, and the `access-fitness` ability. The ability checks onboarding completion and reuses the existing account eligibility rule. Users with incomplete onboarding are redirected to setup. Visibility preferences control links on the dashboard and navigation. An eligible user can still open the URL after hiding the domain.
+
+**Registry and navigation.** The existing `health_fitness` entry adds `fitness.index`, `access-fitness`, and a translated description of planned tracking. `WorkspaceNavigation` resolves the link for eligible users. The sidebar and dashboard reuse the same entry and continue to honor existing per-user overrides, including the all-domains-hidden empty state. Unavailable trackers remain unregistered.
+
+**Workspace.** The Health & Fitness page uses the shared shell, an Overview breadcrumb, a tracking empty state, and a text preview of fitness profiles, goals and phases, and measurements and progress. It supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Planned features appear as text without destinations. Khmer copy requires native-speaker review. No migration is required.
+
+**Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview and planned capabilities without fictional data or placeholder links.
