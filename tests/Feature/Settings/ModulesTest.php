@@ -5,7 +5,7 @@ use App\Models\UserFeaturePreference;
 use App\Support\FeatureRegistry;
 use Livewire\Livewire;
 
-test('my modules is linked from settings and renders only the workspace preference in either language', function (string $locale, string $title, string $status, string $saved) {
+test('my modules is linked from settings and renders the workspace and profile preferences in either language', function (string $locale, string $title, string $status, string $saved) {
     $user = User::factory()->create(['locale' => $locale]);
     $this->actingAs($user);
 
@@ -17,6 +17,7 @@ test('my modules is linked from settings and renders only the workspace preferen
         ->assertDontSeeText('Workouts');
 
     Livewire::test('pages::settings.modules')
+        ->assertSet('showFitnessProfile', true)
         ->set('showHealthFitness', false)
         ->call('save')
         ->assertHasNoErrors()

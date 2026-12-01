@@ -4,12 +4,17 @@ return [
     'after_or_equal' => 'វាល :attribute ត្រូវតែជាថ្ងៃទី :date ឬក្រោយនេះ។',
     'array' => 'វាល :attribute ត្រូវតែជាបញ្ជី។',
     'before_or_equal' => 'វាល :attribute ត្រូវតែជាថ្ងៃទី :date ឬមុននេះ។',
+    'between' => [
+        'numeric' => 'វាល :attribute ត្រូវតែស្ថិតនៅចន្លោះ :min និង :max។',
+    ],
     'boolean' => 'វាល :attribute ត្រូវតែជាតម្លៃ ពិត ឬ មិនពិត។',
     'confirmed' => 'ការបញ្ជាក់ :attribute មិនត្រូវគ្នា។',
     'current_password' => 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវ។',
     'date_format' => 'វាល :attribute ត្រូវតែជាកាលបរិច្ឆេទត្រឹមត្រូវតាមទម្រង់ :format។',
+    'decimal' => 'វាល :attribute ត្រូវតែមានខ្ទង់ទសភាគ :decimal។',
     'email' => 'វាល :attribute ត្រូវតែជាអាសយដ្ឋានអ៊ីមែលត្រឹមត្រូវ។',
     'in' => 'ជម្រើសសម្រាប់វាល :attribute មិនត្រឹមត្រូវ។',
+    'integer' => 'វាល :attribute ត្រូវតែជាចំនួនគត់។',
     'lowercase' => 'វាល :attribute ត្រូវតែជាអក្សរតូច។',
     'max' => [
         'string' => 'វាល :attribute មិនអាចវែងលើសពី :max តួអក្សរទេ។',
@@ -17,6 +22,7 @@ return [
     'min' => [
         'string' => 'វាល :attribute ត្រូវតែមានយ៉ាងតិច :min តួអក្សរ។',
     ],
+    'numeric' => 'វាល :attribute ត្រូវតែជាលេខ។',
     'password' => [
         'letters' => 'វាល :attribute ត្រូវតែមានអក្សរយ៉ាងតិចមួយតួ។',
         'mixed' => 'វាល :attribute ត្រូវតែមានទាំងអក្សរធំ និងអក្សរតូច។',

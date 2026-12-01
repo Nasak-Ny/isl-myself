@@ -2,7 +2,7 @@
 
 ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a multi-user personal life management platform. The first release focuses on fitness, nutrition, and physical well-being, with private records and goals that each user can choose for themselves.
 
-**Phase 1 — Platform Foundation is complete for local development.** **Phase 2 — Goals and Body Progress** has begun with the Health & Fitness workspace (`/fitness`). Eligible users can open it from the sidebar or Overview and manage its visibility in My Modules. Fitness profiles, goals, and body measurements are planned for later tasks.
+**Phase 1 — Platform Foundation is complete for local development.** **Phase 2 — Goals and Body Progress** includes the Health & Fitness workspace (`/fitness`) and an optional Fitness profile (`/fitness/profile`). Eligible users can save private fitness details and manage workspace links in My Modules. Fitness goals and body measurements are planned for later tasks.
 
 Public deployment requirements remain open, including production email delivery and authentication verification, maintained hosting and database infrastructure, and full account data lifecycle policies. See the [Phase 1 closeout](docs/02-feature-specification.md#8-p1-007--review-and-exit-criteria) for the full list and verification results.
 

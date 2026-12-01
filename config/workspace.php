@@ -13,5 +13,15 @@ return [
             'route' => 'fitness.index',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::FITNESS_PROFILE => [
+            'name' => 'Fitness profile',
+            'description' => 'Manage your optional fitness details.',
+            'icon' => 'identification',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.profile',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];

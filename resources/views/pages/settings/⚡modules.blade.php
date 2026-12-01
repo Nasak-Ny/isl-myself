@@ -3,6 +3,7 @@
 use App\Support\FeatureRegistry;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -15,13 +16,17 @@ new #[Title('My Modules')] class extends Component {
 
     public mixed $showHealthFitness = false;
 
+    public mixed $showFitnessProfile = false;
+
     public function mount(FeatureRegistry $registry): void
     {
         Gate::authorize('manage-personal-settings');
 
         $user = Auth::user();
         $this->ownerId = $user->id;
-        $this->showHealthFitness = isset($registry->visibleTo($user)[FeatureRegistry::HEALTH_FITNESS]);
+        $selected = $registry->selectedFor($user);
+        $this->showHealthFitness = isset($selected[FeatureRegistry::HEALTH_FITNESS]);
+        $this->showFitnessProfile = isset($selected[FeatureRegistry::FITNESS_PROFILE]);
     }
 
     #[Computed]
@@ -30,17 +35,31 @@ new #[Title('My Modules')] class extends Component {
         return app(FeatureRegistry::class)->all()[FeatureRegistry::HEALTH_FITNESS];
     }
 
+    #[Computed]
+    public function fitnessProfileFeature(): array
+    {
+        return app(FeatureRegistry::class)->all()[FeatureRegistry::FITNESS_PROFILE];
+    }
+
     public function save(FeatureRegistry $registry): void
     {
         Gate::authorize('manage-personal-settings');
         abort_unless(Auth::id() === $this->ownerId, 403);
 
         $validated = $this->validate(
-            ['showHealthFitness' => ['required', 'boolean:strict']],
-            attributes: ['showHealthFitness' => __('Workspace visibility')],
+            [
+                'showHealthFitness' => ['required', 'boolean:strict'],
+                'showFitnessProfile' => ['required', 'boolean:strict'],
+            ],
+            attributes: ['showHealthFitness' => __('Workspace visibility'), 'showFitnessProfile' => __('Fitness profile visibility')],
         );
 
-        $registry->setVisibility(Auth::user(), FeatureRegistry::HEALTH_FITNESS, $validated['showHealthFitness']);
+        $user = Auth::user();
+
+        DB::transaction(function () use ($registry, $user, $validated): void {
+            $registry->setVisibility($user, FeatureRegistry::HEALTH_FITNESS, $validated['showHealthFitness']);
+            $registry->setVisibility($user, FeatureRegistry::FITNESS_PROFILE, $validated['showFitnessProfile']);
+        });
 
         Flux::toast(variant: 'success', text: __('Module preferences saved.'));
     }
@@ -65,6 +84,14 @@ new #[Title('My Modules')] class extends Component {
                     wire:model="showHealthFitness"
                     :label="__('Show :domain in my workspace', ['domain' => __($this->healthFitness['name'])])"
                     :description="__('Hiding a feature keeps its data.')"
+                />
+
+                <flux:separator />
+
+                <flux:switch
+                    wire:model="showFitnessProfile"
+                    :label="__('Show :domain in my workspace', ['domain' => __($this->fitnessProfileFeature['name'])])"
+                    :description="__('The profile link appears when both Fitness profile and Health & Fitness are shown.')"
                 />
             </flux:card>
 

@@ -35,6 +35,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  * @property-read UserProfile|null $profile
  * @property-read UserPreference $preferences
+ * @property-read FitnessProfile|null $fitnessProfile
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -72,6 +73,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function profile(): HasOne
     {
         return $this->hasOne(UserProfile::class);
+    }
+
+    /** @return HasOne<FitnessProfile, $this> */
+    public function fitnessProfile(): HasOne
+    {
+        return $this->hasOne(FitnessProfile::class);
     }
 
     /** @return HasOne<UserPreference, $this> */

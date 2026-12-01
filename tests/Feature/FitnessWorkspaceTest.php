@@ -5,14 +5,15 @@ use App\Models\UserFeaturePreference;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Gate;
 
-test('eligible accounts see a localized fitness workspace and the active sidebar destination', function (string $locale, string $heading, string $emptyState, string $plannedProfile) {
+test('eligible accounts see a localized fitness workspace and the active sidebar destination', function (string $locale, string $heading, string $profilePrompt, string $profileTitle) {
     $user = User::factory()->onboarded()->create(['locale' => $locale]);
 
     $response = $this->actingAs($user)->get(route('fitness.index'))->assertOk()
         ->assertSeeHtml('<html lang="'.$locale.'"')
         ->assertSeeText($heading)
-        ->assertSeeText($emptyState)
-        ->assertSeeText($plannedProfile);
+        ->assertSeeText($profilePrompt)
+        ->assertSeeText($profileTitle)
+        ->assertSeeHtml('href="'.route('fitness.profile').'"');
 
     $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR, 'UTF-8');
     expect($document->querySelector('h1')?->textContent)->toBe($heading);
@@ -20,8 +21,8 @@ test('eligible accounts see a localized fitness workspace and the active sidebar
     expect($document->querySelector('[data-flux-breadcrumbs] a')?->getAttribute('href'))->toBe(route('dashboard'));
     expect($document->querySelector('#workspace-content ul a'))->toBeNull();
 })->with([
-    'English' => ['en', 'Health & Fitness', 'Tracking is coming', 'Fitness profile'],
-    'Khmer' => ['km', 'សុខភាព និងកាយសម្បទា', 'មុខងារតាមដាននឹងមានឆាប់ៗនេះ', 'ប្រវត្តិរូបកាយសម្បទា'],
+    'English' => ['en', 'Health & Fitness', 'Add optional details about your height, activity, and training.', 'Fitness profile'],
+    'Khmer' => ['km', 'សុខភាព និងកាយសម្បទា', 'អ្នកអាចបន្ថែមព័ត៌មានអំពីកម្ពស់ សកម្មភាព និងការហាត់ប្រាណ។', 'ប្រវត្តិរូបកាយសម្បទា'],
 ]);
 
 test('guests are redirected to sign in from the fitness workspace', function () {

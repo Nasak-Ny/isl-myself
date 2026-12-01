@@ -12,6 +12,8 @@ final class FeatureRegistry
 {
     public const HEALTH_FITNESS = 'health_fitness';
 
+    public const FITNESS_PROFILE = 'fitness_profile';
+
     /** @return array<string, Feature> */
     public function all(): array
     {
@@ -19,16 +21,24 @@ final class FeatureRegistry
     }
 
     /** @return array<string, Feature> */
-    public function visibleTo(User $user): array
+    public function selectedFor(User $user): array
     {
         $overrides = $user->featurePreferences()->pluck('is_enabled', 'feature_key');
-        $visible = array_filter(
+
+        return array_filter(
             $this->all(),
             fn (array $feature, string $key): bool => $feature['available'] && $overrides->get($key, $feature['default_visible']),
             ARRAY_FILTER_USE_BOTH,
         );
 
-        return array_filter($visible, fn (array $feature): bool => ! isset($feature['parent']) || isset($visible[$feature['parent']]));
+    }
+
+    /** @return array<string, Feature> */
+    public function visibleTo(User $user): array
+    {
+        $selected = $this->selectedFor($user);
+
+        return array_filter($selected, fn (array $feature): bool => ! isset($feature['parent']) || isset($selected[$feature['parent']]));
     }
 
     public function setVisibility(User $user, string $key, bool $enabled): void

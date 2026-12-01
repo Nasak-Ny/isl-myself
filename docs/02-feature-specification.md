@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.6 | Status: Phase 1 complete for local development. P2-001 is implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.7 | Status: Phase 1 complete for local development. P2-001 and P2-002 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -140,7 +140,7 @@ Adult eligibility and privacy/retention policy remain pending. The implemented l
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 is implemented. P2-002 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 and P2-002 are implemented. P2-003 through P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -160,6 +160,27 @@ P2-001 is implemented. P2-002 through P2-009 are proposed and pending detailed s
 
 **Registry and navigation.** The existing `health_fitness` entry adds `fitness.index`, `access-fitness`, and a translated description of planned tracking. `WorkspaceNavigation` resolves the link for eligible users. The sidebar and dashboard reuse the same entry and continue to honor existing per-user overrides, including the all-domains-hidden empty state. Unavailable trackers remain unregistered.
 
-**Workspace.** The Health & Fitness page uses the shared shell, an Overview breadcrumb, a tracking empty state, and a text preview of fitness profiles, goals and phases, and measurements and progress. It supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Planned features appear as text without destinations. Khmer copy requires native-speaker review. No migration is required.
+**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 replaces the Fitness profile preview with a working destination when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
 
 **Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview and planned capabilities without fictional data or placeholder links.
+
+### P2-002 — Fitness profile
+
+**Purpose.** The private, optional profile stores a current reference height and self-selected fitness details. The responsive form prefills saved information, supports clearing each field, links to Preferences for units, and confirms successful saves. The available options and validation feedback support English and Khmer.
+
+| Field | Storage and validation |
+| --- | --- |
+| `height_cm` | Nullable `DECIMAL(5,2)`, canonical centimeters. Height must be equivalent to 50–300 cm inclusive. These bounds are data-entry limits. |
+| `training_experience` | Nullable string up to 32 characters. `beginner`, `intermediate`, or `advanced`. The user chooses using the descriptions on the form. |
+| `activity_level` | Nullable string up to 32 characters. `sedentary`, `lightly_active`, `moderately_active`, `very_active`, or `extremely_active`. It describes overall daily activity. |
+| `training_environment` | Nullable string up to 32 characters. `gym`, `home`, `outdoor`, or `mixed`. |
+
+**Height conversion.** The form uses the account's saved metric or imperial preference. Metric entry accepts centimeters with up to two decimal places. Imperial entry uses whole feet from 0 to 9 and inches from 0 to 11.999 with up to three decimal places. A blank imperial part counts as zero when the other is filled. Both blank parts clear height. Conversion uses exactly 2.54 cm per inch, validates the combined height before rounding, and rounds once to two decimal places for storage. Imperial prefill uses up to three decimal places, rounded inward at the storage bounds so resaving the displayed number preserves the stored height. An open form must be reloaded if its units change elsewhere.
+
+**Storage and ownership.** `fitness_profiles` has its own ID, timestamps, and a unique foreign key to `users` with cascade deletion. `User::fitnessProfile()` and `FitnessProfile::user()` are one-to-one. Existing accounts start without a record. Opening or saving an entirely blank new form leaves it that way. Clearing an existing profile sets its fields to null. Repeated saves update the same row. General profile information and dated fitness records remain in their respective models.
+
+**Access and visibility.** `GET /fitness/profile` (`fitness.profile`) uses sign-in, the existing email verification policy and local-only bypass, completed onboarding, and `access-fitness`. The Livewire page rechecks that ability and the mounted account on later requests and writes through the signed-in user's relationship. The default-visible `fitness_profile` child of `health_fitness` uses the same ability and route in the registry. My Modules saves the child choice independently of its parent. The sidebar, dashboard, and fitness workspace show the link when both are visible. The fitness workspace distinguishes a blank profile from saved details without displaying the values. Eligible users can open their profile directly while its link is hidden.
+
+**Acceptance criteria.** Owners can create, edit, and clear optional details in either unit system. Invalid values and unauthorized or stale writes leave saved data intact. A profile is unique to its owner and is deleted with that account. Module and domain visibility remove and restore links while preserving the data. The isolated SQLite suite covers validation, conversion, ownership, and integration.
+
+**Limitations.** Height represents a current reference value. Historical measurements, fitness goals, phases, nutrition calculations, and recommendations belong to later specifications. Khmer wording requires native-speaker review. Run the new migration on the intended development database before opening the profile.
