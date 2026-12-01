@@ -14,6 +14,8 @@ final class FeatureRegistry
 
     public const FITNESS_PROFILE = 'fitness_profile';
 
+    public const FITNESS_GOALS = 'fitness_goals';
+
     /** @return array<string, Feature> */
     public function all(): array
     {

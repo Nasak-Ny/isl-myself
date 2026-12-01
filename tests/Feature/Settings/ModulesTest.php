@@ -5,7 +5,7 @@ use App\Models\UserFeaturePreference;
 use App\Support\FeatureRegistry;
 use Livewire\Livewire;
 
-test('my modules is linked from settings and renders the workspace and profile preferences in either language', function (string $locale, string $title, string $status, string $saved) {
+test('my modules is linked from settings and renders the workspace and child preferences in either language', function (string $locale, string $title, string $status, string $saved) {
     $user = User::factory()->create(['locale' => $locale]);
     $this->actingAs($user);
 
@@ -18,13 +18,14 @@ test('my modules is linked from settings and renders the workspace and profile p
 
     Livewire::test('pages::settings.modules')
         ->assertSet('showFitnessProfile', true)
+        ->assertSet('showFitnessGoals', true)
         ->set('showHealthFitness', false)
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('toast-show', slots: ['text' => $saved]);
 })->with([
-    'English' => ['en', 'My Modules', 'Goals and body progress tracking are coming next.', 'Module preferences saved.'],
-    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'មុខងារគោលដៅ និងការតាមដានវឌ្ឍនភាពរាងកាយនឹងមាននៅដំណាក់កាលបន្ទាប់។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
+    'English' => ['en', 'My Modules', 'Manage your fitness profile and goals. Body progress tracking is coming next.', 'Module preferences saved.'],
+    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'គ្រប់គ្រងប្រវត្តិរូប និងគោលដៅកាយសម្បទា។ ការតាមដានវឌ្ឍនភាពរាងកាយនឹងមាននៅដំណាក់កាលបន្ទាប់។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
 ]);
 
 test('a user can hide and restore their workspace without changing another account', function () {

@@ -15,15 +15,16 @@ class FitnessWorkspaceController extends Controller
         /** @var User $user */
         $user = $request->user();
         $domains = $navigation->domainsFor($user);
-        $profileLink = array_find(
-            $domains[FeatureRegistry::HEALTH_FITNESS]['modules'] ?? [],
-            fn (array $module): bool => $module['route'] === 'fitness.profile',
-        );
+        $modules = $domains[FeatureRegistry::HEALTH_FITNESS]['modules'] ?? [];
+        $profileLink = array_find($modules, fn (array $module): bool => $module['route'] === 'fitness.profile');
+        $goalsLink = array_find($modules, fn (array $module): bool => $module['route'] === 'fitness.goals');
 
         return view('fitness.index', [
             'domains' => $domains,
             'profileLink' => $profileLink,
             'hasFitnessProfileDetails' => $profileLink !== null && $user->fitnessProfile?->hasDetails() === true,
+            'goalsLink' => $goalsLink,
+            'activeGoalCount' => $goalsLink === null ? null : $user->goals()->fitness()->where('status', 'active')->count(),
         ]);
     }
 }

@@ -1,0 +1,317 @@
+<?php
+
+use App\Actions\SaveFitnessGoal;
+use App\Models\FitnessGoalTarget;
+use App\Models\Goal;
+use App\Models\User;
+use App\Models\UserPreference;
+use App\Support\FitnessGoalMeasurement;
+use Flux\Flux;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new #[Title('Fitness goals')] class extends Component {
+    use WithPagination;
+
+    #[Locked]
+    public int $ownerId;
+
+    #[Locked]
+    public string $statusFilter = 'active';
+
+    #[Locked]
+    public ?int $editingGoalId = null;
+
+    #[Locked]
+    public ?int $historyGoalId = null;
+
+    #[Locked]
+    public string $formMeasurementSystem;
+
+    public mixed $kind = 'custom';
+    public mixed $title = null;
+    public mixed $notes = null;
+    public mixed $startDate = null;
+    public mixed $targetDate = null;
+    public mixed $comparison = 'at_least';
+    public mixed $targetValue = null;
+    public mixed $targetUpperValue = null;
+
+    public function mount(): void
+    {
+        Gate::authorize('viewAny', Goal::class);
+        $user = Auth::user();
+        $this->ownerId = $user->id;
+        $this->formMeasurementSystem = $user->preferences->measurement_system;
+        $this->startDate = $user->preferences->localDate()->toDateString();
+    }
+
+    public function hydrate(): void
+    {
+        $this->authorizeOwner();
+    }
+
+    #[Computed]
+    public function preferences(): UserPreference
+    {
+        return $this->authorizeOwner()->preferences;
+    }
+
+    #[Computed]
+    public function goals(): Paginator
+    {
+        return $this->authorizeOwner()->goals()->fitness()
+            ->where('status', $this->statusFilter)
+            ->withTargetOn($this->preferences->localDate()->toDateString())
+            ->latest('id')
+            ->simplePaginate(8);
+    }
+
+    public function filter(string $status): void
+    {
+        $this->authorizeOwner();
+        abort_unless(isset(Goal::STATUSES[$status]), 404);
+        $this->statusFilter = $status;
+        $this->resetErrorBag('lifecycle');
+        $this->resetPage();
+    }
+
+    public function newGoal(): void
+    {
+        $user = $this->authorizeOwner();
+        Gate::authorize('create', Goal::class);
+
+        $this->resetValidation();
+        $this->reset('editingGoalId', 'kind', 'title', 'notes', 'targetDate', 'comparison', 'targetValue', 'targetUpperValue');
+        $this->startDate = $user->preferences->localDate()->toDateString();
+        $this->formMeasurementSystem = $user->preferences->measurement_system;
+        Flux::modal('goal-form')->show();
+    }
+
+    public function edit(int $goalId): void
+    {
+        $user = $this->authorizeOwner();
+        $goal = $user->goals()->fitness()->findOrFail($goalId);
+        Gate::authorize('update', $goal);
+        abort_unless($goal->isEditable(), 403);
+
+        $this->resetValidation();
+        $this->editingGoalId = $goal->id;
+        $this->kind = $goal->kind;
+        $this->title = $goal->title;
+        $this->notes = $goal->notes;
+        $this->startDate = $goal->start_date->toDateString();
+        $this->targetDate = $goal->target_date?->toDateString();
+        $this->formMeasurementSystem = $units = $user->preferences->measurement_system;
+        $target = $goal->targetOn(max($this->startDate, $user->preferences->localDate()->toDateString()));
+        $this->comparison = $target?->comparison ?? 'at_least';
+        $this->targetValue = $target === null ? null : FitnessGoalMeasurement::forDisplay($target->target_value, $goal->kind, $units);
+        $this->targetUpperValue = $target?->target_upper_value === null ? null : FitnessGoalMeasurement::forDisplay($target->target_upper_value, $goal->kind, $units);
+        Flux::modal('goal-form')->show();
+    }
+
+    public function save(SaveFitnessGoal $action): void
+    {
+        $user = $this->authorizeOwner();
+        $goal = $this->editingGoalId === null ? null : $user->goals()->fitness()->findOrFail($this->editingGoalId);
+        if ($goal === null) {
+            Gate::authorize('create', Goal::class);
+        } else {
+            Gate::authorize('update', $goal);
+        }
+
+        $preferences = $user->load('preferences')->preferences;
+        $today = $preferences->localDate()->toDateString();
+        $rules = [
+            'title' => ['required', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'kind' => ['required', 'string', Rule::in($goal === null ? array_keys(Goal::KINDS) : [$goal->kind])],
+        ];
+
+        if ($goal === null) {
+            $rules['startDate'] = ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.Goal::EARLIEST_DATE, 'before_or_equal:'.$today];
+        }
+
+        $details = $this->validate($rules, messages: [
+            'startDate.before_or_equal' => __('The start date cannot be in the future.'),
+        ], attributes: [
+            'title' => __('Goal title'), 'notes' => __('Notes'), 'kind' => __('Goal type'), 'startDate' => __('Start date'),
+        ]);
+
+        $startDate = $goal?->start_date->toDateString() ?? $details['startDate'];
+        $deadline = $this->validate([
+            'targetDate' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$startDate],
+        ], messages: [
+            'targetDate.after_or_equal' => __('The target date must be on or after the start date.'),
+        ], attributes: ['targetDate' => __('Target date')]);
+
+        $kind = $details['kind'];
+        if ($kind !== 'custom' && $preferences->measurement_system !== $this->formMeasurementSystem) {
+            throw ValidationException::withMessages(['goal' => __('Your measurement units changed. Reload this page before saving.')]);
+        }
+
+        $action->execute($user, $goal?->id, $kind, $startDate, [
+            'title' => trim($details['title']),
+            'notes' => filled($details['notes']) ? trim($details['notes']) : null,
+            'target_date' => filled($deadline['targetDate']) ? $deadline['targetDate'] : null,
+        ], $kind === 'custom' ? null : $this->validatedTarget($kind), $today);
+
+        if ($goal === null) {
+            $this->filter('active');
+        }
+
+        Flux::modal('goal-form')->close();
+        Flux::toast(variant: 'success', text: __('Goal saved.'));
+    }
+
+    public function changeStatus(int $goalId, string $status, SaveFitnessGoal $action): void
+    {
+        $action->transition($this->authorizeOwner(), $goalId, $status);
+        $this->resetErrorBag('lifecycle');
+        $this->resetPage();
+        Flux::toast(variant: 'success', text: __('Goal status updated.'));
+    }
+
+    public function showHistory(int $goalId): void
+    {
+        $this->readHistoryGoal($goalId);
+        $this->historyGoalId = $goalId;
+        $this->resetPage('historyPage');
+        Flux::modal('goal-target-history')->show();
+    }
+
+    #[Computed]
+    public function historyGoal(): ?Goal
+    {
+        return $this->historyGoalId === null ? null : $this->readHistoryGoal($this->historyGoalId);
+    }
+
+    #[Computed]
+    public function targetHistory(): ?Paginator
+    {
+        return $this->historyGoal?->targets()->latest('effective_from')->latest('id')->simplePaginate(8, pageName: 'historyPage');
+    }
+
+    private function authorizeOwner(): User
+    {
+        Gate::authorize('viewAny', Goal::class);
+        $user = Auth::user();
+        abort_unless($user->id === $this->ownerId, 403);
+
+        return $user;
+    }
+
+    private function readHistoryGoal(int $goalId): Goal
+    {
+        $goal = $this->authorizeOwner()->goals()->fitness()->findOrFail($goalId);
+        Gate::authorize('view', $goal);
+        abort_if($goal->kind === 'custom', 404);
+
+        return $goal;
+    }
+
+    /** @return array{comparison: string, target_value: string, target_upper_value: ?string} */
+    private function validatedTarget(string $kind): array
+    {
+        $units = $this->formMeasurementSystem;
+        $decimalPlaces = $units === 'imperial' ? 3 : 2;
+        $numberRules = ['bail', 'required', 'numeric', 'decimal:0,'.$decimalPlaces];
+        $values = $this->validate([
+            'comparison' => ['required', 'string', Rule::in(array_keys(FitnessGoalTarget::COMPARISONS))],
+            'targetValue' => $numberRules,
+            'targetUpperValue' => $this->comparison === 'range' ? $numberRules : ['exclude'],
+        ], attributes: [
+            'comparison' => __('Target condition'),
+            'targetValue' => $this->comparison === 'range' ? __('Lower target') : __('Target value'),
+            'targetUpperValue' => __('Upper target'),
+        ]);
+
+        $value = FitnessGoalMeasurement::forStorage((string) $values['targetValue'], $kind, $units, 'targetValue');
+        $upper = $values['comparison'] === 'range'
+            ? FitnessGoalMeasurement::forStorage((string) $values['targetUpperValue'], $kind, $units, 'targetUpperValue')
+            : null;
+
+        if ($upper !== null && $upper <= $value) {
+            throw ValidationException::withMessages(['targetUpperValue' => __('The upper target must be greater than the lower target at saved precision.')]);
+        }
+
+        return ['comparison' => $values['comparison'], 'target_value' => $value, 'target_upper_value' => $upper];
+    }
+}; ?>
+
+@use('App\Support\DateDisplay')
+
+<div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8">
+    <flux:breadcrumbs role="navigation" :aria-label="__('Breadcrumbs')" class="flex-wrap">
+        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item aria-current="page">{{ __('Fitness goals') }}</flux:breadcrumbs.item>
+    </flux:breadcrumbs>
+
+    <section aria-labelledby="fitness-goals-heading" class="flex min-w-0 flex-col gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-9 dark:border-emerald-400/15 dark:bg-[#123427]">
+        <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-700 sm:size-14 dark:bg-white/10 dark:text-emerald-200">
+            <flux:icon.flag class="size-6" aria-hidden="true" />
+        </div>
+
+        <div class="min-w-0 flex-1">
+            <h1 id="fitness-goals-heading" class="text-3xl leading-tight font-semibold wrap-anywhere text-emerald-950 sm:text-4xl dark:text-white">{{ __('Fitness goals') }}</h1>
+            <p class="mt-2 text-sm leading-relaxed text-emerald-900 sm:text-base dark:text-emerald-50/90">{{ __('Set private fitness goals and keep a history of how your targets change.') }}</p>
+        </div>
+
+        <flux:button wire:click="newGoal" variant="primary" icon="plus" class="self-start sm:self-center">{{ __('Create goal') }}</flux:button>
+    </section>
+
+    <div role="group" aria-label="{{ __('Filter goals by status') }}" class="flex flex-wrap gap-2">
+        @foreach (Goal::STATUSES as $status => $label)
+            <flux:button
+                size="sm"
+                :variant="$statusFilter === $status ? 'filled' : 'ghost'"
+                :aria-pressed="$statusFilter === $status ? 'true' : 'false'"
+                wire:click="filter('{{ $status }}')"
+            >{{ __($label) }}</flux:button>
+        @endforeach
+    </div>
+
+    <flux:error name="lifecycle" />
+
+    <div class="grid min-w-0 gap-4 lg:grid-cols-2">
+        @forelse ($this->goals as $goal)
+            @include('fitness.goal-card', ['goal' => $goal, 'units' => $this->preferences->measurement_system])
+        @empty
+            <flux:card class="flex flex-col items-start gap-2 lg:col-span-2">
+                <flux:heading level="2">{{ __('No goals with this status') }}</flux:heading>
+                <flux:text>{{ __('New goals appear under Active. Use the filters to see goals with another status.') }}</flux:text>
+            </flux:card>
+        @endforelse
+    </div>
+
+    <flux:pagination :paginator="$this->goals" />
+
+    <flux:modal name="goal-form" class="w-full max-w-xl">
+        @include('fitness.goal-form')
+    </flux:modal>
+
+    <flux:modal name="goal-target-history" class="w-full max-w-xl">
+        <flux:heading size="lg" level="2">{{ __('Target history') }}</flux:heading>
+        @if ($this->historyGoal)
+            <flux:text class="mt-1 wrap-anywhere">{{ $this->historyGoal->title }}</flux:text>
+            <ul class="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+                @foreach ($this->targetHistory as $target)
+                    <li wire:key="target-{{ $target->id }}" class="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                        <span class="text-sm font-medium">{{ FitnessGoalMeasurement::describe($target, $this->historyGoal->kind, $this->preferences->measurement_system) }}</span>
+                        <flux:text>{{ __('Effective :date', ['date' => DateDisplay::general($target->effective_from)]) }}</flux:text>
+                    </li>
+                @endforeach
+            </ul>
+            <flux:pagination :paginator="$this->targetHistory" />
+        @endif
+    </flux:modal>
+</div>

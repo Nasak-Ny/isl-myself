@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.7 | Status: Phase 1 complete for local development. P2-001 and P2-002 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.8 | Status: Phase 1 complete for local development. P2-001 through P2-003 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -87,7 +87,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
 
-**Availability.** Health & Fitness (`health_fitness`) is visible by default. Its workspace destination was added in P2-001. Fitness Goals, Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile and Fitness goals, are visible by default. Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
 
 **Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
 
@@ -136,11 +136,11 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 9. Open decisions and later specifications
 
-Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Fitness goals, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
+Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Fitness phases, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 and P2-002 are implemented. P2-003 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-003 are implemented. P2-004 through P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -160,7 +160,7 @@ P2-001 and P2-002 are implemented. P2-003 through P2-009 are proposed and pendin
 
 **Registry and navigation.** The existing `health_fitness` entry adds `fitness.index`, `access-fitness`, and a translated description of planned tracking. `WorkspaceNavigation` resolves the link for eligible users. The sidebar and dashboard reuse the same entry and continue to honor existing per-user overrides, including the all-domains-hidden empty state. Unavailable trackers remain unregistered.
 
-**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 replaces the Fitness profile preview with a working destination when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
+**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 and P2-003 add working Fitness profile and Fitness goals destinations when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
 
 **Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview and planned capabilities without fictional data or placeholder links.
 
@@ -183,4 +183,28 @@ P2-001 and P2-002 are implemented. P2-003 through P2-009 are proposed and pendin
 
 **Acceptance criteria.** Owners can create, edit, and clear optional details in either unit system. Invalid values and unauthorized or stale writes leave saved data intact. A profile is unique to its owner and is deleted with that account. Module and domain visibility remove and restore links while preserving the data. The isolated SQLite suite covers validation, conversion, ownership, and integration.
 
-**Limitations.** Height represents a current reference value. Historical measurements, fitness goals, phases, nutrition calculations, and recommendations belong to later specifications. Khmer wording requires native-speaker review. Run the new migration on the intended development database before opening the profile.
+**Limitations.** Height represents a current reference value. Historical measurements, fitness goals, phases, nutrition calculations, and recommendations follow their own specifications. Khmer wording requires native-speaker review. Apply the profile migration on the intended development database before opening the profile.
+
+### P2-003 — Fitness goals (PL-06)
+
+**Purpose and interface.** Eligible users can manage multiple private goals of any supported type. `GET /fitness/goals` (`fitness.goals`) uses the shared shell, breadcrumbs and paginated Active, Paused, Completed and Archived lists. Goal cards show title, type, status, start date, optional deadline and notes. Numeric goals show the current target in the account's units and provide paginated target history. Dates in lists and history use DD/MM/YYYY. The form uses native date controls. The interface supports English and Khmer, mobile and desktop layouts, and light, dark and system appearance.
+
+| Type | Stable key | Target |
+| --- | --- | --- |
+| Body weight | `body_weight` | 20–500 kg inclusive in storage. |
+| Waist circumference | `waist_circumference` | 30–300 cm inclusive in storage. |
+| Custom goal | `custom` | User-defined title and optional notes. Completion is manual and there are no numeric versions. |
+
+**Details and target validation.** Titles are required and limited to 120 characters. Notes are optional and limited to 2,000. Start date defaults to the user's local date and can be set from 01/01/1000 through that date. The optional target date must be on or after the start date. The start date, kind, and domain stay fixed after creation, preserving the initial target's effective date. Numeric goals require one value for `at_least` or `at_most` and two for `range`. A range must remain ordered at saved precision. Canonical bounds are technical data-entry limits. Server validation rejects nonfinite, zero, negative, malformed and out-of-range amounts.
+
+**Units and precision.** Metric forms accept up to two decimal places. Imperial forms accept up to three and convert with exactly 0.45359237 kg per pound or 2.54 cm per inch. Validation checks converted values before rounding once to two decimal places for storage. Imperial prefill rounds inward at the bounds so an unchanged displayed value round-trips. Forms must be reopened or reloaded if the saved units change before submission.
+
+**Schema and history.** `goals` belongs to `users` with cascade deletion. It stores the server-assigned `domain_key` (`health_fitness`), kind, details, status, civil `DATE` fields, completion and archive timestamps, and audit timestamps. The list index covers user, domain, status and ID. `fitness_goal_targets` belongs to `goals` with cascade deletion and stores the comparison, `DECIMAL(5,2)` lower or single value, nullable upper value, `effective_from` DATE and creation timestamp. Numeric goals create an initial version on the start date. Edits append a version on the user's current local date only when the canonical target or comparison changes. Historical lookups use the last version whose stored effective date is on or before the requested day, breaking same-day ties by highest ID. Timezone and unit preference changes leave historical dates and values intact. A later-dated version applies again when the user's local calendar reaches its effective date. Transactions keep details and target versions consistent on failed or concurrent saves.
+
+**Lifecycle.** Goals start active. Active goals can pause, paused goals can resume, and either can be edited, completed or archived. Completed goals can be archived. Archived goals are terminal. Completed and archived goals retain read access and target history. Completion and archive require confirmation and record their first timestamp. Repeated requests for the same status preserve timestamps, and archiving preserves any completion time. Deadlines and target values never cause automatic status changes. Individual goal deletion is unavailable.
+
+**Authorization and visibility.** The route uses sign-in, the existing email verification policy with its local-only bypass, completed onboarding, and `access-fitness`. A goal policy and user-scoped queries protect reads, drafts, edits, transitions and history. Livewire checks the mounted account on each request and returns 404 for inaccessible goals. `fitness_goals` is a default-visible child of `health_fitness` and appears in navigation and on the fitness overview. The overview shows the signed-in user's active goal count or an empty state. My Modules preserves the user's independent Goals choice when the parent is hidden. Direct access for eligible users and saved records are independent of visibility.
+
+**Acceptance criteria.** Owners can create and edit goals in the supported types and units, use lifecycle actions and filters, and view their own history. Invalid and denied changes leave stored records intact. Atomic writes, date boundaries, conversion round-trips, status timestamps, visibility and account deletion are covered by isolated database tests. No goal is required during onboarding.
+
+**Deferred requirements.** The future body measurement module supplies current weight and waist values. Progress analytics and automatic tracking are planned for P2-007. Fitness phases remain independent until their specification is approved. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.

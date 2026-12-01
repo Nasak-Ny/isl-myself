@@ -17,6 +17,7 @@ new #[Title('My Modules')] class extends Component {
     public mixed $showHealthFitness = false;
 
     public mixed $showFitnessProfile = false;
+    public mixed $showFitnessGoals = false;
 
     public function mount(FeatureRegistry $registry): void
     {
@@ -27,6 +28,7 @@ new #[Title('My Modules')] class extends Component {
         $selected = $registry->selectedFor($user);
         $this->showHealthFitness = isset($selected[FeatureRegistry::HEALTH_FITNESS]);
         $this->showFitnessProfile = isset($selected[FeatureRegistry::FITNESS_PROFILE]);
+        $this->showFitnessGoals = isset($selected[FeatureRegistry::FITNESS_GOALS]);
     }
 
     #[Computed]
@@ -41,6 +43,12 @@ new #[Title('My Modules')] class extends Component {
         return app(FeatureRegistry::class)->all()[FeatureRegistry::FITNESS_PROFILE];
     }
 
+    #[Computed]
+    public function fitnessGoalsFeature(): array
+    {
+        return app(FeatureRegistry::class)->all()[FeatureRegistry::FITNESS_GOALS];
+    }
+
     public function save(FeatureRegistry $registry): void
     {
         Gate::authorize('manage-personal-settings');
@@ -50,8 +58,13 @@ new #[Title('My Modules')] class extends Component {
             [
                 'showHealthFitness' => ['required', 'boolean:strict'],
                 'showFitnessProfile' => ['required', 'boolean:strict'],
+                'showFitnessGoals' => ['required', 'boolean:strict'],
             ],
-            attributes: ['showHealthFitness' => __('Workspace visibility'), 'showFitnessProfile' => __('Fitness profile visibility')],
+            attributes: [
+                'showHealthFitness' => __('Workspace visibility'),
+                'showFitnessProfile' => __('Fitness profile visibility'),
+                'showFitnessGoals' => __('Fitness goals visibility'),
+            ],
         );
 
         $user = Auth::user();
@@ -59,6 +72,7 @@ new #[Title('My Modules')] class extends Component {
         DB::transaction(function () use ($registry, $user, $validated): void {
             $registry->setVisibility($user, FeatureRegistry::HEALTH_FITNESS, $validated['showHealthFitness']);
             $registry->setVisibility($user, FeatureRegistry::FITNESS_PROFILE, $validated['showFitnessProfile']);
+            $registry->setVisibility($user, FeatureRegistry::FITNESS_GOALS, $validated['showFitnessGoals']);
         });
 
         Flux::toast(variant: 'success', text: __('Module preferences saved.'));
@@ -92,6 +106,11 @@ new #[Title('My Modules')] class extends Component {
                     wire:model="showFitnessProfile"
                     :label="__('Show :domain in my workspace', ['domain' => __($this->fitnessProfileFeature['name'])])"
                     :description="__('The profile link appears when both Fitness profile and Health & Fitness are shown.')"
+                />
+                <flux:switch
+                    wire:model="showFitnessGoals"
+                    :label="__('Show :domain in my workspace', ['domain' => __($this->fitnessGoalsFeature['name'])])"
+                    :description="__('The goals link appears when both Fitness goals and Health & Fitness are shown.')"
                 />
             </flux:card>
 

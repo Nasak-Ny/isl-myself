@@ -6,7 +6,7 @@ return [
     'features' => [
         FeatureRegistry::HEALTH_FITNESS => [
             'name' => 'Health & Fitness',
-            'description' => 'Goals and body progress tracking are coming next.',
+            'description' => 'Manage your fitness profile and goals. Body progress tracking is coming next.',
             'icon' => 'heart',
             'available' => true,
             'default_visible' => true,
@@ -21,6 +21,16 @@ return [
             'available' => true,
             'default_visible' => true,
             'route' => 'fitness.profile',
+            'ability' => 'access-fitness',
+        ],
+        FeatureRegistry::FITNESS_GOALS => [
+            'name' => 'Fitness goals',
+            'description' => 'Manage your private fitness goals.',
+            'icon' => 'flag',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.goals',
             'ability' => 'access-fitness',
         ],
     ],

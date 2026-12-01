@@ -15,47 +15,60 @@
             </div>
         </section>
 
-        <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-            <flux:card class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
-                <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
-                    <flux:icon :name="$profileLink['icon'] ?? 'clipboard-document-list'" class="size-5" aria-hidden="true" />
-                </div>
+        @if ($profileLink !== null || $goalsLink !== null)
+            <div class="grid min-w-0 gap-5 sm:grid-cols-2">
                 @if ($profileLink !== null)
-                    <div>
-                        <flux:heading level="2" size="lg">{{ __($profileLink['name']) }}</flux:heading>
-                        <flux:text class="mt-1">
-                            {{ $hasFitnessProfileDetails ? __('You have saved fitness details. You can update them anytime.') : __('Add optional details about your height, activity, and training.') }}
-                        </flux:text>
-                    </div>
-                    <flux:button :href="$profileLink['url']" size="sm" icon-trailing="chevron-right" wire:navigate>
-                        {{ __('Open :domain', ['domain' => __($profileLink['name'])]) }}
-                    </flux:button>
-                @else
-                    <div>
-                        <flux:heading level="2" size="lg">{{ __('Tracking is coming') }}</flux:heading>
-                        <flux:text class="mt-1">{{ __('Fitness records will appear here as tracking features are released.') }}</flux:text>
-                    </div>
+                    <flux:card class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                        <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
+                            <flux:icon :name="$profileLink['icon']" class="size-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <flux:heading level="2" size="lg">{{ __($profileLink['name']) }}</flux:heading>
+                            <flux:text class="mt-1">
+                                {{ $hasFitnessProfileDetails ? __('You have saved fitness details. You can update them anytime.') : __('Add optional details about your height, activity, and training.') }}
+                            </flux:text>
+                        </div>
+                        <flux:button :href="$profileLink['url']" size="sm" icon-trailing="chevron-right" class="mt-auto" wire:navigate>
+                            {{ __('Open :domain', ['domain' => __($profileLink['name'])]) }}
+                        </flux:button>
+                    </flux:card>
                 @endif
-            </flux:card>
+                @if ($goalsLink !== null)
+                    <flux:card class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                        <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
+                            <flux:icon :name="$goalsLink['icon']" class="size-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <flux:heading level="2" size="lg">{{ __($goalsLink['name']) }}</flux:heading>
+                            <flux:text class="mt-1">
+                                {{ $activeGoalCount === 0 ? __('You have no active fitness goals.') : __('Active goals: :count', ['count' => $activeGoalCount]) }}
+                            </flux:text>
+                        </div>
+                        <flux:button :href="$goalsLink['url']" size="sm" icon-trailing="chevron-right" class="mt-auto" wire:navigate>
+                            {{ __('Open :domain', ['domain' => __($goalsLink['name'])]) }}
+                        </flux:button>
+                    </flux:card>
+                @endif
+            </div>
+        @endif
 
-            <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
-                <flux:heading level="2" size="lg">{{ __('What comes next') }}</flux:heading>
+        <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
+            <flux:heading level="2" size="lg">{{ __('What comes next') }}</flux:heading>
 
-                <ul class="divide-y divide-zinc-200 dark:divide-white/10">
-                    @foreach ([
-                        ['icon' => 'flag', 'name' => 'Fitness goals and phases', 'description' => 'Set goals and organize them into phases.'],
-                        ['icon' => 'chart-bar', 'name' => 'Body measurements and progress', 'description' => 'Log measurements and review changes over time.'],
-                    ] as $plannedFeature)
-                        <li class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                            <flux:icon :name="$plannedFeature['icon']" class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                            <div class="min-w-0 wrap-anywhere">
-                                <flux:heading level="3">{{ __($plannedFeature['name']) }}</flux:heading>
-                                <flux:text class="mt-1">{{ __($plannedFeature['description']) }}</flux:text>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            </flux:card>
-        </div>
+            <ul class="divide-y divide-zinc-200 dark:divide-white/10">
+                @foreach ([
+                    ['icon' => 'flag', 'name' => 'Fitness phases', 'description' => 'Organize your goals into phases.'],
+                    ['icon' => 'chart-bar', 'name' => 'Body measurements and progress', 'description' => 'Log measurements and review changes over time.'],
+                ] as $plannedFeature)
+                    <li class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                        <flux:icon :name="$plannedFeature['icon']" class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                        <div class="min-w-0 wrap-anywhere">
+                            <flux:heading level="3">{{ __($plannedFeature['name']) }}</flux:heading>
+                            <flux:text class="mt-1">{{ __($plannedFeature['description']) }}</flux:text>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </flux:card>
     </div>
 </x-layouts::app>
