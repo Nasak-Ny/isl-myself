@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.4 | Status: P1-001 through P1-006 implemented. Later tasks and domain specifications are pending.
+Version: 0.5 | Status: Phase 1 complete for local development. Phase 2 — Goals and Body Progress is ready for detailed planning.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -93,11 +93,11 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Settings and authorization.** My Modules (`/settings/modules`, `modules.edit`) uses the existing settings layout. The Health & Fitness switch is labeled in English and Khmer, explains that hiding keeps data, and shows a confirmation after Save. Route and Livewire access follow the existing authentication and verification policy, including the local-only bypass. Saves use the current user's relationship and reject stale requests from another account. Visibility controls presentation. Each domain route and action still enforces its own policies and scopes queries to authorized records.
 
-**Future integration.** Navigation and dashboard consumers should use `FeatureRegistry::visibleTo()` and link only to authorized destinations that have a registered route. Data and individual preferences are retained when a feature is hidden. Onboarding remains a separate four-step flow.
+**Integration.** Navigation and the dashboard use `FeatureRegistry::visibleTo()` through `WorkspaceNavigation` as documented in P1-006. Data and individual preferences are retained when a feature is hidden. Onboarding remains a separate four-step flow.
 
 **Acceptance criteria.** The default applies without inserting records. Eligible users can hide and restore the workspace and see the choice after reopening settings. Parent visibility and availability override display of child modules while preserving their individual choices. Invalid keys, duplicate overrides, and unauthorized or stale writes are rejected. Deleting an account removes its overrides. Both locales render the settings page and confirmation, and existing onboarding and personal settings tests pass on isolated SQLite.
 
-**Limitations.** The workspace preference is saved in Settings. Navigation and dashboard integration belong to P1-006. Review Khmer wording with a native speaker. Module timestamps follow the application and database session rules in P1-003.
+**Limitations.** The workspace preference is managed in Settings. Tracking modules remain pending. Review Khmer wording with a native speaker. Module timestamps follow the application and database session rules in P1-003.
 
 ## 7. P1-006 — Navigation and dashboard (PL-05)
 
@@ -115,7 +115,24 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 8. P1-007 — Review and exit criteria
 
-Review registration and verification access, locale persistence, user isolation, mobile and desktop layouts, English/Khmer and light/dark combinations, and migration compatibility with the existing development database. Run automated checks, verify hosted CI after push, document residual risks and update the roadmap. Public deployment remains separately gated by maintained database infrastructure, HTTPS, real email delivery, data lifecycle and privacy controls.
+**Development acceptance passed.** P1-001 through P1-006 are complete for local development. The Phase 1 implementation baseline is `02901fc`. The PRD describes the full public release. The scope delivered here is the foundation for Goals and Body Progress.
+
+- Fortify registration, sign-in, password recovery, verification, and account security remain in use. The email verification bypass applies only in `local`. Protected routes and Livewire updates enforce verification elsewhere. Personal settings writes and onboarding updates are scoped to the signed-in account.
+- English and Khmer locale selection, light/dark/system appearance, private profiles, timezone and unit preferences, and the resumable four-step onboarding flow work with the authenticated shell. The overview uses the effective display name and local date. The sidebar and overview agree when a user hides or restores a domain.
+- Account deletion is password-confirmed in the existing flow. SQLite covers deletion of the user's profile and preference records. Read-only inspection of the development MariaDB schema confirmed cascading foreign keys for profiles, personal preferences, feature preferences, and passkeys.
+- All 11 existing migrations are applied on development MariaDB 10.4.32. The regression suite builds a fresh schema in isolated SQLite memory. The application timezone is `Asia/Phnom_Penh` and the Laravel MariaDB session reports `+07:00`. Reported verification did not rerun migrations or write records on the development database.
+
+**Verification.** The asset build passed on Windows with `npm.cmd run build`. `composer ci:check` passed Pint, PHPStan, and 134 tests with 657 assertions. `git diff --check` passed. GitHub Actions was reported green for `02901fc`. This review reused P1-006 browser checks for English and Khmer, desktop and mobile navigation, theme changes, keyboard access, and workspace hiding and restoration.
+
+**Phase 2 readiness.** No blocker was found for detailed planning. Fitness modules can register under `health_fitness` with a named GET route that resolves without parameters and a matching authorization ability. Protected entry points can reuse the authentication, verification, and completed-onboarding middleware. Scope records to the owning user and enforce record policies on reads and writes. Use `UserPreference::localDate()` for personal calendar dates and `DateDisplay` for DD/MM/YYYY presentation. The metric and imperial preferences are available. The engineering guidelines specify canonical metric storage and display conversion for future measurements. Use migrations and ownership tests with the existing isolated Pest setup. Phase 2 implementation requires separate approval.
+
+**Deferred public deployment requirements.**
+
+- Configure production SMTP and test delivery, verification, and recovery on the deployed HTTPS origin. Complete registration abuse protection and further authentication hardening. Configure and verify production passkeys on that origin.
+- Select maintained hosting and database infrastructure and define backup and recovery policies. Rehearse migrations and restoration on the deployment target.
+- Define personal data export and the full account lifecycle, including retention, session and reset-token cleanup, and treatment of future domain records and files.
+- Finalize the adult eligibility policy and have a native speaker review Khmer translations.
+- Investigate any historical timestamp correction using the process in P1-003. Changes to confirmed affected records require approval.
 
 ## 9. Open decisions and later specifications
 

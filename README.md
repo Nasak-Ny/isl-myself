@@ -2,7 +2,9 @@
 
 ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a multi-user personal life management platform. The first release focuses on fitness, nutrition, and physical well-being, with private records and goals that each user can choose for themselves.
 
-The project is in **Phase 1: Platform Foundation**. Registration, onboarding, personal preferences, workspace visibility, and the personalized overview are available. Fitness tracking modules are planned for later phases.
+**Phase 1 — Platform Foundation is complete for local development.** The current status is **Phase 2 — Goals and Body Progress**, ready for detailed planning. Registration, account settings, resumable onboarding, workspace preferences, and the localized overview are available. Goals and body measurements are still planned.
+
+Public deployment requirements remain open, including production email delivery and authentication verification, maintained hosting and database infrastructure, and full account data lifecycle policies. See the [Phase 1 closeout](docs/02-feature-specification.md#8-p1-007--review-and-exit-criteria) for the full list and verification results.
 
 ## Stack and requirements
 
@@ -25,7 +27,7 @@ Keep credentials and generated keys in local or deployment configuration. Commit
 | --- | --- |
 | `composer run dev` | Start the Laravel server, queue listener, and Vite. Open the address printed by the server. |
 | `npm run build` | Build the assets used by the app and page-rendering tests. |
-| `php artisan test --compact --no-interaction` | Run Pest. Add a test path or `--filter` for focused work. |
+| `php vendor/bin/pest --compact` | Run Pest. Add a test path or `--filter` for focused work. |
 | `composer ci:check` | Clear cached Laravel configuration, check Pint formatting, run PHPStan with Larastan, and run Pest. |
 
 Before running tests directly, run `php artisan config:clear --no-interaction` if the app configuration is cached. Build assets if the Vite manifest is missing. On Windows, use `npm.cmd` in PowerShell if script policy blocks `npm`. Use `php --ini` to find the active CLI configuration and enable `extension=pdo_sqlite` there if it is disabled. The optional `extension=sqlite3` can be enabled alongside it. Confirm with `php -m`.
