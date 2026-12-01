@@ -103,6 +103,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'onboarding_step' => 'integer',
             'onboarding_completed_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 

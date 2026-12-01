@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
 
@@ -76,6 +78,35 @@ test('two factor authentication disabled when confirmation abandoned between req
         'two_factor_secret' => null,
         'two_factor_recovery_codes' => null,
     ]);
+});
+
+test('two factor confirmation writes Phnom Penh time and serializes the same instant in UTC', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
+    $user = User::factory()->create(['two_factor_secret' => encrypt('test-secret')]);
+    $this->mock(TwoFactorAuthenticationProvider::class)
+        ->shouldReceive('verify')->once()->with('test-secret', '123456')->andReturnTrue();
+
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->unix()])
+        ->postJson(route('two-factor.confirm'), ['code' => '123456'])
+        ->assertOk();
+
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'two_factor_confirmed_at' => '2026-12-01 09:24:10']);
+    expect($user->refresh()->toArray())->toHaveKey('two_factor_confirmed_at', '2026-12-01T02:24:10.000000Z');
+});
+
+test('passkey last use timestamps use the application timezone', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
+    $user = User::factory()->create();
+    $passkey = $user->passkeys()->create([
+        'name' => 'Test passkey',
+        'credential_id' => 'test-credential',
+        'credential' => [],
+    ]);
+
+    $passkey->forceFill(['last_used_at' => now()])->save();
+
+    $this->assertDatabaseHas('passkeys', ['id' => $passkey->id, 'last_used_at' => '2026-12-01 09:24:10']);
+    expect($passkey->refresh()->last_used_at->toIso8601String())->toBe('2026-12-01T09:24:10+07:00');
 });
 
 test('two factor setup does not reveal the secret when already enabled', function () {

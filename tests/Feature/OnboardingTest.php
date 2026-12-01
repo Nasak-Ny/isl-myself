@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\UserPreference;
 use App\Models\UserProfile;
+use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 
 test('guests cannot access onboarding or mount the wizard directly', function () {
@@ -155,6 +156,7 @@ test('skip setup finishes without creating any personal settings records', funct
 });
 
 test('completion requires the final step and repeated submissions keep its original timestamp', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -168,7 +170,8 @@ test('completion requires the final step and repeated submissions keep its origi
         ->call('complete')->assertRedirect(route('dashboard'));
 
     $completedAt = $user->fresh()->onboarding_completed_at;
-    expect($completedAt)->not->toBeNull();
+    expect($completedAt?->toIso8601String())->toBe('2026-12-01T09:24:10+07:00');
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'onboarding_completed_at' => '2026-12-01 09:24:10']);
 
     $this->travel(5)->minutes();
     $wizard->call('complete')->assertRedirect(route('dashboard'));

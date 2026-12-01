@@ -61,8 +61,8 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | The application uses this timezone for its local calendar and schedule.
-    | PHP's default timezone is kept in UTC by AppServiceProvider for storage.
+    | Laravel sets PHP's default timezone to this value. Use the matching
+    | offset for MySQL and MariaDB sessions that read and write timestamps.
     |
     */
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
@@ -96,6 +97,7 @@ test('production enforces verification again on a protected Livewire update', fu
 });
 
 test('email can be verified', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
     $user = User::factory()->unverified()->create();
 
     Event::fake();
@@ -111,7 +113,23 @@ test('email can be verified', function () {
     Event::assertDispatched(Verified::class);
 
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'email_verified_at' => '2026-12-01 09:24:10']);
     $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+});
+
+test('an expired email verification link leaves the account unverified', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
+    $user = User::factory()->unverified()->create();
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        ['id' => $user->id, 'hash' => sha1($user->email)],
+    );
+
+    $this->travel(61)->minutes();
+    $this->actingAs($user)->get($verificationUrl)->assertForbidden();
+
+    expect($user->refresh()->email_verified_at)->toBeNull();
 });
 
 test('email is not verified with invalid hash', function () {

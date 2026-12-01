@@ -43,6 +43,7 @@ The product is a responsive, multi-user web application built on the existing La
 | Registration | Public self-registration | Confirmed by owner |
 | Language | English and Khmer | Confirmed by owner |
 | Theme | Light and dark | Confirmed by owner |
+| Application time | Phnom Penh (`Asia/Phnom_Penh`), with a matching `+07:00` database session | Confirmed by owner |
 | Long-term scope | Complete personal life management | Confirmed by owner |
 | Initial focus | Fitness, nutrition and physical well-being | Established planning baseline |
 | Sharing | Optional sharing with friends | Confirmed by owner |
@@ -151,7 +152,7 @@ The first usable vertical slice does not require all Must features. The initial 
 6. Estimates are labeled as estimates, especially food nutrition, calorie requirements, body fat and energy expenditure. Do not infer exact muscle gain from changes in body weight and waist.
 7. Automated nutrition estimation is optional and limited to eligible adult users. Do not generate inappropriate targets for minors, pregnancy or situations requiring individual medical guidance. Users may use the tracker without automated recommendations.
 8. Support users with different goals and preferences; no gender-based workout assignment or compulsory weight-loss tracking.
-9. Dates and daily aggregates follow the user's intended local day. Use consistent internal units and convert for presentation.
+9. User-facing dates and daily aggregates follow the user's intended local day. Each user's timezone preference defaults to Phnom Penh. Writes and reads of application timestamps use the Phnom Penh application clock and a matching database session. SQL `TIMESTAMP` values are stored internally as UTC instants and display in the querying session's timezone. Date-only values keep their calendar date. Use consistent internal units and convert for presentation.
 10. Users can correct their own records. Module disabling hides functionality without erasing history.
 11. Personal journals, body measurements and photos are never public by default. Administrator privileges do not grant unrestricted access to sensitive records.
 12. Sharing requires explicit consent and must be revocable. The feature must define the effect of revocation on previously copied resources.

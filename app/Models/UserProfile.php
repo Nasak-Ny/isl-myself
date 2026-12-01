@@ -23,7 +23,7 @@ class UserProfile extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['date_of_birth' => 'immutable_date'];
+        return ['date_of_birth' => 'immutable_date:Y-m-d'];
     }
 
     /** @return Attribute<never, DateTimeInterface|string|null> */

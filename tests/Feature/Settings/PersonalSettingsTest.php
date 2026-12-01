@@ -5,6 +5,7 @@ use App\Models\UserPreference;
 use App\Models\UserProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
@@ -24,14 +25,41 @@ test('an existing account uses its account name and default preferences without 
     $this->assertDatabaseMissing('user_preferences', ['user_id' => $user->id]);
 });
 
-test('the project uses Phnom Penh for local time and stores account timestamps in UTC', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-03-03 18:30:00', 'UTC'));
+test('Laravel PHP and Carbon default to Phnom Penh', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
+
+    expect(config('app.timezone'))->toBe('Asia/Phnom_Penh');
+    expect(date_default_timezone_get())->toBe('Asia/Phnom_Penh');
+    expect(now()->toIso8601String())->toBe('2026-12-01T09:24:10+07:00');
+    expect(Carbon::now()->toIso8601String())->toBe('2026-12-01T09:24:10+07:00');
+});
+
+test('Eloquent writes and reads local timestamps and preserves the original creation time on update', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T01:15:00Z'));
 
     $user = User::factory()->create();
+    UserPreference::factory()->for($user)->create(['timezone' => 'Asia/Tokyo']);
 
-    expect(now(config('app.timezone'))->toIso8601String())->toBe('2026-03-04T01:30:00+07:00');
-    $this->assertDatabaseHas('users', ['id' => $user->id, 'created_at' => '2026-03-03 18:30:00']);
-    expect($user->refresh()->created_at->toIso8601String())->toBe('2026-03-03T18:30:00+00:00');
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'created_at' => '2026-12-01 08:15:00',
+        'updated_at' => '2026-12-01 08:15:00',
+    ]);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T02:24:10Z'));
+    $user->update(['name' => 'Updated name']);
+
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'created_at' => '2026-12-01 08:15:00',
+        'updated_at' => '2026-12-01 09:24:10',
+    ]);
+    $user->refresh();
+    expect($user->updated_at->toIso8601String())->toBe('2026-12-01T09:24:10+07:00');
+    expect($user->updated_at->setTimezone($user->preferences->timezone)->toIso8601String())->toBe('2026-12-01T11:24:10+09:00');
+    expect($user->toArray())
+        ->toHaveKey('created_at', '2026-12-01T01:15:00.000000Z')
+        ->toHaveKey('updated_at', '2026-12-01T02:24:10.000000Z');
 });
 
 test('the database defaults an omitted timezone to Phnom Penh', function () {
@@ -67,6 +95,7 @@ test('a user can create and update a private profile with either supported gende
 
     $this->assertDatabaseCount('user_profiles', 1);
     expect($user->refresh()->profile->gender)->toBe('female');
+    expect($user->profile->toArray())->toHaveKey('date_of_birth', '2001-03-03');
     expect($user->displayName())->toBe('Preferred Name');
 });
 
@@ -149,8 +178,8 @@ test('preferences can be saved and later edits preserve the selected timezone', 
         'time_format' => '12h',
     ]);
 
-    $utc = CarbonImmutable::parse('2026-03-03 18:30:00', 'UTC');
-    expect($user->refresh()->preferences->localDate($utc)->toDateString())->toBe('2026-03-04');
+    $phnomPenh = CarbonImmutable::parse('2026-03-03 23:30:00', 'Asia/Phnom_Penh');
+    expect($user->refresh()->preferences->localDate($phnomPenh)->toIso8601String())->toBe('2026-03-04T00:00:00+09:00');
 });
 
 test('invalid preference values leave the saved preferences unchanged', function (string $field, string $value) {
