@@ -35,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureDefaults(): void
     {
+        // Eloquent and the password broker use PHP's default timezone to read and write timestamps.
+        date_default_timezone_set('UTC');
+
         Date::use(CarbonImmutable::class);
 
         DB::prohibitDestructiveCommands(

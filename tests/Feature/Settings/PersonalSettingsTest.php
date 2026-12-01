@@ -5,6 +5,7 @@ use App\Models\UserPreference;
 use App\Models\UserProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 test('an existing account uses its account name and default preferences without creating settings records', function () {
@@ -14,13 +15,31 @@ test('an existing account uses its account name and default preferences without 
     $this->get(route('preferences.edit'))->assertOk();
 
     Livewire::test('pages::settings.preferences')
-        ->assertSet('timezone', 'UTC')
+        ->assertSet('timezone', 'Asia/Phnom_Penh')
         ->assertSet('measurement_system', 'metric')
         ->assertSet('time_format', '12h');
 
     expect($user->displayName())->toBe('My Account Name');
     $this->assertDatabaseMissing('user_profiles', ['user_id' => $user->id]);
     $this->assertDatabaseMissing('user_preferences', ['user_id' => $user->id]);
+});
+
+test('the project uses Phnom Penh for local time and stores account timestamps in UTC', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-03-03 18:30:00', 'UTC'));
+
+    $user = User::factory()->create();
+
+    expect(now(config('app.timezone'))->toIso8601String())->toBe('2026-03-04T01:30:00+07:00');
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'created_at' => '2026-03-03 18:30:00']);
+    expect($user->refresh()->created_at->toIso8601String())->toBe('2026-03-03T18:30:00+00:00');
+});
+
+test('the database defaults an omitted timezone to Phnom Penh', function () {
+    $user = User::factory()->create();
+
+    DB::table('user_preferences')->insert(['user_id' => $user->id]);
+
+    expect($user->preferences->timezone)->toBe('Asia/Phnom_Penh');
 });
 
 test('a user can create and update a private profile with either supported gender', function () {
@@ -102,7 +121,7 @@ test('preferences can be saved and later edits preserve the selected timezone', 
     $this->actingAs($user);
 
     Livewire::test('pages::settings.preferences')
-        ->set('timezone', 'Asia/Phnom_Penh')
+        ->set('timezone', 'Asia/Tokyo')
         ->set('measurement_system', 'imperial')
         ->set('time_format', '24h')
         ->call('save')
@@ -110,13 +129,13 @@ test('preferences can be saved and later edits preserve the selected timezone', 
 
     $this->assertDatabaseHas('user_preferences', [
         'user_id' => $user->id,
-        'timezone' => 'Asia/Phnom_Penh',
+        'timezone' => 'Asia/Tokyo',
         'measurement_system' => 'imperial',
         'time_format' => '24h',
     ]);
 
     Livewire::test('pages::settings.preferences')
-        ->assertSet('timezone', 'Asia/Phnom_Penh')
+        ->assertSet('timezone', 'Asia/Tokyo')
         ->set('measurement_system', 'metric')
         ->set('time_format', '12h')
         ->call('save')
@@ -125,7 +144,7 @@ test('preferences can be saved and later edits preserve the selected timezone', 
     $this->assertDatabaseCount('user_preferences', 1);
     $this->assertDatabaseHas('user_preferences', [
         'user_id' => $user->id,
-        'timezone' => 'Asia/Phnom_Penh',
+        'timezone' => 'Asia/Tokyo',
         'measurement_system' => 'metric',
         'time_format' => '12h',
     ]);

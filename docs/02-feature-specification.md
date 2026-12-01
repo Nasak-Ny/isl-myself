@@ -51,7 +51,7 @@ Account settings remain at `/settings/profile` and keep the existing name, email
 | Storage | Fields and behavior |
 | --- | --- |
 | `user_profiles` | Optional display name (100 characters), birth date, gender, and biography (500 characters). Gender is `male` or `female` when set. A missing or cleared display name falls back to the account name. All fields can be cleared. |
-| `user_preferences` | Valid IANA timezone, `metric` or `imperial` measurement system, and `12h` or `24h` time format. A missing row resolves to UTC, metric, and 12-hour time. A valid browser timezone can be selected explicitly and only persists on save. |
+| `user_preferences` | Valid IANA timezone, `metric` or `imperial` measurement system, and `12h` or `24h` time format. A missing row resolves to Phnom Penh (`Asia/Phnom_Penh`), metric, and 12-hour time. A valid browser timezone can be selected explicitly and only persists on save. |
 
 Both models use a unique `user_id` foreign key with cascade deletion and belong to one user. Users can have one profile and one preference record. Existing users get effective defaults without a backfill. Language still uses `users.locale` through the existing switcher, and appearance stays in the existing Flux mechanism. These are separate from the new preference row.
 
@@ -67,7 +67,7 @@ Birth dates are validated as real, nonfuture dates within the database-supported
 
 The migration adds `users.onboarding_step` (steps 1–4, default 1) and nullable `users.onboarding_completed_at`. Existing accounts start incomplete without fabricated personal data. Profile and preference edits use the existing records and the same validation as Settings. Display name, birth date, and gender are optional and prefilled when saved. Biography remains in Settings. Birth dates use localized month names for display and DATE storage, while general dates retain DD/MM/YYYY.
 
-Continue validates and saves the current step with its progress update. Back and Skip this step discard unsaved edits and preserve database values. The wizard resumes at the last persisted step after a new session. Language uses the existing account switcher and saves immediately, separately from the rest of the form. Changing language reloads the current step. A valid browser timezone is offered as an explicit suggestion, and absent preferences remain UTC, metric, and 12-hour time.
+Continue validates and saves the current step with its progress update. Back and Skip this step discard unsaved edits and preserve database values. The wizard resumes at the last persisted step after a new session. Language uses the existing account switcher and saves immediately, separately from the rest of the form. Changing language reloads the current step. A valid browser timezone is offered as an explicit suggestion. Without saved preferences, onboarding starts with Phnom Penh (`Asia/Phnom_Penh`), metric, and 12-hour time.
 
 The summary uses the effective display name and saved preferences. Get started on the final step and Skip setup record completion and send the user to the dashboard. Repeated completion leaves the original timestamp intact. Livewire verifies the signed-in account and the persisted step before saving, including stale requests.
 

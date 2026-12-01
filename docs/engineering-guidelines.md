@@ -21,6 +21,7 @@
 
 - Provide English and Khmer translations for shipped interface text, appropriate fonts and fallback behavior, and localized dates and numbers. Preserve the language of user-entered content. Use the user's intended local day for daily totals and consistent internal units for storage and calculations.
 - Display general dates as DD/MM/YYYY (`d/m/Y`) through `DateDisplay`. Show birth dates as `d M, Y` with a localized month. Keep display formats out of storage and calculations. Store date-only values as `Y-m-d` and timestamps in UTC. Store future fitness measurements in canonical metric units and convert only for display.
+- Use `config('app.timezone')` for project-wide calendar times and the user's effective timezone for personal calendar times. Both default to Phnom Penh (`Asia/Phnom_Penh`). PHP's default timezone stays UTC so existing database timestamps are interpreted consistently.
 - Preserve the logged values or version of a food, exercise, or template when subsequent edits would otherwise change history. Evaluate historical targets using their effective dates. Keep missing values distinct from zero, label estimates, and retain records when a user disables a module.
 
 ## Testing

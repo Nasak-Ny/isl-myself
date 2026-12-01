@@ -21,7 +21,7 @@ class UserPreference extends Model
     public const TIME_FORMATS = ['12h', '24h'];
 
     protected $attributes = [
-        'timezone' => 'UTC',
+        'timezone' => 'Asia/Phnom_Penh',
         'measurement_system' => 'metric',
         'time_format' => '12h',
     ];

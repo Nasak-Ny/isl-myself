@@ -101,20 +101,20 @@ test('invalid values cannot save onboarding answers or advance the step', functi
 
 test('saved preferences are prefilled and the summary displays the saved choices', function () {
     $user = User::factory()->create(['name' => 'Account Fallback', 'onboarding_step' => 3]);
-    UserPreference::factory()->for($user)->create(['timezone' => 'Asia/Phnom_Penh', 'time_format' => '24h']);
+    UserPreference::factory()->for($user)->create(['timezone' => 'UTC', 'time_format' => '24h']);
     $this->actingAs($user);
 
     Livewire::test('pages::onboarding')
-        ->assertSet('timezone', 'Asia/Phnom_Penh')
+        ->assertSet('timezone', 'UTC')
         ->assertSet('time_format', '24h')
         ->set('measurement_system', 'imperial')
         ->call('continueSetup')->assertSet('step', 4)
         ->assertSee('Welcome, Account Fallback')
-        ->assertSee('Asia/Phnom_Penh')
+        ->assertSee('UTC')
         ->assertSee('Imperial (lb, ft, in, mi)')
         ->assertSee('24-hour (18:30)');
 
-    $this->assertDatabaseHas('user_preferences', ['user_id' => $user->id, 'timezone' => 'Asia/Phnom_Penh', 'measurement_system' => 'imperial', 'time_format' => '24h']);
+    $this->assertDatabaseHas('user_preferences', ['user_id' => $user->id, 'timezone' => 'UTC', 'measurement_system' => 'imperial', 'time_format' => '24h']);
     $this->assertDatabaseCount('user_preferences', 1);
     expect($user->fresh()->onboarding_completed_at)->toBeNull();
 });
@@ -127,11 +127,11 @@ test('skipping optional steps discards invalid drafts and preserves saved values
     Livewire::test('pages::onboarding')
         ->set('gender', 'unsupported')
         ->call('skipStep')->assertSet('step', 3)
-        ->assertSet('timezone', 'UTC')
+        ->assertSet('timezone', 'Asia/Phnom_Penh')
         ->set('timezone', 'Invalid/Unsaved')
         ->call('skipStep')->assertSet('step', 4)
         ->assertSee('Welcome, Already saved')
-        ->assertSee('UTC')
+        ->assertSee('Asia/Phnom_Penh')
         ->assertSee('Metric (kg, cm, km)')
         ->assertSee('12-hour (6:30 PM)');
 
