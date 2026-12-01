@@ -283,6 +283,12 @@ new #[Title('Fitness goals')] class extends Component {
     <flux:error name="lifecycle" />
 
     <div class="grid min-w-0 gap-4 lg:grid-cols-2">
+        @if ($this->goals->getCollection()->contains(fn (Goal $goal): bool => $goal->kind !== 'custom'))
+            <flux:text size="sm" class="leading-relaxed text-zinc-600 lg:col-span-2 dark:text-zinc-400">
+                {{ __('Automatic progress tracking will be available with body measurements and progress analytics.') }}
+            </flux:text>
+        @endif
+
         @forelse ($this->goals as $goal)
             @include('fitness.goal-card', ['goal' => $goal, 'units' => $this->preferences->measurement_system])
         @empty

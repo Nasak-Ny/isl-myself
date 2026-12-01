@@ -13,9 +13,9 @@
         @endforeach
     </flux:select>
 
-    <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+    <div class="grid min-w-0 items-start gap-4 sm:grid-cols-2">
         <flux:input wire:model="startDate" type="date" :label="__('Start date')" :disabled="$editingGoalId !== null" />
-        <flux:input wire:model="targetDate" type="date" :label="__('Target date')" :description="__('Optional')" />
+        <flux:input wire:model="targetDate" type="date" :label="__('Target date')" :badge="__('Optional')" />
     </div>
 
     @if ($kind !== 'custom' && is_string($kind) && isset(Goal::KINDS[$kind]))
@@ -38,13 +38,13 @@
                 @endif
             </div>
             <flux:text class="mt-2">{{ FitnessGoalMeasurement::entryHint($kind, $formMeasurementSystem) }}</flux:text>
-            <flux:text class="mt-1">{{ __('Automatic progress tracking will be available with body measurements and progress analytics.') }}</flux:text>
+            <flux:text size="sm" class="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-400">{{ __('Automatic progress tracking will be available with body measurements and progress analytics.') }}</flux:text>
         </div>
     @else
         <flux:text>{{ __('Custom goals are completed manually.') }}</flux:text>
     @endif
 
-    <flux:textarea wire:model="notes" :label="__('Notes')" :description="__('Optional')" rows="3" maxlength="2000" />
+    <flux:textarea wire:model="notes" :label="__('Notes')" :badge="__('Optional')" rows="3" maxlength="2000" />
     <div class="flex flex-wrap justify-end gap-2">
         <flux:modal.close>
             <flux:button type="button" variant="ghost">{{ __('Cancel') }}</flux:button>
