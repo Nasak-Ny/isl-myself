@@ -27,6 +27,9 @@ new #[Title('Fitness goals')] class extends Component {
     public int $ownerId;
 
     #[Locked]
+    public bool $openShortcut = false;
+
+    #[Locked]
     public string $statusFilter = 'active';
 
     #[Locked]
@@ -54,6 +57,9 @@ new #[Title('Fitness goals')] class extends Component {
         $this->ownerId = $user->id;
         $this->formMeasurementSystem = $user->preferences->measurement_system;
         $this->startDate = $user->preferences->localDate()->toDateString();
+        $this->openShortcut = request()->query('action') === 'create'
+            && Gate::allows('create', Goal::class)
+            && isset(app(FeatureRegistry::class)->visibleTo($user)[FeatureRegistry::FITNESS_GOALS]);
     }
 
     public function hydrate(): void
@@ -106,6 +112,7 @@ new #[Title('Fitness goals')] class extends Component {
     {
         $user = $this->authorizeOwner();
         Gate::authorize('create', Goal::class);
+        $this->openShortcut = false;
 
         $this->resetValidation();
         $this->reset('editingGoalId', 'kind', 'title', 'notes', 'targetDate', 'comparison', 'targetValue', 'targetUpperValue');
@@ -267,7 +274,7 @@ new #[Title('Fitness goals')] class extends Component {
 
 @use('App\Support\DateDisplay')
 
-<div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8" @if ($openShortcut) wire:init="newGoal" @endif>
     <flux:breadcrumbs role="navigation" :aria-label="__('Breadcrumbs')" class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>

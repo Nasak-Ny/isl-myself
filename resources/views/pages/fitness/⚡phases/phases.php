@@ -23,6 +23,9 @@ new #[Title('Fitness phases')] class extends Component
     public int $ownerId;
 
     #[Locked]
+    public bool $openShortcut = false;
+
+    #[Locked]
     public string $selectedView = 'current';
 
     #[Locked]
@@ -52,6 +55,10 @@ new #[Title('Fitness phases')] class extends Component
         Gate::authorize('viewAny', FitnessPhase::class);
         $this->ownerId = Auth::user()->id;
         $this->startDate = $this->today;
+        $this->openShortcut = request()->query('action') === 'start'
+            && Gate::allows('create', FitnessPhase::class)
+            && isset(app(FeatureRegistry::class)->visibleTo($this->authorizeOwner())[FeatureRegistry::FITNESS_PHASES])
+            && $this->currentPhase === null;
     }
 
     public function hydrate(): void
@@ -135,6 +142,13 @@ new #[Title('Fitness phases')] class extends Component
     {
         $this->authorizeOwner();
         Gate::authorize('create', FitnessPhase::class);
+        if ($this->openShortcut && $this->currentPhase !== null) {
+            $this->openShortcut = false;
+
+            return;
+        }
+
+        $this->openShortcut = false;
         $this->resetValidation();
         $this->reset('editingPhaseId', 'type', 'title', 'notes');
         $this->startDate = $this->today;

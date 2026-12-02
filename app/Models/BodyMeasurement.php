@@ -110,7 +110,7 @@ class BodyMeasurement extends Model
 
         $dates = (array) DB::query()->select($dateQueries)->first();
         $records = $user->bodyMeasurements()->whereIn('measurement_date', array_filter($dates))
-            ->get()->keyBy(fn (self $record): string => $record->measurement_date->toDateString());
+            ->get(['measurement_date', ...$fields])->keyBy(fn (self $record): string => $record->measurement_date->toDateString());
 
         $readings = [];
         foreach ($fields as $field) {

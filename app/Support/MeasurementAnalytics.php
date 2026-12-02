@@ -9,6 +9,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 /**
@@ -78,21 +79,41 @@ final class MeasurementAnalytics
      */
     public static function readings(User $user, string $field, ?array $period): array
     {
-        if ($period === null) {
-            return [];
-        }
+        return $period === null ? [] : self::readingsForFields($user, [$field], $period)[$field];
+    }
 
-        if (! isset(BodyMeasurement::labels()[$field]) || self::days($period) < 1 || self::days($period) > self::MAX_DAYS) {
+    /**
+     * @param  non-empty-list<string>  $fields
+     * @param  Period  $period
+     * @return array<string, list<Reading>>
+     */
+    public static function readingsForFields(User $user, array $fields, array $period): array
+    {
+        if (array_diff($fields, array_keys(BodyMeasurement::labels())) !== [] || self::days($period) < 1 || self::days($period) > self::MAX_DAYS) {
             throw new InvalidArgumentException('Expected a supported measurement and a bounded period.');
         }
 
-        return array_values($user->bodyMeasurements()->whereNotNull($field)
+        $records = $user->bodyMeasurements()
             ->whereBetween('measurement_date', [$period['start']->toDateString(), $period['end']->toDateString()])
-            ->orderBy('measurement_date')->get(['measurement_date', $field])
-            ->map(fn (BodyMeasurement $record): array => [
-                'date' => self::civilDate($record->measurement_date->toDateString()),
-                'value' => (string) $record->getAttribute($field),
-            ])->all());
+            ->where(function (Builder $query) use ($fields): void {
+                foreach ($fields as $field) {
+                    $query->orWhereNotNull($field);
+                }
+            })
+            ->orderBy('measurement_date')->get(['measurement_date', ...$fields]);
+
+        $readings = array_fill_keys($fields, []);
+        foreach ($records as $record) {
+            $date = self::civilDate($record->measurement_date->toDateString());
+            foreach ($fields as $field) {
+                $value = $record->getAttribute($field);
+                if (is_string($value)) {
+                    $readings[$field][] = ['date' => $date, 'value' => $value];
+                }
+            }
+        }
+
+        return $readings;
     }
 
     /**

@@ -86,5 +86,15 @@
                 </flux:card>
             </section>
         </div>
+
+        @if ($fitness !== null)
+            <section aria-labelledby="dashboard-fitness-heading" class="flex min-w-0 flex-col gap-4">
+                <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                    <flux:heading id="dashboard-fitness-heading" level="2" size="lg">{{ __('Health & Fitness') }}</flux:heading>
+                    @include('fitness.overview-actions')
+                </header>
+                @include('fitness.overview', ['workspace' => false])
+            </section>
+        @endif
     </div>
 </x-layouts::app>

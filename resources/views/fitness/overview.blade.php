@@ -1,0 +1,62 @@
+@use('App\Models\FitnessPhase')
+@use('App\Support\DateDisplay')
+
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']))
+    <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
+        <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
+        <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
+        <flux:button :href="route('modules.edit')" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('My Modules') }}</flux:button>
+    </flux:card>
+@else
+    <div class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+        @if ($fitness['measurements'] !== null)
+            @include('fitness.overview-measurements', ['measurements' => $fitness['measurements'], 'units' => $fitness['units']])
+        @endif
+        @if ($fitness['goals'] !== null)
+            @include('fitness.overview-goals', ['goals' => $fitness['goals'], 'units' => $fitness['units'], 'showProgress' => $fitness['measurements'] !== null])
+        @endif
+        @if ($fitness['phase'] !== null)
+            @php($phase = $fitness['phase'])
+            <flux:card data-fitness-module="phases" class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex min-w-0 items-center gap-2">
+                    <flux:icon :name="$phase['link']['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                    <flux:heading :level="$workspace ? '2' : '3'" size="lg">{{ __($phase['link']['name']) }}</flux:heading>
+                </div>
+                @if ($phase['current'] === null)
+                    <flux:text>{{ __('No active phase') }}</flux:text>
+                @else
+                    <div class="min-w-0">
+                        <p class="font-semibold wrap-anywhere">{{ $phase['current']->title }}</p>
+                        <flux:text size="sm">{{ __(FitnessPhase::TYPES[$phase['current']->type]['label']) }}</flux:text>
+                    </div>
+                    <dl class="flex min-w-0 flex-wrap gap-x-6 gap-y-2 text-sm">
+                        <div>
+                            <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Start date') }}</dt>
+                            <dd class="font-medium tabular-nums">
+                                <time datetime="{{ $phase['current']->start_date->toDateString() }}">{{ DateDisplay::general($phase['current']->start_date) }}</time>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Calendar days') }}</dt>
+                            <dd class="font-medium tabular-nums">{{ $phase['elapsedDays'] }}</dd>
+                        </div>
+                    </dl>
+                @endif
+                <flux:button :href="$phase['link']['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($phase['link']['name'])]) }}</flux:button>
+            </flux:card>
+        @endif
+        @if ($fitness['profile'] !== null)
+            @php($profile = $fitness['profile'])
+            <flux:card data-fitness-module="profile" class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex min-w-0 items-center gap-2">
+                    <flux:icon :name="$profile['link']['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                    <flux:heading :level="$workspace ? '2' : '3'" size="lg">{{ __($profile['link']['name']) }}</flux:heading>
+                </div>
+                <flux:text>
+                    {{ $profile['hasDetails'] ? __('You have saved fitness details. You can update them anytime.') : __('Add optional details about your height, activity, and training.') }}
+                </flux:text>
+                <flux:button :href="$profile['link']['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($profile['link']['name'])]) }}</flux:button>
+            </flux:card>
+        @endif
+    </div>
+@endif

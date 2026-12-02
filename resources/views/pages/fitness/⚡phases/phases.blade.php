@@ -1,5 +1,5 @@
 
-<div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8" @if ($openShortcut) wire:init="newPhase" @endif>
     <flux:breadcrumbs role="navigation" :aria-label="__('Breadcrumbs')" class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>

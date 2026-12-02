@@ -29,6 +29,7 @@
 - Use `TIMESTAMP` for audit instants within the database engine's supported range. MySQL and MariaDB store these instants internally in UTC and render them in the connection's timezone. `DATETIME` keeps its literal clock value across sessions. Keep normal Eloquent datetime casts so serialized instants use UTC ISO 8601. Civil dates and epoch-based expiry calculations require no session offset arithmetic.
 - Preserve the logged values or version of a food, exercise, or template when subsequent edits would otherwise change history. Evaluate historical targets using their effective dates. Keep missing values distinct from zero, label estimates, and retain records when a user disables a module.
 - Limit fitness analytics series to 366 civil days. Calculate from canonical saved values, convert at display, and use the highest-ID version for same-day target revisions. Keep current goal evaluation separate from lifecycle and historical review.
+- Pass the same authorized workspace navigation to overview summaries and the layout. Resolve module visibility before loading personal records. Keep overview lists and trend periods bounded, and reuse dedicated analytics calculations for dashboard summaries.
 
 ## Testing
 

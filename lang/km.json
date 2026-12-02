@@ -518,5 +518,13 @@
     "View target periods": "មើលរយៈពេលនៃតម្លៃគោលដៅ",
     "Within range": "ស្ថិតក្នុងចន្លោះគោលដៅ",
     "You have no fitness goals to analyze.": "អ្នកមិនមានគោលដៅកាយសម្បទាសម្រាប់វិភាគទេ។",
-    "You have no fitness phases to analyze.": "អ្នកមិនមានដំណាក់កាលកាយសម្បទាសម្រាប់វិភាគទេ។"
+    "You have no fitness phases to analyze.": "អ្នកមិនមានដំណាក់កាលកាយសម្បទាសម្រាប់វិភាគទេ។",
+    ":count additional measurement|:count additional measurements": ":count រង្វាស់បន្ថែម",
+    ":count reading|:count readings": ":count រង្វាស់",
+    "Choose which fitness modules to show in My Modules.": "ជ្រើសរើសម៉ូឌុលកាយសម្បទាដែលត្រូវបង្ហាញនៅក្នុងម៉ូឌុលរបស់ខ្ញុំ។",
+    "Fitness shortcuts": "ផ្លូវកាត់កាយសម្បទា",
+    "No fitness modules are visible": "គ្មានម៉ូឌុលកាយសម្បទាកំពុងបង្ហាញទេ",
+    "Single reading": "រង្វាស់តែមួយ",
+    "View current phase": "មើលដំណាក់កាលបច្ចុប្បន្ន",
+    "View progress analytics": "មើលការវិភាគវឌ្ឍនភាព"
 }

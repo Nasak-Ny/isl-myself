@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.12 | Status: Phase 1 complete for local development. P2-001 through P2-007 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.13 | Status: Phase 1 complete for local development. P2-001 through P2-008 are implemented. Phase 2 closeout awaits separate approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -105,7 +105,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Navigation.** Workspace links to Overview. Life domains shows effective domains and their authorized destinations. Personal links to Settings and My Modules for eligible accounts. `WorkspaceNavigation` consumes `FeatureRegistry::visibleTo()`. It ignores unavailable entries and includes a domain or module link only when the user can use the declared ability and its named GET route resolves without supplied parameters. Unlinked domains can appear as non-interactive labels. The controller passes the same resolved domains to the dashboard and its shell, so both surfaces use one preference lookup. Visibility controls presentation. Routes and actions still enforce verification, onboarding, and feature-specific authorization as appropriate.
 
-**Overview.** The dashboard greets the user by their effective display name and shows their current local date as DD/MM/YYYY. Domain cards use registry names, icons, and descriptions. The Health & Fitness card opens the workspace and describes the tracking features planned next. Quick access links lead to Personal Profile, Preferences, and My Modules. When all domains are hidden, the empty state links to My Modules and leaves saved choices intact. Cards and shortcuts stack at smaller widths.
+**Overview.** The dashboard greets the user by their effective display name and shows their current local date as DD/MM/YYYY. Domain cards use registry names, icons, and descriptions. The Health & Fitness card opens the workspace, and P2-008 adds summaries and shortcuts for visible fitness modules. Quick access links lead to Personal Profile, Preferences, and My Modules. When all domains are hidden, the empty state links to My Modules and leaves saved choices intact. Cards and shortcuts stack at smaller widths.
 
 **Future integration.** Register a working named GET route and its authorization `ability` alongside localized metadata to surface a destination. Keep its own route and action authorization in place. Supported child modules can appear in both the sidebar and domain card through the same registry entry.
 
@@ -140,7 +140,7 @@ Adult eligibility and privacy/retention policy remain pending. The implemented l
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-007 are implemented. P2-008 and P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-008 are implemented. P2-009 is pending separate approval.
 
 | Task | Scope |
 | --- | --- |
@@ -256,7 +256,7 @@ P2-001 through P2-007 are implemented. P2-008 and P2-009 are proposed and pendin
 
 **Visibility and acceptance.** The default-visible `body_progress` child of `health_fitness` appears in navigation, My Modules, and the fitness workspace. The workspace shows the signed-in user's latest measurement date or an empty state. Hiding the module or its parent preserves records and direct access for eligible users. The page uses English and Khmer and light, dark, and system appearance. Isolated tests cover validation, conversion, past and future dates, stale saves, privacy, latest readings, phase dates, and visibility.
 
-**Limitations.** Photos and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
+**Limitations.** Progress photos are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
 
 ### P2-006 — Measurement History (FT-08)
 
@@ -294,4 +294,18 @@ Progress percentages are clamped to 0–100%. A missing effective target, missin
 
 **Phase comparison.** One or two distinct owned phases use the same selected field and separate analysis periods. Phase start is inclusive, end is exclusive, and active phases cap the analysis at the local day. Zero-day phases have no readings. A phase of more than 366 days requires an explicit bounded period inside its dates. Each side shows its own dates, first and latest actual readings, change, count, minimum, maximum, and average. Phase comparisons are descriptive. Goal links identify organization choices.
 
-**Privacy, acceptance, and limitations.** Routes and Livewire requests enforce sign-in, the existing local-only verification bypass, completed onboarding, and fitness policies. Goal and phase IDs are owner-scoped and reauthorized. Hidden modules retain authorized direct access. Goal cards batch indexed first and latest reading lookups for each paginated group of goals. Historical target queries fetch at most one revision per date and the version effective at the range start. There are no new tables, derived records, or dependencies. Tests cover calculation boundaries, date and ownership restrictions, target revisions, phase comparisons, and measurement changes. Dashboard integration and exercise library media are future tasks. Khmer copy needs native-speaker review.
+**Privacy, acceptance, and limitations.** Routes and Livewire requests enforce sign-in, the existing local-only verification bypass, completed onboarding, and fitness policies. Goal and phase IDs are owner-scoped and reauthorized. Hidden modules retain authorized direct access. Goal cards batch indexed first and latest reading lookups for each paginated group of goals. Historical target queries fetch at most one revision per date and the version effective at the range start. There are no new tables, derived records, or dependencies. Tests cover calculation boundaries, date and ownership restrictions, target revisions, phase comparisons, and measurement changes. P2-008 reuses these calculations for overview summaries. Khmer copy needs native-speaker review.
+
+### P2-008 — Fitness Dashboard Integration (PL-05)
+
+**Main dashboard.** `/dashboard` keeps the personalized greeting, local calendar date, domain navigation, and settings shortcuts. A separate Health & Fitness section appears when the authorized domain is visible. Its cards show latest weight and waist, active goals, the current phase, and the optional fitness profile's saved-details state. Recent measurements show the three latest daily records by measurement date, with available weight and waist and a count of additional readings. The section links to full history.
+
+**Health & Fitness workspace.** `/fitness` uses the same profile, goal, phase, and Body Progress cards. The phase card shows localized type, start date, and elapsed calendar days. Body Progress adds the latest reported body fat when available and a 30-day summary for each field. The workspace retains its dedicated module destinations and links to Measurement History and Progress Analytics.
+
+**Quick actions.** Dashboard links request `action=log` on Body Progress, `action=create` on Goals, or `action=start` on Fitness Phases. Each destination recognizes its exact action, checks authorization and visibility, and uses Livewire initialization to open its existing form. GET requests prepare the destination without saving anything. The phase shortcut opens the current phase when one exists, and a stale start request leaves that phase in view. The analytics shortcut opens the existing trends page.
+
+**Measurements and goals.** Latest readings resolve independently, show their saved civil dates, and retain those dates after a preference change even if a reading is now ahead of the local day. The trend window lasts 30 inclusive days ending on the user's local day. Only saved readings contribute. An empty series has an empty state, a single reading shows its value, and multiple readings show first-to-latest change without a positive or negative judgment. The active count includes every active goal, and each overview shows at most three in descending goal ID order. With Body Progress visible, numeric goals reuse the P2-007 effective-target, eligible-reading, satisfaction, distance, and progress rules. Custom goals show their saved title and status.
+
+**Visibility and query boundaries.** Both controllers pass one `WorkspaceNavigation` result to the overview and sidebar. `FitnessDashboard` loads only visible, authorized module summaries from the current owner's records. Hidden Body Progress also suppresses measurement-derived goal progress. If all children are hidden, the overview links to My Modules. Hiding the parent removes the dashboard section and preserves eligible direct access. Goal readings and workspace trends are batched. No analytics results are persisted.
+
+**Acceptance and limitations.** Both overviews use English and Khmer and the existing appearance settings. Tests cover navigation, local dates, measurement and target updates, limits, and hidden data. Full history, detailed analytics, and record management remain on their dedicated pages. Workouts, nutrition, activity feeds, dashboard customization, and native-speaker Khmer review remain future work. The approved FT-01 exercise demonstration requirement remains Phase 3 planning.
