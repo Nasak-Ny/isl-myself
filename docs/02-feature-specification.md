@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.13 | Status: Phase 1 complete for local development. P2-001 through P2-008 are implemented. Phase 2 closeout awaits separate approval.
+Version: 0.14 | Status: Phases 1 and 2 are complete for local development. Phase 3 planning awaits separate approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -140,7 +140,7 @@ Adult eligibility and privacy/retention policy remain pending. The implemented l
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-008 are implemented. P2-009 is pending separate approval.
+P2-001 through P2-008 are implemented. P2-009 verified the Phase 2 exit criteria.
 
 | Task | Scope |
 | --- | --- |
@@ -309,3 +309,33 @@ Progress percentages are clamped to 0–100%. A missing effective target, missin
 **Visibility and query boundaries.** Both controllers pass one `WorkspaceNavigation` result to the overview and sidebar. `FitnessDashboard` loads only visible, authorized module summaries from the current owner's records. Hidden Body Progress also suppresses measurement-derived goal progress. If all children are hidden, the overview links to My Modules. Hiding the parent removes the dashboard section and preserves eligible direct access. Goal readings and workspace trends are batched. No analytics results are persisted.
 
 **Acceptance and limitations.** Both overviews use English and Khmer and the existing appearance settings. Tests cover navigation, local dates, measurement and target updates, limits, and hidden data. Full history, detailed analytics, and record management remain on their dedicated pages. Workouts, nutrition, activity feeds, dashboard customization, and native-speaker Khmer review remain future work. The approved FT-01 exercise demonstration requirement remains Phase 3 planning.
+
+### P2-009 — Review and exit criteria
+
+**Development acceptance passed.** P2-001 through P2-008 satisfy the approved Phase 2 scope on implementation baseline `58fc01f`. Phase 2 is complete for local development. Public launch has separate exit criteria.
+
+| PRD requirement | Verified Phase 2 scope |
+| --- | --- |
+| PL-05 — Dashboard | Personalized local date, authorized module navigation, fitness summaries, recent measurement records, and form-opening shortcuts. |
+| PL-06 — Goals | Private one-time weight, waist, and custom goals with manual lifecycle controls, numeric target revisions, and historical progress. Recurring and specialized goals remain deferred. |
+| FT-08 — Body measurements | Optional private logging, independent latest values, filtered history, date correction and deletion, trends, and consistent metric and imperial units. |
+| FT-09 — Fitness phases | A current phase, non-overlapping historical periods, preserved goal links, and comparisons based on measurement dates. |
+| FT-10 — Basic analytics | Body measurement trends, effective-target evaluation, and phase comparisons. Nutrition averages and workout consistency remain deferred. |
+
+**Functional acceptance.** A disposable Chrome account skipped onboarding, saved timezone and unit preferences and a fitness profile, created numeric and custom goals, started a phase, and linked both goals. It logged three measurement days, edited a reading, revised the numeric target, and reviewed both target versions and the chart. Date correction and deletion updated chronological order, independent latest readings, goal progress, and both overview pages. Ending a phase and starting another on its exclusive end date reassigned the boundary reading to the new phase while preserving the prior phase's links. Regression tests also verified that profiles, goals, phases, and measurements can be used independently.
+
+**Security and data integrity.** Routes enforce sign-in, completed onboarding, and fitness access. Email verification bypasses apply only in `local`. Policy and regression checks cover owner-scoped reads and writes, stale Livewire accounts, association ownership, corrections and deletion, private analytics, and account deletion cascades. Both overviews resolve visibility on the server before loading summaries. Hidden modules preserve authorized direct access. Goal edits retain target versions and resolve same-day revisions by highest ID. Account-row locks serialize phase changes and measurement writes. Measurement snapshots reject stale edits, corrections, and deletions. Unit and timezone preference changes preserve canonical readings and stored civil dates. No closeout defect required a code change.
+
+**Database inspection.** Read-only inspection of development MariaDB `10.4.32-MariaDB` found all 17 migrations applied. `fitness_profiles`, `goals`, `fitness_goal_targets`, `fitness_phases`, `fitness_phase_goal`, and `body_measurements` use InnoDB. The schema enforces unique profiles per owner, unique owner/date measurements, and a composite phase/goal primary key. It also has the expected cascading foreign keys and an index on goal, effective date, and ID for target versions. Aggregate checks returned zero duplicate active phases, overlapping nonempty phase pairs, inconsistent phase dates, and invalid phase-to-goal links. The application uses `Asia/Phnom_Penh`, and the database session uses `+07:00`. Server timezone follows `SYSTEM`, which reported `Asia/Bangkok`. The review used only read queries and migration status on the development connection.
+
+**Verification.** `npm.cmd run build` passed with the existing advisory for optional `fontaine` font fallbacks. `composer ci:check` passed Pint, PHPStan, and 417 Pest tests with 2,614 assertions. `git diff --check` passed. The test guard remains enabled and rejected a file-backed SQLite configuration before any database file was created. The GitHub Actions push run for the exact implementation baseline completed successfully. [GitHub Actions run](https://github.com/Nasak-Ny/isl-myself/actions/runs/46808574614)
+
+**Browser and performance review.** The disposable run checked English desktop, Khmer at 360 px, light, dark and system appearance, goal date alignment, long text wrapping, overflow actions, modal confirmations, dashboard shortcuts, and keyboard access to the chart's table. Previous Phase 2 browser checks cover mobile history and module hiding and restoration. Both overviews use one resolved navigation result and share batched summaries. Recent lists, history pages, and trend periods are bounded, and charts use allowlisted measurement fields. History and analytics selectors still load all owned goal or phase labels where applicable. Large option lists remain a scaling consideration.
+
+**Deferred product requirements.** Phase 3 covers the exercise catalog, workout programs, session logging, and workout history. Recurring and specialized goals, nutrition and workout analytics, progress photos, the broader activity feed, and the remaining public release scope are deferred.
+
+**Deferred public deployment requirements.** Configure production SMTP and verify registration, email verification, and recovery on the deployed HTTPS origin. Complete abuse protection and authentication hardening, including production passkey configuration. Select maintained hosting and database infrastructure and rehearse backups and restoration. Define export, retention, and the full account lifecycle, including session and reset-token cleanup. Finalize adult eligibility and complete native-speaker Khmer review. The historical timestamp investigation remains open under P1-003. Correcting confirmed records requires separate approval.
+
+**Phase 3 readiness.** No blocker was found for detailed Workout Management planning under FT-01 through FT-04. The existing navigation, ownership rules, local-date conventions, isolated tests, and canonical measurement helpers provide the foundation. FT-01 retains optional animated GIF, animated WebP, and short video demonstrations accessible from the catalog and workout logger. Guidance can cover equipment, muscles, instructions, and common mistakes. Demonstrations require anatomical and movement accuracy review, including generated assets. Exercises remain usable without media.
+
+Phase 3 planning must define equipment-specific load recording. Cover total barbell weight including the bar, plate-loaded weight per side, weight per dumbbell, machine-indicated resistance, bodyweight exercises, and added or assisted weight. Historical sessions must preserve the original load-recording convention when an exercise or program changes. Phase 3 requires separate approval.
