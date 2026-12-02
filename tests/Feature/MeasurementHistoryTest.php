@@ -29,7 +29,7 @@ test('history paginates fifteen records by civil date and resets to the first pa
         ->assertSeeText('17 records')->assertSeeHtmlInOrder(['<time datetime="2026-06-17">17/06/2026</time>', '<time datetime="2026-06-16">16/06/2026</time>', '<time datetime="2026-06-03">03/06/2026</time>'])
         ->assertDontSeeText('02/06/2026');
     $page->call('gotoPage', 2)->assertSeeHtmlInOrder(['<time datetime="2026-06-02">02/06/2026</time>', '<time datetime="2026-06-01">01/06/2026</time>'])->assertDontSeeText('03/06/2026');
-    $page->set('filterSort', 'oldest')->call('applyFilters')->assertHasNoErrors()->assertSet('paginators.page', 1)
+    $page->set('filterSort', 'oldest')->assertHasNoErrors()->assertSet('paginators.page', 1)
         ->assertSeeHtmlInOrder(['<time datetime="2026-06-01">01/06/2026</time>', '<time datetime="2026-06-02">02/06/2026</time>', '<time datetime="2026-06-15">15/06/2026</time>'])->assertDontSeeText('16/06/2026');
     $page->call('gotoPage', 2)->call('resetFilters')->assertSet('paginators.page', 1)->assertSet('filterSort', 'newest')
         ->assertSeeText('17/06/2026')->assertDontSeeText('02/06/2026');
@@ -45,12 +45,12 @@ test('the date range includes its endpoints and can be narrowed to a saved secon
     }
 
     $page = Livewire::actingAs($owner)->test('pages::fitness.measurement-history')
-        ->set('filterStart', '2026-06-02')->set('filterEnd', '2026-06-04')->call('applyFilters')->assertHasNoErrors()
+        ->set('filterStart', '2026-06-02')->set('filterEnd', '2026-06-04')->assertHasNoErrors()
         ->assertSeeText('3 records')->assertSeeHtmlInOrder(['<time datetime="2026-06-04">04/06/2026</time>', '<time datetime="2026-06-03">03/06/2026</time>', '<time datetime="2026-06-02">02/06/2026</time>'])
         ->assertDontSeeText(['01/06/2026', '05/06/2026']);
-    $page->set('filterField', 'neck_cm')->call('applyFilters')->assertHasNoErrors()
+    $page->set('filterField', 'neck_cm')->assertHasNoErrors()
         ->assertSeeText(['1 record', '39.65', '03/06/2026'])->assertDontSeeText(['02/06/2026', '04/06/2026']);
-    $page->set('filterStart', '2026-06-04')->call('applyFilters')->assertHasNoErrors()
+    $page->set('filterStart', '2026-06-04')->assertHasNoErrors()
         ->assertSeeText('No records match these filters.');
     $page->call('resetFilters')->assertSet('filterField', 'all')->assertSeeText('5 records');
 });
@@ -63,8 +63,9 @@ test('invalid filters preserve the previous results', function (string $field, m
         $page->set('filterStart', $start);
     }
 
-    $page->set($field, $value)->call('applyFilters')->assertHasErrors([$error])
-        ->assertSet('filters.filterField', 'all')->assertSeeText(['1 record', '02/06/2026']);
+    $page->set($field, $value)->assertHasErrors([$error])
+        ->assertSet('filters.filterField', 'all')
+        ->assertSeeText(['Showing results for the last valid filters.', '1 record', '02/06/2026']);
 })->with([
     'invalid start' => ['filterStart', '2026-02-30', 'filterStart', null],
     'below database range' => ['filterStart', '0999-12-31', 'filterStart', null],
@@ -73,6 +74,21 @@ test('invalid filters preserve the previous results', function (string $field, m
     'unsupported measurement' => ['filterField', 'notes', 'filterField', null],
     'invalid sort' => ['filterSort', 'updated_at', 'filterSort', null],
 ]);
+
+test('correcting a reversed history range refreshes results without resetting valid filters', function () {
+    $owner = User::factory()->onboarded()->create();
+    BodyMeasurement::factory()->for($owner)->create(['measurement_date' => '2026-06-03']);
+    BodyMeasurement::factory()->for($owner)->create(['measurement_date' => '2026-06-04']);
+
+    Livewire::actingAs($owner)->test('pages::fitness.measurement-history')
+        ->set('filterStart', '2026-06-03')
+        ->set('filterEnd', '2026-06-02')->assertHasErrors('filterEnd')
+        ->assertSeeText(['2 records', 'The end date must be on or after the start date.'])
+        ->set('filterEnd', '2026-06-03')->assertHasNoErrors()
+        ->assertSeeText(['1 record', '03/06/2026'])
+        ->assertDontSeeText(['04/06/2026', 'Showing results for the last valid filters.'])
+        ->set('filterStart', '')->set('filterEnd', '')->assertHasNoErrors()->assertSeeText('2 records');
+});
 
 test('owned phase filters apply inclusive starts and exclusive ends including zero-day and outside-phase dates', function () {
     [$owner, $other] = User::factory()->onboarded()->count(2)->create();
@@ -88,15 +104,14 @@ test('owned phase filters apply inclusive starts and exclusive ends including ze
     }
 
     $page = Livewire::actingAs($owner)->test('pages::fitness.measurement-history')->assertDontSeeText('Foreign phase');
-    $page->set('filterPhase', (string) $closed->id)->call('applyFilters')->assertHasNoErrors()
+    $page->set('filterPhase', (string) $closed->id)->assertHasNoErrors()
         ->assertSeeText('2 records')->assertSeeHtmlInOrder(['<time datetime="2026-06-03">03/06/2026</time>', '<time datetime="2026-06-02">02/06/2026</time>'])->assertDontSeeText('04/06/2026');
-    $page->set('filterPhase', (string) $zero->id)->call('applyFilters')->assertHasNoErrors()->assertSeeText('0 records');
-    $page->set('filterPhase', 'outside')->call('applyFilters')->assertHasNoErrors()
+    $page->set('filterPhase', (string) $zero->id)->assertHasNoErrors()->assertSeeText('0 records');
+    $page->set('filterPhase', 'outside')->assertHasNoErrors()
         ->assertSeeText('3 records')->assertSeeHtmlInOrder(['<time datetime="2026-06-05">05/06/2026</time>', '<time datetime="2026-06-04">04/06/2026</time>', '<time datetime="2026-06-01">01/06/2026</time>']);
-    $page->set('filterPhase', (string) $open->id)->call('applyFilters')->assertHasNoErrors()->assertSeeText('2 records');
-    $page->set('filterField', 'waist_cm')->set('filterStart', '2026-06-06')->set('filterEnd', '2026-06-06')
-        ->call('applyFilters')->assertHasNoErrors()->assertSeeText(['1 record', '79.25'])->assertDontSeeText('07/06/2026');
-    $page->set('filterPhase', (string) $foreign->id)->call('applyFilters')->assertHasErrors(['filterPhase'])
+    $page->set('filterPhase', (string) $open->id)->assertHasNoErrors()->assertSeeText('2 records');
+    $page->set('filterField', 'waist_cm')->set('filterStart', '2026-06-06')->set('filterEnd', '2026-06-06')->assertHasNoErrors()->assertSeeText(['1 record', '79.25'])->assertDontSeeText('07/06/2026');
+    $page->set('filterPhase', (string) $foreign->id)->assertHasErrors(['filterPhase'])
         ->assertSet('filters.filterPhase', (string) $open->id)->assertSeeText('1 record');
     $this->assertDatabaseCount('body_measurements', 7);
 });
@@ -162,7 +177,7 @@ test('correcting a backdate preserves the record and updates chronology and phas
         ->set('correctedDate', '2026-06-02')->call('correctDate')->assertHasNoErrors()
         ->assertDispatched('toast-show', slots: ['text' => 'Measurement date corrected.'])
         ->assertSeeHtmlInOrder(['<time datetime="2026-06-08">08/06/2026</time>', '<time datetime="2026-06-02">02/06/2026</time>'])->assertDontSeeText('10/06/2026');
-    $page->set('filterPhase', (string) $prior->id)->call('applyFilters')->assertHasNoErrors()->assertSeeText('1 record')
+    $page->set('filterPhase', (string) $prior->id)->assertHasNoErrors()->assertSeeText('1 record')
         ->call('showDetails', $record->id)->assertSeeText('Fitness phase for this date');
     expect($record->refresh()->measurement_date->toDateString())->toBe('2026-06-02')
         ->and(Arr::except($record->getRawOriginal(), ['measurement_date', 'updated_at']))->toBe($before)
@@ -333,7 +348,8 @@ test('history uses the existing module visibility and renders Khmer routes, filt
     $this->get(route('fitness.index'))->assertDontSee(route('fitness.body-progress'));
     $this->get(route('fitness.body-progress'))->assertOk()->assertSee(route('fitness.body-progress.history'))->assertSeeText('មើលប្រវត្តិ');
     $this->get(route('fitness.body-progress.history'))->assertOk()->assertSeeHtml('<html lang="km"')
-        ->assertSeeText(['ប្រវត្តិរង្វាស់', 'អនុវត្តតម្រង', '1 កំណត់ត្រា', '02/06/2026']);
+        ->assertSeeText(['ប្រវត្តិរង្វាស់', 'ត្រងរង្វាស់', '1 កំណត់ត្រា', '02/06/2026'])
+        ->assertDontSeeText('អនុវត្តតម្រង');
     Livewire::test('pages::fitness.measurement-history')->call('confirmDeletion', $record->id)->call('deleteRecord')
         ->assertHasNoErrors()->assertDispatched('toast-show', slots: ['text' => 'បានលុបកំណត់ត្រារង្វាស់។']);
 });

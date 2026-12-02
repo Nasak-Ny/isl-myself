@@ -19,17 +19,17 @@
 
     @php($labels = BodyMeasurement::labels())
     <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
-        <flux:heading level="2">{{ __('Filter measurements') }}</flux:heading>
-        <form wire:submit="applyFilters" class="grid min-w-0 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <flux:input type="date" wire:model="filterStart" :label="__('Start date')" :badge="__('Optional')" />
-            <flux:input type="date" wire:model="filterEnd" :label="__('End date')" :badge="__('Optional')" />
-            <flux:select wire:model="filterField" :label="__('Measurement type')" class="min-w-0">
+        <flux:heading level="2" id="history-filter-heading">{{ __('Filter measurements') }}</flux:heading>
+        <div role="group" aria-labelledby="history-filter-heading" class="grid min-w-0 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <flux:input type="date" wire:model.live.change="filterStart" :label="__('Start date')" :badge="__('Optional')" />
+            <flux:input type="date" wire:model.live.change="filterEnd" :label="__('End date')" :badge="__('Optional')" />
+            <flux:select wire:model.live.change="filterField" :label="__('Measurement type')" class="min-w-0">
                 <flux:select.option value="all">{{ __('All measurements') }}</flux:select.option>
                 @foreach ($labels as $field => $label)
                     <flux:select.option wire:key="filter-field-{{ $field }}" :value="$field">{{ __($label) }}</flux:select.option>
                 @endforeach
             </flux:select>
-            <flux:select wire:model="filterPhase" :label="__('Fitness phase')" class="min-w-0">
+            <flux:select wire:model.live.change="filterPhase" :label="__('Fitness phase')" class="min-w-0">
                 <flux:select.option value="all">{{ __('All phases') }}</flux:select.option>
                 <flux:select.option value="outside">{{ __('Outside any phase') }}</flux:select.option>
                 @foreach ($this->phaseOptions as $phase)
@@ -38,15 +38,14 @@
                     </flux:select.option>
                 @endforeach
             </flux:select>
-            <flux:select wire:model="filterSort" :label="__('Sort order')">
+            <flux:select wire:model.live.change="filterSort" :label="__('Sort order')">
                 <flux:select.option value="newest">{{ __('Newest first') }}</flux:select.option>
                 <flux:select.option value="oldest">{{ __('Oldest first') }}</flux:select.option>
             </flux:select>
             <div class="flex flex-wrap gap-2 self-end">
-                <flux:button type="submit" variant="primary">{{ __('Apply filters') }}</flux:button>
-                <flux:button type="button" wire:click="resetFilters" variant="ghost">{{ __('Reset filters') }}</flux:button>
+                <flux:button type="button" size="sm" wire:click="resetFilters" variant="ghost">{{ __('Reset filters') }}</flux:button>
             </div>
-        </form>
+        </div>
     </flux:card>
 
     @php($rows = $this->measurements)
@@ -61,6 +60,10 @@
             <flux:heading level="2" size="lg" id="history-results-heading">{{ __('Measurement records') }}</flux:heading>
             <flux:text role="status">{{ trans_choice(':count record|:count records', $rows->total()) }}</flux:text>
         </div>
+        @include('fitness.filter-feedback', [
+            'targets' => 'filterStart,filterEnd,filterField,filterPhase,filterSort,resetFilters,gotoPage,nextPage,previousPage',
+            'pending' => $filtersPending,
+        ])
 
         @if ($rows->isEmpty())
             <flux:card class="flex flex-col gap-2 border-zinc-200/80! dark:border-white/10!">

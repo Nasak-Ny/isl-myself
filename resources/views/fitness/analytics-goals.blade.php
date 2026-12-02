@@ -8,8 +8,8 @@
     </flux:card>
 @else
     <flux:card class="min-w-0">
-        <form wire:submit="applyGoal" class="grid min-w-0 items-end gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <flux:select wire:model="goalFilters.id" :label="__('Goal')">
+        <div role="group" aria-label="{{ __('Filters') }}" class="grid min-w-0 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <flux:select wire:model.live.change="goalFilters.id" :label="__('Goal')">
                 @foreach ($this->goalOptions as $option)
                     <flux:select.option wire:key="analytics-goal-{{ $option->id }}" :value="$option->id">
                         {{ $option->title }} · {{ __(Goal::STATUSES[$option->status]) }}
@@ -17,9 +17,9 @@
                 @endforeach
             </flux:select>
             @include('fitness.analytics-period-fields', ['prefix' => 'goalFilters', 'draft' => $goalFilters])
-            <flux:button type="submit" variant="primary" class="justify-self-start">{{ __('Apply filters') }}</flux:button>
-        </form>
+        </div>
     </flux:card>
+    @include('fitness.filter-feedback', ['targets' => 'goalFilters', 'pending' => $filterFeedback['goalFilters'] ?? null])
 
     @if ($this->goalData !== null)
         @php(['goal' => $selected, 'field' => $field, 'period' => $period, 'history' => $history, 'current' => $progress] = $this->goalData)

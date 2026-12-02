@@ -29,7 +29,7 @@ test('trend presets are inclusive and end on the users current local date', func
     $owner = User::factory()->onboarded()->create();
     UserPreference::factory()->for($owner)->create(['timezone' => 'America/Los_Angeles']);
     Livewire::actingAs($owner)->test('pages::fitness.progress-analytics')->assertSet('trend.preset', '30')
-        ->set('trendFilters.preset', $preset)->call('applyTrend')->assertHasNoErrors()->assertSeeText($start.' – 14/06/2026');
+        ->set('trendFilters.preset', $preset)->assertHasNoErrors()->assertSeeText($start.' – 14/06/2026');
 })->with([
     ['7', '08/06/2026'], ['14', '01/06/2026'], ['30', '16/05/2026'], ['90', '17/03/2026'], ['365', '15/06/2025'],
 ]);
@@ -44,13 +44,13 @@ test('trends use only saved owner readings for the selected field and convert at
     BodyMeasurement::factory()->for($owner)->create(['measurement_date' => '2026-05-01', 'waist_cm' => '99']);
     BodyMeasurement::factory()->for($other)->create(['measurement_date' => '2026-06-07', 'waist_cm' => '127']);
     Livewire::actingAs($owner)->test('pages::fitness.progress-analytics')
-        ->set('trendFilters.field', 'waist_cm')->call('applyTrend')->assertHasNoErrors()
+        ->set('trendFilters.field', 'waist_cm')->assertHasNoErrors()
         ->assertSeeText(['32 in', '30 in', '-2 in', '-6.25%', '31 in'])
         ->assertSeeHtmlInOrder(['wire:key="measurement-trend-reading-2026-06-02"', 'wire:key="measurement-trend-reading-2026-06-10"'])
         ->assertDontSeeHtml(['wire:key="measurement-trend-reading-2026-06-04"', 'wire:key="measurement-trend-reading-2026-06-07"']);
     $preferences->update(['measurement_system' => 'metric']);
     $owner->unsetRelation('preferences');
-    Livewire::test('pages::fitness.progress-analytics')->set('trendFilters.field', 'waist_cm')->call('applyTrend')
+    Livewire::test('pages::fitness.progress-analytics')->set('trendFilters.field', 'waist_cm')
         ->assertSeeText(['81.28 cm', '76.2 cm', '-5.08 cm', '78.74 cm']);
 });
 
@@ -59,7 +59,7 @@ test('a single observation has a data point and insufficient data for change', f
     $owner = User::factory()->onboarded()->create();
     BodyMeasurement::factory()->for($owner)->create(['measurement_date' => '2026-06-02', 'neck_cm' => '38.10']);
     Livewire::actingAs($owner)->test('pages::fitness.progress-analytics')
-        ->set('trendFilters.field', 'neck_cm')->call('applyTrend')->assertHasNoErrors()
+        ->set('trendFilters.field', 'neck_cm')->assertHasNoErrors()
         ->assertSeeText(['38.1 cm', 'At least two readings are needed to calculate change.'])
         ->assertSeeHtml('wire:key="measurement-trend-reading-2026-06-02"')->assertDontSeeHtml('<polyline');
 });
@@ -67,14 +67,38 @@ test('a single observation has a data point and insufficient data for change', f
 test('invalid and excessive ranges and unsupported fields preserve the applied filters', function () {
     $owner = User::factory()->onboarded()->create();
     $page = Livewire::actingAs($owner)->test('pages::fitness.progress-analytics')->set('trendFilters.preset', 'custom')
-        ->set('trendFilters.start', '2024-02-29')->set('trendFilters.end', '2025-03-01')->call('applyTrend')
+        ->assertHasNoErrors()->assertSet('trend.preset', '30')->assertSeeText('Enter both dates to apply the range.')
+        ->assertSeeHtml('wire:model.live.change="trendFilters.start"')
+        ->set('trendFilters.start', '2024-02-29')->assertHasNoErrors()
+        ->set('trendFilters.end', '2025-03-01')
         ->assertHasErrors(['trendFilters.end'])->assertSeeText('Choose a date range of 366 days or fewer.')->assertSet('trend.preset', '30');
-    $page->set('trendFilters.end', '2025-02-28')->call('applyTrend')->assertHasNoErrors()->assertSeeText('29/02/2024 – 28/02/2025');
-    $page->set('trendFilters.end', '2024-02-28')->call('applyTrend')->assertHasErrors(['trendFilters.end'])
+    $page->set('trendFilters.end', '2025-02-28')->assertHasNoErrors()->assertSeeText('29/02/2024 – 28/02/2025');
+    $page->set('trendFilters.end', '2024-02-28')->assertHasErrors(['trendFilters.end'])
         ->assertSeeText('The end date must be on or after the start date.');
-    $page->set('trendFilters.end', '2024-02-30')->call('applyTrend')->assertHasErrors(['trendFilters.end' => 'date_format']);
-    $page->set('trendFilters.end', '2024-03-01')->set('trendFilters.field', 'notes')
-        ->call('applyTrend')->assertHasErrors(['trendFilters.field'])->assertSet('trend.field', 'weight_kg');
+    $page->set('trendFilters.end', '2024-02-30')->assertHasErrors(['trendFilters.end']);
+    $page->set('trendFilters.end', '2024-03-01')->set('trendFilters.field', 'notes')->assertHasErrors(['trendFilters.field'])->assertSet('trend.field', 'weight_kg');
+    $page->set('trendFilters.field', 'waist_cm')->set('trendFilters.end', null)
+        ->assertHasNoErrors()->assertSeeText('Enter both dates to apply the range.')
+        ->set('trendFilters.preset', '14')->assertHasNoErrors()->assertSet('trend.preset', '14')->assertSet('trend.field', 'waist_cm')
+        ->assertDontSeeText('Showing results for the last valid filters.');
+});
+
+test('goal selection and custom dates update the historical chart as soon as the range is valid', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-06-14 10:00:00'));
+    $owner = User::factory()->onboarded()->create();
+    $weight = Goal::factory()->for($owner)->create(['title' => 'Weight goal', 'kind' => 'body_weight', 'start_date' => '2026-06-01']);
+    FitnessGoalTarget::factory()->for($weight)->create(['effective_from' => '2026-06-01', 'target_value' => '72']);
+    $manual = Goal::factory()->for($owner)->create(['title' => 'Manual goal']);
+
+    Livewire::actingAs($owner)->withQueryParams(['tab' => 'goals'])->test('pages::fitness.progress-analytics')
+        ->set('goalFilters.id', (string) $weight->id)->assertSeeText('Historical target evaluation')
+        ->set('goalFilters.preset', 'custom')->assertHasNoErrors()->assertSet('goal.preset', '30')
+        ->set('goalFilters.end', '2026-06-09')->assertHasNoErrors()->assertSeeText('Enter both dates to apply the range.')
+        ->set('goalFilters.start', '2026-06-10')->assertHasErrors('goalFilters.end')->assertSet('goal.preset', '30')
+        ->set('goalFilters.start', '2026-06-04')->assertHasNoErrors()->assertSeeText('04/06/2026 – 09/06/2026')
+        ->set('goalFilters.preset', '7')->assertHasNoErrors()->assertSeeText('08/06/2026 – 14/06/2026')
+        ->set('goalFilters.id', (string) $manual->id)->assertSeeText('Custom goals are evaluated manually.')
+        ->assertDontSeeText('Historical target evaluation');
 });
 
 test('current goal progress resets at each revision and historical readings use the target effective that day', function () {
@@ -158,13 +182,13 @@ test('phase analytics compare independent half-open periods and exclude future d
         BodyMeasurement::factory()->for($owner)->create(['measurement_date' => sprintf('2026-06-%02d', $day), 'weight_kg' => $value]);
     }
     $page = Livewire::actingAs($owner)->withQueryParams(['tab' => 'phases', 'phase' => $active->id])
-        ->test('pages::fitness.progress-analytics')->set('phaseFilters.second', (string) $closed->id)->call('applyPhases')->assertHasNoErrors()
+        ->test('pages::fitness.progress-analytics')->set('phaseFilters.second', (string) $closed->id)->assertHasNoErrors()
         ->assertSeeText(['08/06/2026 – 14/06/2026', '04/06/2026 – 07/06/2026', '+2 kg', '+1 kg'])
         ->assertSeeHtml(['wire:key="phase-first-reading-2026-06-08"', 'wire:key="phase-second-reading-2026-06-07"'])
         ->assertDontSeeHtml(['wire:key="phase-first-reading-2026-06-15"', 'wire:key="phase-second-reading-2026-06-08"']);
-    $page->set('phaseFilters.second', (string) $zero->id)->call('applyPhases')->assertHasNoErrors()
+    $page->set('phaseFilters.second', (string) $zero->id)->assertHasNoErrors()
         ->assertSeeText('There are no calendar days to analyze in this phase.');
-    $page->call('selectSection', 'trends')->set('trendFilters.phase', (string) $closed->id)->call('applyTrend')->assertHasNoErrors()
+    $page->call('selectSection', 'trends')->set('trendFilters.phase', (string) $closed->id)->assertHasNoErrors()
         ->assertSeeText('04/06/2026 – 07/06/2026')->assertDontSeeHtml('wire:key="measurement-trend-reading-2026-06-08"');
 });
 
@@ -176,12 +200,39 @@ test('long phases require a valid bounded period chosen within their civil bound
     $page = Livewire::actingAs($owner)->withQueryParams(['tab' => 'phases', 'phase' => $phase->id])
         ->test('pages::fitness.progress-analytics')->assertSeeText('This phase spans more than 366 days.')
         ->assertDontSeeHtml('id="phase-first-title"');
-    $page->set('phaseFilters.firstStart', '2026-06-05')->call('applyPhases')->assertHasErrors(['phaseFilters.firstEnd']);
-    $page->set('phaseFilters.firstEnd', '2026-06-15')->call('applyPhases')->assertHasErrors(['phaseFilters.firstEnd'])
+    $page->set('phaseFilters.firstStart', '2026-06-05')->assertHasNoErrors()
+        ->assertSeeText('Enter both dates to apply the range.')->assertDontSeeHtml('id="phase-first-title"');
+    $page->set('phaseFilters.firstEnd', '2026-06-15')->assertHasErrors(['phaseFilters.firstEnd'])
         ->assertSeeText('Choose analysis dates inside the selected phase.');
-    $page->set('phaseFilters.firstEnd', '2026-06-12')->call('applyPhases')->assertHasNoErrors()
+    $page->set('phaseFilters.firstEnd', '2026-06-12')->assertHasNoErrors()
         ->assertSeeText(['05/06/2026 – 12/06/2026', 'At least two readings are needed to calculate change.'])
         ->assertSeeHtml('wire:key="phase-first-reading-2026-06-07"');
+});
+
+test('replacing or removing a phase clears only its own optional range', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-06-14 10:00:00'));
+    $owner = User::factory()->onboarded()->create();
+    $prior = FitnessPhase::factory()->for($owner)->ended('2026-06-08')->create(['start_date' => '2026-06-01']);
+    $active = FitnessPhase::factory()->for($owner)->create(['start_date' => '2026-06-08']);
+    $older = FitnessPhase::factory()->for($owner)->ended('2026-06-01')->create(['start_date' => '2026-05-20']);
+
+    Livewire::actingAs($owner)->withQueryParams(['tab' => 'phases', 'phase' => $active->id])
+        ->test('pages::fitness.progress-analytics')
+        ->set('phaseFilters.firstStart', '2026-06-09')->set('phaseFilters.firstEnd', '2026-06-12')
+        ->set('phaseFilters.second', (string) $prior->id)
+        ->set('phaseFilters.secondStart', '2026-06-02')->set('phaseFilters.secondEnd', '2026-06-07')
+        ->assertHasNoErrors()->assertSeeText(['09/06/2026 – 12/06/2026', '02/06/2026 – 07/06/2026'])
+        ->set('phaseFilters.second', $active->id)->assertHasErrors('phaseFilters.second')
+        ->assertSet('phases.second', (string) $prior->id)
+        ->set('phaseFilters.second', (string) $older->id)->assertHasNoErrors()
+        ->assertSet('phaseFilters.secondStart', null)->assertSet('phaseFilters.secondEnd', null)
+        ->assertSeeText(['09/06/2026 – 12/06/2026', '20/05/2026 – 31/05/2026'])
+        ->set('phaseFilters.secondStart', '2026-05-22')->assertHasNoErrors()->assertSeeText('Enter both dates to apply the range.')
+        ->set('phaseFilters.second', '')->assertHasNoErrors()->assertSet('phases.second', null)
+        ->assertSet('phaseFilters.secondStart', null)->assertSet('phaseFilters.secondEnd', null)
+        ->set('phaseFilters.first', (string) $prior->id)->assertHasNoErrors()
+        ->assertSet('phaseFilters.firstStart', null)->assertSet('phaseFilters.firstEnd', null)
+        ->assertSeeText('01/06/2026 – 07/06/2026')->assertDontSeeText('09/06/2026 – 12/06/2026');
 });
 
 test('measurement edits date corrections and deletions are reflected in fresh analytics', function () {
@@ -196,10 +247,10 @@ test('measurement edits date corrections and deletions are reflected in fresh an
     app(ManageBodyMeasurement::class)->correctDate($owner, $record->id, $record->refresh()->snapshot(), '2026-06-07');
     $page->call('$refresh')->assertSeeHtml('wire:key="measurement-trend-reading-2026-06-07"')
         ->assertDontSeeHtml('wire:key="measurement-trend-reading-2026-06-09"');
-    $page->set('trendFilters.phase', (string) $phase->id)->call('applyTrend')->assertHasNoErrors()
+    $page->set('trendFilters.phase', (string) $phase->id)->assertHasNoErrors()
         ->assertSeeText('No readings are available for this analysis period.');
     app(ManageBodyMeasurement::class)->delete($owner, $record->id, $record->refresh()->snapshot());
-    $page->set('trendFilters.phase', null)->call('applyTrend')->assertHasNoErrors()
+    $page->set('trendFilters.phase', null)->assertHasNoErrors()
         ->assertSeeText('No readings are available for this analysis period.')->assertDontSeeHtml('id="measurement-trend-title"');
 });
 
@@ -231,16 +282,15 @@ test('analytics denies foreign goal and phase identifiers in deep links and filt
     $this->actingAs($owner)->get(route('fitness.body-progress.analytics', ['tab' => 'goals', 'goal' => $goal->id]))->assertNotFound();
     $this->get(route('fitness.body-progress.analytics', ['tab' => 'phases', 'phase' => $phase->id]))->assertNotFound();
     $this->get(route('fitness.body-progress.analytics'))->assertOk()->assertDontSeeText(['Private phase', 'Private goal']);
-    Livewire::test('pages::fitness.progress-analytics')->set('trendFilters.phase', (string) $phase->id)
-        ->call('applyTrend')->assertNotFound();
+    Livewire::test('pages::fitness.progress-analytics')->set('trendFilters.phase', (string) $phase->id)->assertNotFound();
     Livewire::test('pages::fitness.progress-analytics')->call('selectSection', 'goals')
-        ->set('goalFilters.id', (string) $goal->id)->call('applyGoal')->assertNotFound();
+        ->set('goalFilters.id', (string) $goal->id)->assertNotFound();
     Livewire::test('pages::fitness.progress-analytics')->call('selectSection', 'phases')
-        ->set('phaseFilters.first', (string) $phase->id)->call('applyPhases')->assertNotFound();
+        ->set('phaseFilters.first', (string) $phase->id)->assertNotFound();
     Livewire::test('pages::fitness.progress-analytics')->call('selectSection', 'phases')
-        ->set('phaseFilters.second', (string) $phase->id)->call('applyPhases')->assertNotFound();
+        ->set('phaseFilters.second', (string) $phase->id)->assertNotFound();
     Livewire::test('pages::fitness.progress-analytics')->call('selectSection', 'phases')
-        ->set('phaseFilters.second', (string) $local->id)->call('applyPhases')->assertHasErrors(['phaseFilters.second']);
+        ->set('phaseFilters.second', (string) $local->id)->assertHasErrors(['phaseFilters.second']);
 });
 
 test('a mounted analytics page rejects requests after switching accounts', function () {

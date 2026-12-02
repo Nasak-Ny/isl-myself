@@ -16,42 +16,45 @@
     </header>
 
     <flux:card class="space-y-4">
-        <form wire:submit="applyFilters" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div role="group" aria-label="{{ __('Filters') }}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="sm:col-span-2 lg:col-span-4">
-                <flux:input wire:model="filterInput.search" type="search" icon="magnifying-glass" :label="__('Search exercises')" maxlength="120" />
+                <flux:input wire:model.live.debounce.400ms="filterInput.search" type="search" icon="magnifying-glass" :label="__('Search exercises')" maxlength="120" />
             </div>
-            <flux:select wire:model="filterInput.source" :label="__('Catalog')">
+            <flux:select wire:model.live.change="filterInput.source" :label="__('Catalog')">
                 <flux:select.option value="all">{{ __('All exercises') }}</flux:select.option>
                 <flux:select.option value="shared">{{ __('Shared exercises') }}</flux:select.option>
                 <flux:select.option value="personal">{{ __('My exercises') }}</flux:select.option>
                 <flux:select.option value="archived">{{ __('Archived exercises') }}</flux:select.option>
             </flux:select>
-            <flux:select wire:model="filterInput.equipment" :label="__('Equipment')">
+            <flux:select wire:model.live.change="filterInput.equipment" :label="__('Equipment')">
                 <flux:select.option value="">{{ __('Any equipment') }}</flux:select.option>
                 @foreach (Classification::EQUIPMENT as $key => $label)
                     <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
                 @endforeach
             </flux:select>
-            <flux:select wire:model="filterInput.muscle" :label="__('Muscle group')">
+            <flux:select wire:model.live.change="filterInput.muscle" :label="__('Muscle group')">
                 <flux:select.option value="">{{ __('Any muscle group') }}</flux:select.option>
                 @foreach (Classification::MUSCLES as $key => $label)
                     <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
                 @endforeach
             </flux:select>
-            <flux:select wire:model="filterInput.role" :label="__('Muscle involvement')">
+            <flux:select wire:model.live.change="filterInput.role" :label="__('Muscle involvement')">
                 <flux:select.option value="any">{{ __('Primary or secondary') }}</flux:select.option>
                 <flux:select.option value="primary">{{ __('Primary only') }}</flux:select.option>
                 <flux:select.option value="secondary">{{ __('Secondary only') }}</flux:select.option>
             </flux:select>
             <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
-                <flux:button type="submit" icon="magnifying-glass">{{ __('Search') }}</flux:button>
-                <flux:button type="button" variant="ghost" wire:click="resetFilters">{{ __('Clear filters') }}</flux:button>
+                <flux:button type="button" size="sm" variant="ghost" wire:click="resetFilters">{{ __('Clear filters') }}</flux:button>
+                <flux:error name="filterInput" />
             </div>
-        </form>
+        </div>
     </flux:card>
 
     <div class="space-y-3">
-        <p class="text-sm text-zinc-600 dark:text-zinc-400" role="status">{{ trans_choice(':count exercise|:count exercises', $this->results->total()) }}</p>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <p class="text-sm text-zinc-600 dark:text-zinc-400" role="status">{{ trans_choice(':count exercise|:count exercises', $this->results->total()) }}</p>
+            @include('fitness.filter-feedback', ['targets' => 'filterInput,resetFilters,gotoPage,nextPage,previousPage', 'pending' => $filtersPending])
+        </div>
         @forelse ($this->results as $exercise)
             @include('fitness.exercise-row', ['exercise' => $exercise])
         @empty

@@ -4,6 +4,8 @@
 
 - Follow the current Laravel, Blade, and Livewire patterns in the surrounding code. Prefer named routes for navigation. Use explicit PHP types and descriptive names, and use Artisan generators for new framework files.
 - Keep Livewire state server-side when it represents persisted data. Validate inputs and authorize actions on the server, including Livewire updates. Reuse Blade and Flux components for presentation and Alpine.js for local UI interaction.
+- Make read-only search and filters reactive by default. Debounce search text with `wire:model.live.debounce.400ms` and update selections and native dates on change. Validate and authorize draft filters before using them in a query. Keep the last valid results labeled while a multi-field filter is incomplete or invalid. Reset pagination when the effective filters change and scope loading feedback to the result area.
+- Keep explicit submission and confirmation for persisted mutations. Apply the reactive filtering convention to future read-only interfaces, including Workout Programs, workout history, exercise selection, nutrition catalogs, and analytics.
 - Use Livewire 4 multi-file components for new pages with several forms, dialogs, or lists. Generate the PHP and Blade files with `php artisan make:livewire pages::feature.name --mfc --no-interaction`. Keep existing working single-file components in their established format. Put reusable markup in Blade partials or components.
 - Follow the repository layout and use the existing patterns before introducing an abstraction. Use Pint for PHP formatting.
 

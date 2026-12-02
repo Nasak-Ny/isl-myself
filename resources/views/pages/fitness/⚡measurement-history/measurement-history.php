@@ -40,6 +40,11 @@ new #[Title('Measurement History')] class extends BodyMeasurementPage
     public array $filters = self::DEFAULT_FILTERS;
 
     #[Locked]
+    public bool $filtersPending = false;
+
+    private bool $checkedFilters = false;
+
+    #[Locked]
     public ?int $detailsId = null;
 
     /** @var array{id: int, snapshot: string, date: string, ability: string}|null */
@@ -48,9 +53,15 @@ new #[Title('Measurement History')] class extends BodyMeasurementPage
 
     public mixed $correctedDate = null;
 
-    public function applyFilters(): void
+    public function updated(string $property): void
     {
+        if (! array_key_exists($property, self::DEFAULT_FILTERS) || $this->checkedFilters) {
+            return;
+        }
+
+        $this->checkedFilters = true;
         $this->authorizeOwner();
+        $this->filtersPending = true;
         $validated = $this->validate([
             'filterStart' => BodyMeasurement::dateRules('nullable'),
             'filterEnd' => BodyMeasurement::dateRules('nullable'),
@@ -69,7 +80,13 @@ new #[Title('Measurement History')] class extends BodyMeasurementPage
             throw ValidationException::withMessages(['filterEnd' => __('The end date must be on or after the start date.')]);
         }
 
-        $this->filters = [...$validated, 'filterStart' => $start, 'filterEnd' => $end];
+        $filters = [...$validated, 'filterStart' => $start, 'filterEnd' => $end];
+        $this->filtersPending = false;
+        if ($filters === $this->filters) {
+            return;
+        }
+
+        $this->filters = $filters;
         $this->resetPage();
         unset($this->measurements);
     }
@@ -79,6 +96,7 @@ new #[Title('Measurement History')] class extends BodyMeasurementPage
         $this->authorizeOwner();
         $this->reset(array_keys(self::DEFAULT_FILTERS));
         $this->filters = self::DEFAULT_FILTERS;
+        $this->filtersPending = false;
         $this->resetValidation(array_keys(self::DEFAULT_FILTERS));
         $this->resetPage();
         unset($this->measurements);

@@ -35,6 +35,11 @@ new #[Title('Exercise Library')] class extends Component
     #[Locked]
     public array $filters = self::FILTERS;
 
+    #[Locked]
+    public bool $filtersPending = false;
+
+    private bool $checkedFilters = false;
+
     public array $draft = self::EMPTY_DRAFT;
 
     #[Locked]
@@ -63,9 +68,15 @@ new #[Title('Exercise Library')] class extends Component
         $this->owner();
     }
 
-    public function applyFilters(): void
+    public function updatedFilterInput(): void
     {
         $this->owner();
+        if ($this->checkedFilters) {
+            return;
+        }
+
+        $this->checkedFilters = true;
+        $this->filtersPending = true;
         $validated = $this->validate([
             'filterInput' => ['required', 'array:search,source,equipment,muscle,role'],
             'filterInput.search' => ['nullable', 'string', 'max:120'],
@@ -79,10 +90,16 @@ new #[Title('Exercise Library')] class extends Component
             'filterInput.muscle' => __('Muscle group'), 'filterInput.role' => __('Muscle involvement'),
         ])['filterInput'];
 
-        $this->filters = [
+        $filters = array_replace(self::FILTERS, [
             ...$validated, 'search' => trim($validated['search'] ?? ''),
             'equipment' => $validated['equipment'] ?? '', 'muscle' => $validated['muscle'] ?? '',
-        ];
+        ]);
+        $this->filtersPending = false;
+        if ($filters === $this->filters) {
+            return;
+        }
+
+        $this->filters = $filters;
         $this->resetPage();
         unset($this->results);
     }
@@ -91,7 +108,8 @@ new #[Title('Exercise Library')] class extends Component
     {
         $this->owner();
         $this->filterInput = $this->filters = self::FILTERS;
-        $this->resetValidation();
+        $this->filtersPending = false;
+        $this->resetValidation(['filterInput', 'filterInput.*']);
         $this->resetPage();
         unset($this->results);
     }

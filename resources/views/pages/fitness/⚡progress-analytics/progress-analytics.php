@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -47,6 +48,13 @@ new #[Title('Progress Analytics')] class extends Component
     #[Locked]
     public array $phases = [];
 
+    #[Locked]
+    public array $filterFeedback = [];
+
+    private array $checkedFilters = [];
+
+    private array $changedPhaseSlots = [];
+
     public function mount(): void
     {
         Gate::authorize('viewAny', BodyMeasurement::class);
@@ -79,7 +87,6 @@ new #[Title('Progress Analytics')] class extends Component
         $this->owner();
         abort_unless(isset(self::SECTIONS[$section]), 404);
         $this->section = $section;
-        $this->resetValidation();
 
         if ($section === 'goals' && $this->goal['id'] === null && $this->goalOptions->isNotEmpty()) {
             $goal = $this->goalOptions->first(fn (Goal $item): bool => $item->isEditable()) ?? $this->goalOptions->first();
@@ -119,68 +126,166 @@ new #[Title('Progress Analytics')] class extends Component
         return $this->owner()->fitnessPhases()->latest('start_date')->latest('id')->get(['id', 'title', 'type', 'start_date', 'end_date']);
     }
 
-    public function applyTrend(): void
+    public function updatedTrendFilters(): void
     {
+        $this->updateFilters('trendFilters', $this->applyTrend(...));
+    }
+
+    public function updatedGoalFilters(): void
+    {
+        $this->updateFilters('goalFilters', $this->applyGoal(...));
+    }
+
+    public function updatingPhaseFilters(mixed $value, ?string $key): void
+    {
+        foreach (['first', 'second'] as $slot) {
+            if ($key === $slot || ($key === null && is_array($value))) {
+                $next = $key === $slot ? $value : ($value[$slot] ?? null);
+                if (($this->phaseFilters[$slot] ?? null) !== $next) {
+                    $this->changedPhaseSlots[$slot] = true;
+                }
+            }
+        }
+    }
+
+    public function updatedPhaseFilters(): void
+    {
+        foreach (array_keys($this->changedPhaseSlots) as $slot) {
+            $this->phaseFilters[$slot.'Start'] = null;
+            $this->phaseFilters[$slot.'End'] = null;
+        }
+        $this->changedPhaseSlots = [];
+
+        $this->updateFilters('phaseFilters', $this->applyPhases(...));
+    }
+
+    /** @param Closure(): bool $apply */
+    private function updateFilters(string $prefix, Closure $apply): void
+    {
+        if (isset($this->checkedFilters[$prefix])) {
+            return;
+        }
+
         $this->owner();
-        $validated = $this->validate([
+        $this->checkedFilters[$prefix] = true;
+        $this->resetValidation($prefix.'.*');
+
+        try {
+            $this->filterFeedback[$prefix] = $apply() ? null : 'incomplete';
+        } catch (ValidationException $exception) {
+            $this->getErrorBag()->merge($exception->errors());
+            $this->filterFeedback[$prefix] = 'invalid';
+        }
+    }
+
+    private function applyTrend(): bool
+    {
+        $validated = Validator::make(['trendFilters' => $this->trendFilters], [
             ...$this->rangeRules('trendFilters'),
             'trendFilters.field' => $this->fieldRules(),
             'trendFilters.phase' => ['nullable', 'integer', 'min:1'],
-        ], attributes: [
+        ], [], [
             ...$this->rangeAttributes('trendFilters'),
             'trendFilters.field' => __('Measurement type'), 'trendFilters.phase' => __('Fitness phase'),
-        ])['trendFilters'];
-        $this->period($validated, 'trendFilters.end');
+        ])->validate()['trendFilters'];
         $phase = $this->selectedId($validated['phase'] ?? null);
-        if ($phase !== null) {
+        if ($phase !== null && $phase !== $this->trend['phase']) {
             $this->ownedPhase($phase);
         }
+        if ($this->incompleteCustomRange($validated)) {
+            return false;
+        }
+        $filters = array_replace($this->trend, ['start' => null, 'end' => null], $validated, ['phase' => $phase]);
+        if ($filters !== $this->trend) {
+            $this->period($filters, 'trendFilters.end');
+            $this->trend = $filters;
+            unset($this->trendData);
+        }
 
-        $this->trend = [...$validated, 'phase' => $phase];
+        return true;
     }
 
-    public function applyGoal(): void
+    private function applyGoal(): bool
     {
-        $this->owner();
-        $validated = $this->validate([
+        $validated = Validator::make(['goalFilters' => $this->goalFilters], [
             ...$this->rangeRules('goalFilters'),
             'goalFilters.id' => ['required', 'integer', 'min:1'],
-        ], attributes: [
+        ], [], [
             ...$this->rangeAttributes('goalFilters'),
             'goalFilters.id' => __('Goal'),
-        ])['goalFilters'];
-        $this->period($validated, 'goalFilters.end');
-        $this->ownedGoal((int) $validated['id']);
-        $this->goal = $validated;
+        ])->validate()['goalFilters'];
+        $id = (string) $validated['id'];
+        if ($id !== $this->goal['id']) {
+            $this->ownedGoal((int) $id);
+        }
+        if ($this->incompleteCustomRange($validated)) {
+            return false;
+        }
+        $filters = array_replace($this->goal, ['start' => null, 'end' => null], $validated, ['id' => $id]);
+        if ($filters !== $this->goal) {
+            $this->period($filters, 'goalFilters.end');
+            $this->goal = $filters;
+            unset($this->goalData);
+        }
+
+        return true;
     }
 
-    public function applyPhases(): void
+    private function applyPhases(): bool
     {
-        $this->owner();
-        $validated = $this->validate([
+        $validated = Validator::make(['phaseFilters' => $this->phaseFilters], [
             'phaseFilters.field' => $this->fieldRules(),
             'phaseFilters.first' => ['required', 'integer', 'min:1'],
-            'phaseFilters.second' => ['nullable', 'integer', 'min:1', 'different:phaseFilters.first'],
+            'phaseFilters.second' => ['nullable', 'integer', 'min:1'],
             'phaseFilters.firstStart' => BodyMeasurement::dateRules('nullable'),
             'phaseFilters.firstEnd' => BodyMeasurement::dateRules('nullable'),
             'phaseFilters.secondStart' => BodyMeasurement::dateRules('nullable'),
             'phaseFilters.secondEnd' => BodyMeasurement::dateRules('nullable'),
-        ], attributes: [
+        ], [], [
             'phaseFilters.field' => __('Measurement type'),
             'phaseFilters.first' => __('Fitness phase'), 'phaseFilters.second' => __('Comparison phase'),
             'phaseFilters.firstStart' => __('Start date'), 'phaseFilters.firstEnd' => __('End date'),
             'phaseFilters.secondStart' => __('Start date'), 'phaseFilters.secondEnd' => __('End date'),
-        ])['phaseFilters'];
-        $validated['second'] ??= null;
+        ])->validate()['phaseFilters'];
+        $first = $this->selectedId($validated['first']);
+        $second = $this->selectedId($validated['second'] ?? null);
+        if ($second !== null && $first === $second) {
+            throw ValidationException::withMessages([
+                'phaseFilters.second' => __('validation.different', ['attribute' => __('Comparison phase'), 'other' => __('Fitness phase')]),
+            ]);
+        }
 
-        foreach (['first', 'second'] as $slot) {
-            if (filled($validated[$slot])) {
-                $phase = $this->ownedPhase((int) $validated[$slot]);
-                $this->phaseRange($phase, $validated, $slot);
+        $filters = ['field' => $validated['field']];
+        $incomplete = false;
+
+        foreach (['first' => $first, 'second' => $second] as $slot => $id) {
+            $filters[$slot] = $id === null ? null : (string) $id;
+            $filters[$slot.'Start'] = $id !== null && filled($validated[$slot.'Start'] ?? null) ? $validated[$slot.'Start'] : null;
+            $filters[$slot.'End'] = $id !== null && filled($validated[$slot.'End'] ?? null) ? $validated[$slot.'End'] : null;
+
+            if ($id === null) {
+                continue;
+            }
+
+            $phaseUnchanged = $filters[$slot] === $this->phases[$slot]
+                && $filters[$slot.'Start'] === $this->phases[$slot.'Start']
+                && $filters[$slot.'End'] === $this->phases[$slot.'End'];
+            if (! $phaseUnchanged) {
+                $phase = $this->ownedPhase($id);
+                if (($filters[$slot.'Start'] === null) !== ($filters[$slot.'End'] === null)) {
+                    $incomplete = true;
+                } else {
+                    $this->phaseRange($phase, $filters, $slot);
+                }
             }
         }
 
-        $this->phases = $validated;
+        if (! $incomplete && array_replace($this->phases, $filters) !== $this->phases) {
+            $this->phases = $filters;
+            unset($this->phaseData);
+        }
+
+        return ! $incomplete;
     }
 
     #[Computed]
@@ -291,9 +396,15 @@ new #[Title('Progress Analytics')] class extends Component
     {
         return [
             $name.'.preset' => ['bail', 'required', 'string', Rule::in(array_keys(MeasurementAnalytics::PRESETS))],
-            $name.'.start' => ['exclude_unless:'.$name.'.preset,custom', ...BodyMeasurement::dateRules()],
-            $name.'.end' => ['exclude_unless:'.$name.'.preset,custom', ...BodyMeasurement::dateRules()],
+            $name.'.start' => ['exclude_unless:'.$name.'.preset,custom', ...BodyMeasurement::dateRules('nullable')],
+            $name.'.end' => ['exclude_unless:'.$name.'.preset,custom', ...BodyMeasurement::dateRules('nullable')],
         ];
+    }
+
+    private function incompleteCustomRange(array $filters): bool
+    {
+        return $filters['preset'] === 'custom'
+            && (blank($filters['start'] ?? null) || blank($filters['end'] ?? null));
     }
 
     private function rangeAttributes(string $name): array

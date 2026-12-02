@@ -78,7 +78,7 @@ test('owners can create, edit, archive and restore exercises with muscle roles',
         ->call('saveExercise')->assertHasNoErrors()
         ->call('confirmArchive', $exercise->id)->assertSet('pendingArchive.id', $exercise->id)
         ->call('archiveExercise')->assertHasNoErrors()->assertDontSee('My revised press')
-        ->set('filterInput.source', 'archived')->call('applyFilters')->assertSee('My revised press')
+        ->set('filterInput.source', 'archived')->assertSee('My revised press')
         ->call('showDetails', $exercise->id)->assertSet('detailsId', $exercise->id)->call('closeDetails')
         ->call('restoreExercise', $exercise->id)->assertHasNoErrors()->assertSee('There are no archived exercises matching these filters.')
         ->call('resetFilters')->assertSee('My revised press');
@@ -171,17 +171,19 @@ test('search combines bilingual names, source, equipment and muscle role under t
     Exercise::factory()->shared()->archived()->create(['name' => 'Incline retired']);
 
     Livewire::actingAs($owner)->test('pages::fitness.exercises')
-        ->set('filterInput.search', '100%')->call('applyFilters')
+        ->set('filterInput.search', '100%')
         ->assertSee('Incline press 100%')->assertDontSee('Incline press 1000')
-        ->set('filterInput.search', 'ទ្រូងផ្អៀង')->call('applyFilters')
+        ->set('filterInput.search', 'ទ្រូងផ្អៀង')
         ->assertSee('1 exercise')->assertSee('Incline press 100%')->assertDontSee('Incline foreign')
-        ->set('filterInput', ['search' => 'Incline', 'source' => 'shared', 'equipment' => 'dumbbell', 'muscle' => 'chest', 'role' => 'primary'])
-        ->call('applyFilters')->assertSee('2 exercises')->assertSee('Incline press 100%')
+        ->set('filterInput.search', '')->assertSee('Incline barbell press')
+        ->set('filterInput', ['search' => 'Incline', 'source' => 'shared', 'equipment' => 'dumbbell', 'muscle' => 'chest', 'role' => 'primary'])->assertSee('2 exercises')->assertSee('Incline press 100%')
         ->assertDontSee(['Incline barbell press', 'Incline personal', 'Incline foreign', 'Incline retired'])
-        ->set('filterInput.source', 'personal')->set('filterInput.role', 'secondary')->call('applyFilters')
+        ->set('filterInput.source', 'personal')->set('filterInput.role', 'secondary')
         ->assertSee('Incline personal')->assertDontSee(['Incline press 100%', 'Incline foreign'])
-        ->set('filterInput.equipment', 'invalid')->call('applyFilters')->assertHasErrors('filterInput.equipment')
-        ->call('resetFilters')->assertSee('Incline barbell press');
+        ->set('filterInput.equipment', 'invalid')->assertHasErrors('filterInput.equipment')
+        ->assertSee('Showing results for the last valid filters.')
+        ->call('resetFilters')->assertHasNoErrors()->assertSee('Incline barbell press')
+        ->assertDontSee('Showing results for the last valid filters.');
 });
 
 test('the catalog orders ties by id, paginates fifteen per page and resets after filtering', function () {
@@ -191,10 +193,11 @@ test('the catalog orders ties by id, paginates fifteen per page and resets after
     $page = Livewire::actingAs($owner)->test('pages::fitness.exercises')
         ->assertSee('16 exercises')->assertSeeHtml('wire:key="exercise-'.$exercises[14]->id.'"')
         ->assertDontSeeHtml('wire:key="exercise-'.$exercises[15]->id.'"')
-        ->call('setPage', 2)
+        ->set('filterInput.search', 'Tied exercise')->call('setPage', 2)
         ->assertSeeHtml('wire:key="exercise-'.$exercises[15]->id.'"')
         ->assertDontSeeHtml('wire:key="exercise-'.$exercises[14]->id.'"')
-        ->set('filterInput.source', 'archived')->call('applyFilters')
+        ->set('filterInput.search', 'Tied exercise ')->assertSet('paginators.page', 2)
+        ->set('filterInput.source', 'archived')
         ->assertSee('No exercises found')->assertDontSee('Private archived record');
 
     $page->assertSet('paginators.page', 1);

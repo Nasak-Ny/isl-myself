@@ -2,20 +2,20 @@
 @use('App\Support\DateDisplay')
 
 <flux:card class="min-w-0">
-    <form wire:submit="applyTrend" class="grid min-w-0 items-end gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <flux:select wire:model="trendFilters.field" :label="__('Measurement type')">
+    <div role="group" aria-label="{{ __('Filters') }}" class="grid min-w-0 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <flux:select wire:model.live.change="trendFilters.field" :label="__('Measurement type')">
             @include('fitness.analytics-field-options', ['context' => 'trend'])
         </flux:select>
         @include('fitness.analytics-period-fields', ['prefix' => 'trendFilters', 'draft' => $trendFilters])
-        <flux:select wire:model="trendFilters.phase" :label="__('Fitness phase')">
+        <flux:select wire:model.live.change="trendFilters.phase" :label="__('Fitness phase')">
             <flux:select.option value="">{{ __('All phases') }}</flux:select.option>
             @foreach ($this->phaseOptions as $phase)
                 <flux:select.option wire:key="trend-phase-{{ $phase->id }}" :value="$phase->id">{{ $phase->title }} · {{ DateDisplay::general($phase->start_date) }}</flux:select.option>
             @endforeach
         </flux:select>
-        <flux:button type="submit" variant="primary" class="justify-self-start">{{ __('Apply filters') }}</flux:button>
-    </form>
+    </div>
 </flux:card>
+@include('fitness.filter-feedback', ['targets' => 'trendFilters', 'pending' => $filterFeedback['trendFilters'] ?? null])
 
 @php(['period' => $period, 'field' => $field, 'readings' => $readings, 'stats' => $stats] = $this->trendData)
 <flux:card class="flex min-w-0 flex-col gap-5">
