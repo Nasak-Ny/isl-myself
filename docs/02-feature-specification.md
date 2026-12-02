@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.14 | Status: Phases 1 and 2 are complete for local development. Phase 3 planning awaits separate approval.
+Version: 0.15 | Status: Phases 1 and 2 are complete for local development. Phase 3 has begun with P3-001.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -339,3 +339,57 @@ Progress percentages are clamped to 0–100%. A missing effective target, missin
 **Phase 3 readiness.** No blocker was found for detailed Workout Management planning under FT-01 through FT-04. The existing navigation, ownership rules, local-date conventions, isolated tests, and canonical measurement helpers provide the foundation. FT-01 retains optional animated GIF, animated WebP, and short video demonstrations accessible from the catalog and workout logger. Guidance can cover equipment, muscles, instructions, and common mistakes. Demonstrations require anatomical and movement accuracy review, including generated assets. Exercises remain usable without media.
 
 Phase 3 planning must define equipment-specific load recording. Cover total barbell weight including the bar, plate-loaded weight per side, weight per dumbbell, machine-indicated resistance, bodyweight exercises, and added or assisted weight. Historical sessions must preserve the original load-recording convention when an exercise or program changes. Phase 3 requires separate approval.
+
+## 11. Phase 3 — Workout Management
+
+| Task | Scope |
+| --- | --- |
+| P3-001 | Exercise Catalog |
+| P3-002 | Workout Programs |
+| P3-003 | Workout Session Logging |
+| P3-004 | Workout History |
+| P3-005 | Progressive Overload Tracking |
+| P3-006 | Personal Records |
+| P3-007 | Workout Analytics |
+| P3-008 | Dashboard Integration |
+| P3-009 | Phase 3 Review and Closeout |
+
+P3-001 implements the exercise catalog for FT-01 and establishes catalog metadata for the later workout features in FT-02 through FT-04 and FT-17. P3-002 through P3-009 require separate approval.
+
+### P3-001 — Exercise Catalog
+
+**Data and ownership.** `exercises` has a nullable `user_id`. Shared exercises have no owner and have a unique stable `catalog_key`. Personal exercises have an owner and no catalog key. The server assigns ownership. Names allow up to 120 characters, including the optional Khmer name for shared exercises. Instructions and common mistakes each allow up to 4,000 characters in the personal editor. Nullable Khmer text columns provide optional translations for shared names and written guidance. English shared content provides a fallback. Personal names and guidance display as entered.
+
+`exercise_muscles` stores an exercise ID, a stable muscle key, and a primary or secondary role. A unique exercise and muscle pair prevents duplicate roles. Every personal exercise requires a primary muscle. Details and assignments save together in a transaction. Deleting an account cascades through its personal exercises and muscle associations. Shared records are unaffected.
+
+**Classifications.** Muscle keys are `chest`, `shoulders`, `triceps`, `biceps`, `forearms`, `lats`, `upper_back`, `traps`, `lower_back`, `abdominals`, `obliques`, `glutes`, `quadriceps`, `hamstrings`, `calves`, `adductors`, and `abductors`. Equipment keys are `barbell`, `dumbbell`, `kettlebell`, `cable`, `smith_machine`, `plate_loaded_machine`, `selectorized_machine`, `resistance_band`, `bodyweight`, and `other`. Equipment and muscle labels are localized.
+
+| Tracking mode | Compatible load convention |
+| --- | --- |
+| `weight_reps` | Requires a numeric-load convention below |
+| `reps` | Bodyweight or no convention |
+| `duration` | No load convention |
+
+| Load convention | Meaning |
+| --- | --- |
+| `total_weight` | Total external load, including a known bar weight where applicable |
+| `per_side` | Load recorded on one side |
+| `per_dumbbell` | Load of one dumbbell |
+| `machine_indicated` | Resistance indicated by the equipment |
+| `bodyweight` | Repetitions without external load or assistance |
+| `added_weight` | Additional external load above bodyweight |
+| `assisted_weight` | Assistance supplied by the equipment |
+
+The editor suggests total external weight for barbells and kettlebells, per-dumbbell weight for dumbbells, per-side weight for plate-loaded machines, machine-indicated resistance for selectorized, Smith, and cable machines, and repetitions for bodyweight, bands, or other equipment. Users can select a compatible convention for the actual equipment. Catalog entries can override these suggestions. Added and assisted weight require future numeric inputs. The catalog stores no set values and infers no bodyweight, bar weight, starting resistance, or pulley ratio. Future sets must retain the original metadata needed to interpret and compare a load, including its convention, tracking mode, and comparable equipment context. Record numeric loads in canonical metric units and retain the meaning of historical sets when catalog or program definitions change.
+
+**Shared catalog and lifecycle.** Run `php artisan db:seed --class=ExerciseCatalogSeeder --no-interaction` explicitly after migrating the intended database. The seed provides 62 exercises across all 16 muscle groups, including separate equipment variants. It updates maintained shared fields and muscle roles by stable key while preserving IDs, retirement state, independently reviewed media, and any localized written instructions maintained apart from the seed. Remove a shared entry from active browsing by setting its archive timestamp through a reviewed application-maintenance change. Omitting a key from the seeder leaves its existing row intact. Retain stable keys and archived rows for future historical references.
+
+Personal owners can create, edit, archive with confirmation, browse archives, and restore. Archive and edit detect stale metadata and muscle assignments. There is no individual permanent deletion, shared administration interface, or exercise-copy action in this release.
+
+**Navigation, search, and permissions.** `/fitness/exercises` (`fitness.exercises`) uses authentication, the existing email verification policy and local bypass, completed onboarding, and the `access-fitness` ability. Initial and Livewire requests enforce access. Policies scope lookups to active shared exercises and owned exercises, reject shared mutations and cross-account reads or mutations, and reject stale mounted requests after account changes. Exercise Library is visible by default under Health & Fitness. My Modules controls visibility, and eligible direct access and saved records are preserved.
+
+The localized catalog searches both shared name fields and the personal name, combines source, equipment, and muscle filters, and can match either muscle role or a selected one. Active exercises are the default. Archived results show only the signed-in user's records. Results are counted and ordered by the active locale's displayed name with ID as a tiebreaker. Each page contains up to 15 rows. Applying or clearing filters resets pagination. The exercise detail component shows equipment, roles, recording guidance, and optional instructional content.
+
+**Instructional media.** Shared metadata can reference an animated GIF or WebP or an MP4 or WebM video, plus an optional static PNG or JPEG poster. To publish, document original authorship or the applicable license and review movement and anatomical accuracy. Place the approved files in `public/exercise-media`, using simple basename-only filenames. In a trusted application update, set `demonstration_file`, optional `demonstration_poster`, and `demonstration_reviewed_at` on the shared exercise after review. Keep the review timestamp empty while evaluation is pending. The presentation checks paths, supported types, and file availability. It displays native video controls, requires a deliberate action to play animation, and leaves text available if an approved file is missing. Media loads only in details and animation starts only on request, including when reduced motion is enabled. The seed ships with no approved demonstration assets. User uploads and external embeds are outside this scope.
+
+**Acceptance and limitations.** The catalog is responsive and supports English, Khmer, and the existing light, dark, and system settings. Automated checks cover classifications, filtering and pagination, archive and restore, transaction rollback, seed idempotence, account isolation and deletion, module visibility, localized content, and safe optional media presentation. Khmer catalog names are available for common seeded exercises, with English fallback for the rest. Khmer copy still requires native-speaker review. Distance tracking and actual workout records are deferred.

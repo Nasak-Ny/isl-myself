@@ -53,5 +53,15 @@ return [
             'route' => 'fitness.body-progress',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::EXERCISE_LIBRARY => [
+            'name' => 'Exercise Library',
+            'description' => 'Browse shared exercises and manage your private exercise catalog.',
+            'icon' => 'book-open',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.exercises',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];

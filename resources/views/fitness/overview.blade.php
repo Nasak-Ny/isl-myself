@@ -1,7 +1,7 @@
 @use('App\Models\FitnessPhase')
 @use('App\Support\DateDisplay')
 
-@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']))
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']))
     <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
         <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
         <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
@@ -56,6 +56,19 @@
                     {{ $profile['hasDetails'] ? __('You have saved fitness details. You can update them anytime.') : __('Add optional details about your height, activity, and training.') }}
                 </flux:text>
                 <flux:button :href="$profile['link']['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($profile['link']['name'])]) }}</flux:button>
+            </flux:card>
+        @endif
+        @if ($fitness['exerciseLibrary'] !== null && ($workspace || ! ($fitness['measurements'] || $fitness['goals'] || $fitness['phase'] || $fitness['profile'])))
+            @php($exerciseLibrary = $fitness['exerciseLibrary'])
+            <flux:card data-fitness-module="exercises" class="flex min-w-0 flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex items-center gap-2">
+                    <flux:icon :name="$exerciseLibrary['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                    <flux:heading :level="$workspace ? '2' : '3'">{{ __($exerciseLibrary['name']) }}</flux:heading>
+                </div>
+                @if ($workspace)
+                    <flux:text>{{ __('Browse shared exercises and manage your private exercise catalog.') }}</flux:text>
+                @endif
+                <flux:button :href="$exerciseLibrary['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($exerciseLibrary['name'])]) }}</flux:button>
             </flux:card>
         @endif
     </div>

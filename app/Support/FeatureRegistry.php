@@ -20,6 +20,8 @@ final class FeatureRegistry
 
     public const BODY_PROGRESS = 'body_progress';
 
+    public const EXERCISE_LIBRARY = 'exercise_library';
+
     /** @return array<string, Feature> */
     public function all(): array
     {
