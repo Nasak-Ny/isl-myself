@@ -63,5 +63,15 @@ return [
             'route' => 'fitness.exercises',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::WORKOUT_PROGRAMS => [
+            'name' => 'Workout Programs',
+            'description' => 'Build and manage private, reusable workout routines.',
+            'icon' => 'clipboard-document-list',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.programs',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];

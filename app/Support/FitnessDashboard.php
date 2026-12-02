@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-type Summary array{
  *     profile: array{link: ModuleLink, hasDetails: bool}|null, goals: GoalSummary|null,
  *     phase: array{link: ModuleLink, current: ?FitnessPhase, elapsedDays: ?int}|null,
- *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, units: string,
+ *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null, units: string,
  *     shortcuts: array{log: bool, createGoal: bool, startPhase: bool}
  * }
  */
@@ -61,6 +61,7 @@ final class FitnessDashboard
             'phase' => $phaseLink === null ? null : ['link' => $phaseLink, 'current' => $phase, 'elapsedDays' => $phase?->calendarDays($today)],
             'measurements' => $bodyLink === null ? null : $this->measurements($user, $bodyLink, $localDate, $workspace),
             'exerciseLibrary' => $modules['fitness.exercises'] ?? null,
+            'workoutPrograms' => $modules['fitness.programs'] ?? null,
             'units' => $user->preferences->measurement_system,
             'shortcuts' => [
                 'log' => ! $workspace && $bodyLink !== null && $gate->allows('create', BodyMeasurement::class),

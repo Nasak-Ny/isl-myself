@@ -21,6 +21,7 @@ new #[Title('My Modules')] class extends Component {
     public mixed $showFitnessPhases = false;
     public mixed $showBodyProgress = false;
     public mixed $showExerciseLibrary = false;
+    public mixed $showWorkoutPrograms = false;
 
     public function mount(FeatureRegistry $registry): void
     {
@@ -35,6 +36,7 @@ new #[Title('My Modules')] class extends Component {
         $this->showFitnessPhases = isset($selected[FeatureRegistry::FITNESS_PHASES]);
         $this->showBodyProgress = isset($selected[FeatureRegistry::BODY_PROGRESS]);
         $this->showExerciseLibrary = isset($selected[FeatureRegistry::EXERCISE_LIBRARY]);
+        $this->showWorkoutPrograms = isset($selected[FeatureRegistry::WORKOUT_PROGRAMS]);
     }
 
     #[Computed]
@@ -73,6 +75,12 @@ new #[Title('My Modules')] class extends Component {
         return app(FeatureRegistry::class)->all()[FeatureRegistry::EXERCISE_LIBRARY];
     }
 
+    #[Computed]
+    public function workoutProgramsFeature(): array
+    {
+        return app(FeatureRegistry::class)->all()[FeatureRegistry::WORKOUT_PROGRAMS];
+    }
+
     public function save(FeatureRegistry $registry): void
     {
         Gate::authorize('manage-personal-settings');
@@ -86,6 +94,7 @@ new #[Title('My Modules')] class extends Component {
                 'showFitnessPhases' => ['required', 'boolean:strict'],
                 'showBodyProgress' => ['required', 'boolean:strict'],
                 'showExerciseLibrary' => ['required', 'boolean:strict'],
+                'showWorkoutPrograms' => ['required', 'boolean:strict'],
             ],
             attributes: [
                 'showHealthFitness' => __('Workspace visibility'),
@@ -94,6 +103,7 @@ new #[Title('My Modules')] class extends Component {
                 'showFitnessPhases' => __('Fitness phases visibility'),
                 'showBodyProgress' => __('Body Progress visibility'),
                 'showExerciseLibrary' => __('Exercise Library visibility'),
+                'showWorkoutPrograms' => __('Workout Programs visibility'),
             ],
         );
 
@@ -106,6 +116,7 @@ new #[Title('My Modules')] class extends Component {
             $registry->setVisibility($user, FeatureRegistry::FITNESS_PHASES, $validated['showFitnessPhases']);
             $registry->setVisibility($user, FeatureRegistry::BODY_PROGRESS, $validated['showBodyProgress']);
             $registry->setVisibility($user, FeatureRegistry::EXERCISE_LIBRARY, $validated['showExerciseLibrary']);
+            $registry->setVisibility($user, FeatureRegistry::WORKOUT_PROGRAMS, $validated['showWorkoutPrograms']);
         });
 
         Flux::toast(variant: 'success', text: __('Module preferences saved.'));
@@ -159,6 +170,11 @@ new #[Title('My Modules')] class extends Component {
                     wire:model="showExerciseLibrary"
                     :label="__('Show :domain in my workspace', ['domain' => __($this->exerciseLibraryFeature['name'])])"
                     :description="__('The exercise link appears when both Exercise Library and Health & Fitness are shown.')"
+                />
+                <flux:switch
+                    wire:model="showWorkoutPrograms"
+                    :label="__('Show :domain in my workspace', ['domain' => __($this->workoutProgramsFeature['name'])])"
+                    :description="__('The program link appears when both Workout Programs and Health & Fitness are shown.')"
                 />
             </flux:card>
 

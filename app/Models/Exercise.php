@@ -48,6 +48,23 @@ class Exercise extends Model
             ->orWhere('user_id', $user->id));
     }
 
+    /** @param Builder<Exercise> $query */
+    #[Scope]
+    protected function referenceableBy(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $visible) => $visible->whereNull('user_id')->orWhere('user_id', $user->id));
+    }
+
+    /** @return array{tracking_mode: string, load_convention: ?string, equipment_type: string} */
+    public function recordingConfiguration(): array
+    {
+        return [
+            'tracking_mode' => $this->tracking_mode,
+            'load_convention' => $this->load_convention,
+            'equipment_type' => $this->equipment_type,
+        ];
+    }
+
     public function isShared(): bool
     {
         return $this->user_id === null;

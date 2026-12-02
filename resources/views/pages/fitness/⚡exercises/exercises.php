@@ -3,13 +3,12 @@
 use App\Actions\ManageExercise;
 use App\Models\Exercise;
 use App\Models\User;
+use App\Support\ExerciseCatalogSearch;
 use App\Support\ExerciseClassification;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -20,8 +19,6 @@ new #[Title('Exercise Library')] class extends Component
 {
     use WithPagination;
 
-    private const FILTERS = ['search' => '', 'source' => 'all', 'equipment' => '', 'muscle' => '', 'role' => 'any'];
-
     private const EMPTY_DRAFT = [
         'name' => '', 'equipment_type' => 'bodyweight', 'tracking_mode' => 'reps', 'load_convention' => 'bodyweight',
         'instructions' => null, 'common_mistakes' => null, 'primary' => [], 'secondary' => [],
@@ -30,10 +27,10 @@ new #[Title('Exercise Library')] class extends Component
     #[Locked]
     public int $ownerId;
 
-    public array $filterInput = self::FILTERS;
+    public array $filterInput = ExerciseCatalogSearch::DEFAULTS;
 
     #[Locked]
-    public array $filters = self::FILTERS;
+    public array $filters = ExerciseCatalogSearch::DEFAULTS;
 
     #[Locked]
     public bool $filtersPending = false;
@@ -77,23 +74,8 @@ new #[Title('Exercise Library')] class extends Component
 
         $this->checkedFilters = true;
         $this->filtersPending = true;
-        $validated = $this->validate([
-            'filterInput' => ['required', 'array:search,source,equipment,muscle,role'],
-            'filterInput.search' => ['nullable', 'string', 'max:120'],
-            'filterInput.source' => ['required', 'string', Rule::in(['all', 'shared', 'personal', 'archived'])],
-            'filterInput.equipment' => ['nullable', 'string', Rule::in(array_keys(ExerciseClassification::EQUIPMENT))],
-            'filterInput.muscle' => ['nullable', 'string', Rule::in(array_keys(ExerciseClassification::MUSCLES))],
-            'filterInput.role' => ['required', 'string', Rule::in(['any', 'primary', 'secondary'])],
-        ], attributes: [
-            'filterInput' => __('Filters'), 'filterInput.search' => __('Search exercises'),
-            'filterInput.source' => __('Catalog'), 'filterInput.equipment' => __('Equipment'),
-            'filterInput.muscle' => __('Muscle group'), 'filterInput.role' => __('Muscle involvement'),
-        ])['filterInput'];
-
-        $filters = array_replace(self::FILTERS, [
-            ...$validated, 'search' => trim($validated['search'] ?? ''),
-            'equipment' => $validated['equipment'] ?? '', 'muscle' => $validated['muscle'] ?? '',
-        ]);
+        $validated = $this->validate(ExerciseCatalogSearch::rules(true), attributes: ExerciseCatalogSearch::attributes());
+        $filters = ExerciseCatalogSearch::normalize($validated['filterInput']);
         $this->filtersPending = false;
         if ($filters === $this->filters) {
             return;
@@ -107,7 +89,7 @@ new #[Title('Exercise Library')] class extends Component
     public function resetFilters(): void
     {
         $this->owner();
-        $this->filterInput = $this->filters = self::FILTERS;
+        $this->filterInput = $this->filters = ExerciseCatalogSearch::DEFAULTS;
         $this->filtersPending = false;
         $this->resetValidation(['filterInput', 'filterInput.*']);
         $this->resetPage();
@@ -118,39 +100,7 @@ new #[Title('Exercise Library')] class extends Component
     #[Computed]
     public function results(): LengthAwarePaginator
     {
-        $user = $this->owner();
-        $query = Exercise::query()->readableBy($user)->with('muscles');
-        match ($this->filters['source']) {
-            'shared' => $query->whereNull('user_id')->whereNull('archived_at'),
-            'personal' => $query->where('user_id', $user->id)->whereNull('archived_at'),
-            'archived' => $query->where('user_id', $user->id)->whereNotNull('archived_at'),
-            default => $query->whereNull('archived_at'),
-        };
-
-        if ($this->filters['search'] !== '') {
-            $needle = '%'.strtr($this->filters['search'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->where(fn (Builder $names) => $names->whereRaw("name LIKE ? ESCAPE '!'", [$needle])
-                ->orWhereRaw("name_km LIKE ? ESCAPE '!'", [$needle]));
-        }
-        if ($this->filters['equipment'] !== '') {
-            $query->where('equipment_type', $this->filters['equipment']);
-        }
-        if ($this->filters['muscle'] !== '') {
-            $query->whereHas('muscles', function (Builder $muscles): void {
-                $muscles->where('muscle_key', $this->filters['muscle']);
-                if ($this->filters['role'] !== 'any') {
-                    $muscles->where('role', $this->filters['role']);
-                }
-            });
-        }
-
-        if (app()->isLocale('km')) {
-            $query->orderByRaw("COALESCE(NULLIF(name_km, ''), name)");
-        } else {
-            $query->orderBy('name');
-        }
-
-        return $query->orderBy('id')->paginate(15, ['id', 'user_id', 'name', 'name_km', 'equipment_type', 'load_convention', 'archived_at']);
+        return ExerciseCatalogSearch::paginate($this->owner(), $this->filters);
     }
 
     public function showDetails(int $id): void

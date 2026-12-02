@@ -1,0 +1,342 @@
+<?php
+
+use App\Actions\ManageWorkoutProgram;
+use App\Models\Exercise;
+use App\Models\UserPreference;
+use App\Models\WorkoutProgram;
+use App\Models\WorkoutProgramDay;
+use App\Models\WorkoutProgramExercise;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+
+function plannedWorkoutDraft(array $values = []): array
+{
+    return array_replace([
+        'planned_sets' => 3, 'planned_reps_min' => 8, 'planned_reps_max' => 10,
+        'planned_duration_seconds' => null, 'planned_load' => null, 'rest_seconds' => 0,
+        'notes' => 'Set the bench first.', 'confirm_review' => false,
+    ], $values);
+}
+
+test('owners can add edit move and remove workout days with optional and repeated weekdays', function () {
+    $program = WorkoutProgram::factory()->create();
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('editDay')->set('dayDraft.name', 'Push')->set('dayDraft.weekday', '1');
+    $this->assertDatabaseEmpty('workout_program_days');
+    $page->call('saveDay')->assertHasNoErrors()->assertSee(['Push', 'Monday', '0 planned sets']);
+    $first = $program->days()->sole();
+    $page->call('editDay')->set('dayDraft', ['name' => 'Push', 'weekday' => '1', 'notes' => 'Optional volume'])
+        ->call('saveDay')->assertHasNoErrors();
+    $next = $program->days()->whereKeyNot($first->id)->sole();
+    expect($program->days()->pluck('weekday')->all())->toBe([1, 1]);
+    $page->call('editDay', $next->id)->set('dayDraft.name', 'Upper')->set('dayDraft.weekday', '')
+        ->call('saveDay')->assertHasNoErrors()->call('moveDay', $next->id, 'up')->assertHasNoErrors();
+    expect($program->days()->pluck('id')->all())->toBe([$next->id, $first->id]);
+    expect($next->refresh()->weekday)->toBeNull();
+    expect($next->notes)->toBe('Optional volume');
+
+    $entry = WorkoutProgramExercise::factory()->for($next)->create();
+    $page->call('removeDay', $next->id)->assertHasNoErrors()->assertDontSee('Optional volume');
+    expect($first->refresh()->position)->toBe(1);
+    $this->assertModelMissing($next);
+    $this->assertModelMissing($entry);
+});
+
+test('workout days enforce their technical limit and validate input before creating a row', function () {
+    $program = WorkoutProgram::factory()->create();
+    $action = app(ManageWorkoutProgram::class);
+    expect(fn () => $action->saveDay($program->user, $program->id, 0, null, ['name' => 'Day', 'weekday' => '8']))
+        ->toThrow(ValidationException::class);
+    expect(fn () => $action->saveDay($program->user, $program->id, 0, null, ['name' => 'Day', 'notes' => str_repeat('a', 2001)]))
+        ->toThrow(ValidationException::class);
+    expect($program->days()->count())->toBe(0);
+    foreach (range(1, WorkoutProgram::MAX_DAYS) as $position) {
+        WorkoutProgramDay::factory()->for($program)->create(['position' => $position]);
+    }
+    expect(fn () => $action->saveDay($program->user, $program->id, 0, null, ['name' => 'Overflow day']))
+        ->toThrow(ValidationException::class, 'A program can contain up to 14 workout days.');
+    expect($program->refresh()->revision)->toBe(0);
+});
+
+test('owners save repeated exercises with independent prescriptions then reorder and remove entries', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create([
+        'name' => 'Incline press', 'equipment_type' => 'plate_loaded_machine', 'load_convention' => 'per_side',
+    ]);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)->assertSee('Record the load on one side.')
+        ->set('prescription', plannedWorkoutDraft(['planned_load' => '15']));
+    $this->assertDatabaseEmpty('workout_program_exercises');
+    $page->call('savePrescription')->assertHasNoErrors()->assertSee(['15 kg', 'Per side', '3 planned sets']);
+    $first = $day->exercises()->sole();
+    $page->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)
+        ->set('prescription', plannedWorkoutDraft(['planned_load' => '0', 'planned_sets' => 2]))
+        ->call('savePrescription')->assertHasNoErrors()->assertSee('0 kg');
+    $next = $day->exercises()->whereKeyNot($first->id)->sole();
+    expect($first->planned_load_kg)->toBe('15.00');
+    expect($next->planned_load_kg)->toBe('0.00');
+    expect($first->exercise_id)->toBe($next->exercise_id);
+
+    $page->call('moveExercise', $day->id, $next->id, 'up')->assertHasNoErrors();
+    expect($day->exercises()->pluck('id')->all())->toBe([$next->id, $first->id]);
+    $page->call('editExercise', $day->id, $next->id)->set('prescription.planned_load', '')
+        ->call('savePrescription')->assertHasNoErrors();
+    expect($next->refresh()->planned_load_kg)->toBeNull();
+    $page->call('removeExercise', $day->id, $next->id)->assertHasNoErrors();
+    expect($first->refresh()->position)->toBe(1);
+    $this->assertModelMissing($next);
+    $this->assertModelExists($exercise);
+});
+
+test('reps-only and timed entries save only their applicable prescription fields', function (string $mode, ?string $convention, array $draft) {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create(['tracking_mode' => $mode, 'load_convention' => $convention, 'equipment_type' => 'bodyweight']);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)
+        ->assertDontSeeHtml('wire:model="prescription.planned_load"');
+    $page->set('prescription', plannedWorkoutDraft($draft))->call('savePrescription')->assertHasNoErrors();
+
+    $entry = $day->exercises()->sole();
+    expect($entry->load_convention)->toBe($convention);
+    expect($entry->planned_load_kg)->toBeNull();
+    expect($entry->planned_reps_min)->toBe($draft['planned_reps_min'] ?? null);
+    expect($entry->planned_reps_max)->toBe($draft['planned_reps_max'] ?? null);
+    expect($entry->planned_duration_seconds)->toBe($draft['planned_duration_seconds'] ?? null);
+})->with([
+    ['reps', 'bodyweight', ['planned_reps_min' => 10, 'planned_reps_max' => 10]],
+    ['duration', null, ['planned_reps_min' => null, 'planned_reps_max' => null, 'planned_duration_seconds' => 3600]],
+]);
+
+test('numeric conventions retain the specified load and its meaning without equipment arithmetic', function (string $convention) {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create(['load_convention' => $convention]);
+
+    app(ManageWorkoutProgram::class)->saveExercise(
+        $program->user, $program->id, 0, $day->id, null, $exercise->id,
+        $exercise->recordingConfiguration(), 'metric', plannedWorkoutDraft(['planned_load' => '12.75']),
+    );
+
+    $entry = $day->exercises()->sole();
+    expect($entry->load_convention)->toBe($convention);
+    expect($entry->planned_load_kg)->toBe('12.75');
+})->with(['total_weight', 'per_side', 'per_dumbbell', 'machine_indicated', 'added_weight', 'assisted_weight']);
+
+test('prescriptions enforce field compatibility technical bounds and reject injected metadata', function (string $mode, array $invalid, string $field) {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create([
+        'tracking_mode' => $mode, 'load_convention' => $mode === 'weight_reps' ? 'per_dumbbell' : null,
+    ]);
+    $base = $mode === 'duration' ? ['planned_reps_min' => null, 'planned_reps_max' => null, 'planned_duration_seconds' => 30] : [];
+    Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)
+        ->set('prescription', plannedWorkoutDraft(array_replace($base, $invalid)))
+        ->call('savePrescription')->assertHasErrors($field);
+
+    $this->assertDatabaseEmpty('workout_program_exercises');
+    expect($program->refresh()->revision)->toBe(0);
+})->with([
+    ['weight_reps', ['planned_sets' => null], 'prescription.planned_sets'],
+    ['weight_reps', ['planned_sets' => 21], 'prescription.planned_sets'],
+    ['weight_reps', ['planned_reps_min' => 0], 'prescription.planned_reps_min'],
+    ['weight_reps', ['planned_reps_max' => 1001], 'prescription.planned_reps_max'],
+    ['weight_reps', ['planned_reps_max' => 7], 'prescription.planned_reps_max'],
+    ['weight_reps', ['planned_duration_seconds' => 10], 'prescription.planned_duration_seconds'],
+    ['weight_reps', ['planned_load' => '1000.01'], 'prescription.planned_load'],
+    ['weight_reps', ['planned_load' => '10.001'], 'prescription.planned_load'],
+    ['weight_reps', ['rest_seconds' => -1], 'prescription.rest_seconds'],
+    ['weight_reps', ['rest_seconds' => 3601], 'prescription.rest_seconds'],
+    ['weight_reps', ['notes' => str_repeat('a', 2001)], 'prescription.notes'],
+    ['weight_reps', ['equipment_type' => 'barbell'], 'prescription'],
+    ['weight_reps', ['exercise_id' => 2], 'prescription'],
+    ['reps', ['planned_load' => '0'], 'prescription.planned_load'],
+    ['duration', ['planned_duration_seconds' => 3601], 'prescription.planned_duration_seconds'],
+    ['duration', ['planned_reps_min' => 1], 'prescription.planned_reps_min'],
+    ['duration', ['planned_load' => '10'], 'prescription.planned_load'],
+]);
+
+test('entry limits preserve the complete existing day', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create();
+    foreach (range(1, WorkoutProgramDay::MAX_EXERCISES) as $position) {
+        WorkoutProgramExercise::factory()->for($day)->for($exercise)->create(['position' => $position]);
+    }
+    expect(fn () => app(ManageWorkoutProgram::class)->saveExercise(
+        $program->user, $program->id, 0, $day->id, null, $exercise->id,
+        $exercise->recordingConfiguration(), 'metric', plannedWorkoutDraft(),
+    ))->toThrow(ValidationException::class, 'A workout day can contain up to 30 exercises.');
+    expect($program->refresh()->revision)->toBe(0);
+    expect($day->exercises()->count())->toBe(30);
+});
+
+test('imperial load conversion uses exact bounds, preserves prefilled values and rejects stale units', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $preference = UserPreference::factory()->for($program->user)->create(['measurement_system' => 'imperial']);
+    $exercise = Exercise::factory()->shared()->create(['load_convention' => 'per_dumbbell']);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)->assertSee('Planned load (lb)')
+        ->set('prescription', plannedWorkoutDraft(['planned_load' => '2204.623']))
+        ->call('savePrescription')->assertHasErrors('prescription.planned_load');
+    $page->set('prescription.planned_load', '100.1234')->call('savePrescription')->assertHasErrors('prescription.planned_load')
+        ->set('prescription.planned_load', '100.123')->call('savePrescription')->assertHasNoErrors();
+    $entry = $day->exercises()->sole();
+    expect($entry->planned_load_kg)->toBe('45.42');
+    expect($entry->load_convention)->toBe('per_dumbbell');
+    $page->call('editExercise', $day->id, $entry->id)->assertSet('prescription.planned_load', '100.134')
+        ->set('prescription.notes', 'Keep the saved load')->call('savePrescription')->assertHasNoErrors();
+    expect($entry->refresh()->planned_load_kg)->toBe('45.42');
+    $page->call('editExercise', $day->id, $entry->id);
+    $preference->update(['measurement_system' => 'metric']);
+    $page->set('prescription.planned_load', '200')->call('savePrescription')->assertHasErrors('prescription.planned_load')
+        ->assertSee('Your measurement units changed. Reopen the prescription before saving the load.');
+    expect($entry->refresh()->planned_load_kg)->toBe('45.42');
+    $page->call('closeEditor')->call('editExercise', $day->id, $entry->id)
+        ->assertSee('Planned load (kg)')->assertSet('prescription.planned_load', '45.42');
+});
+
+test('catalog changes preserve saved recording semantics until an explicit confirmed review', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->for($program->user)->create([
+        'name' => 'Machine press', 'equipment_type' => 'plate_loaded_machine', 'load_convention' => 'per_side',
+    ]);
+    $entry = WorkoutProgramExercise::factory()->for($day)->for($exercise)->create([
+        'equipment_type' => 'plate_loaded_machine', 'load_convention' => 'per_side', 'planned_load_kg' => '15',
+    ]);
+    $exercise->update(['load_convention' => 'total_weight']);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->assertSee('Recording configuration needs review')->assertSee('Per side')
+        ->call('editExercise', $day->id, $entry->id)->assertSet('prescription.planned_load', '15')
+        ->set('prescription.notes', 'Preserve saved settings')->call('savePrescription')->assertHasNoErrors();
+    expect($entry->refresh()->load_convention)->toBe('per_side');
+    expect($entry->planned_load_kg)->toBe('15.00');
+
+    $page->call('refreshExercise', $day->id, $entry->id)->assertSet('prescription.planned_load', null)
+        ->assertSee('Record the total external load')->set('prescription.planned_load', '30')
+        ->call('savePrescription')->assertHasErrors('prescription.confirm_review');
+    expect($entry->refresh()->planned_load_kg)->toBe('15.00');
+    $page->set('prescription.confirm_review', true)->call('savePrescription')->assertHasNoErrors()
+        ->assertDontSee('Recording configuration needs review');
+    expect($entry->refresh()->load_convention)->toBe('total_weight');
+    expect($entry->planned_load_kg)->toBe('30.00');
+    expect($entry->exercise_id)->toBe($exercise->id);
+
+    $exercise->forceFill(['archived_at' => now()])->save();
+    $replacement = Exercise::factory()->shared()->create(['name' => 'Bodyweight plank', 'tracking_mode' => 'duration', 'load_convention' => null]);
+    $page->call('$refresh')->assertSee('Unavailable for new selection')
+        ->call('replaceExercise', $day->id, $entry->id)->call('chooseExercise', $replacement->id)
+        ->assertSet('prescription.planned_reps_min', null)->assertSet('prescription.planned_load', null)
+        ->set('prescription.planned_duration_seconds', 45)->set('prescription.confirm_review', true)->call('savePrescription')
+        ->assertHasNoErrors()->assertSee('45 s per set');
+    expect($entry->refresh()->exercise_id)->toBe($replacement->id);
+    expect($entry->planned_load_kg)->toBeNull();
+    expect($entry->planned_reps_min)->toBeNull();
+});
+
+test('a catalog change or retirement between selection and save prevents attachment', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $exercise = Exercise::factory()->shared()->create();
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)->set('prescription', plannedWorkoutDraft());
+    $exercise->update(['equipment_type' => 'barbell']);
+    $page->call('savePrescription')->assertHasErrors('program')->assertSee('This exercise changed in the catalog.')
+        ->call('chooseExercise', $exercise->id);
+    $exercise->forceFill(['archived_at' => now()])->save();
+    $page->call('savePrescription')->assertNotFound();
+    $this->assertDatabaseEmpty('workout_program_exercises');
+});
+
+test('the picker uses reactive authorized filters and preserves unsaved prescriptions without writes', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $owner = $program->user;
+    $shared = Exercise::factory()->shared()->create([
+        'name' => 'Incline 100%', 'name_km' => 'ចុចទ្រូងផ្អៀងសាកល្បង', 'demonstration_file' => 'program-media-missing.webp',
+        'demonstration_reviewed_at' => now(),
+    ]);
+    Exercise::factory()->shared()->count(16)->create(['name' => 'Incline 1000']);
+    Exercise::factory()->for($owner)->create(['name' => 'My incline', 'equipment_type' => 'cable']);
+    Exercise::factory()->create(['name' => 'Foreign incline', 'name_km' => 'ចុចទ្រូងផ្អៀងសាកល្បង']);
+    Exercise::factory()->shared()->archived()->create(['name' => 'Retired incline']);
+    $page = Livewire::actingAs($owner)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->assertSee('18 exercises')->assertDontSee(['Foreign incline', 'Retired incline'])
+        ->call('setPage', 2, 'pickerPage')->assertSet('paginators.pickerPage', 2)
+        ->set('filterInput.search', '100%')->assertSet('paginators.pickerPage', 1)->assertSee('1 exercise')->assertSee('Incline 100%')
+        ->set('filterInput.search', 'ចុចទ្រូងផ្អៀង')->assertSee('1 exercise')->assertDontSee('Foreign incline')
+        ->call('showCatalogDetails', $shared->id)->assertSee('The demonstration is temporarily unavailable.')
+        ->call('closeDetails')->call('chooseExercise', $shared->id)
+        ->set('prescription', plannedWorkoutDraft(['planned_load' => '12.5']))->call('openPicker')
+        ->set('filterInput', ['search' => 'incline', 'source' => 'personal', 'equipment' => 'cable', 'muscle' => 'chest', 'role' => 'primary'])
+        ->assertSee('My incline')->assertDontSee('Foreign incline')
+        ->set('filterInput.role', 'secondary')->assertSee('No exercises found')
+        ->set('filterInput.source', 'archived')->assertHasErrors('filterInput.source')->assertSee('Showing results for the last valid filters.')
+        ->call('resetFilters')->assertHasNoErrors()->assertSee('18 exercises')
+        ->assertSet('prescription.planned_load', '12.5')->assertSet('pickedId', $shared->id)->call('closePicker');
+    $this->assertDatabaseEmpty('workout_program_exercises');
+    expect($program->refresh()->revision)->toBe(0);
+    $page->call('savePrescription')->assertHasNoErrors();
+    expect($day->exercises()->sole()->planned_load_kg)->toBe('12.50');
+});
+
+test('nested records and exercises are scoped to the current program and account', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $elsewhere = WorkoutProgramDay::factory()->create();
+    $wrongDay = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    $foreignEntry = WorkoutProgramExercise::factory()->for($wrongDay)->create();
+    $private = Exercise::factory()->create(['name' => 'Foreign private label']);
+    $retired = Exercise::factory()->shared()->archived()->create();
+    $own = Exercise::factory()->for($program->user)->create();
+    $corrupt = WorkoutProgramExercise::factory()->for($day)->for($private)->create();
+    $test = fn () => Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id]);
+    $test()->assertSee('Unavailable exercise')->assertDontSee('Foreign private label')
+        ->call('showEntryDetails', $day->id, $corrupt->id)->assertNotFound();
+    $test()->call('editDay', $elsewhere->id)->assertNotFound();
+    $test()->call('editExercise', $day->id, $foreignEntry->id)->assertNotFound();
+    $test()->call('removeDay', $elsewhere->id)->assertNotFound();
+    $test()->call('removeExercise', $day->id, $foreignEntry->id)->assertNotFound();
+    foreach ([$private, $retired] as $exercise) {
+        $test()->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)->assertNotFound();
+    }
+    $test()->call('addExercise', $day->id)->call('chooseExercise', $own->id)->assertSet('pickedId', $own->id);
+    $this->assertModelExists($corrupt);
+    $this->assertDatabaseCount('workout_program_exercises', 2);
+});
+
+test('stale and repeated mutations cannot reorder twice or overwrite intervening edits', function () {
+    $program = WorkoutProgram::factory()->create();
+    $first = WorkoutProgramDay::factory()->for($program)->create();
+    $second = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    $editor = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('editDay', $first->id)->set('dayDraft.name', 'Stale day');
+    $action = app(ManageWorkoutProgram::class);
+    $action->moveDay($program->user, $program->id, 0, $second->id, 'up');
+    expect(fn () => $action->moveDay($program->user, $program->id, 0, $first->id, 'up'))->toThrow(ValidationException::class);
+    $editor->call('saveDay')->assertHasErrors('program')->assertSee('Reload program');
+    expect($first->refresh()->name)->not->toBe('Stale day');
+    expect($program->days()->pluck('id')->all())->toBe([$second->id, $first->id]);
+    $editor->call('reloadProgram')->call('editDay', $first->id)->set('dayDraft.name', 'Current day')
+        ->call('saveDay')->assertHasNoErrors();
+    expect($first->refresh()->name)->toBe('Current day');
+});
+
+test('failed position updates roll back the entire swap and revision', function () {
+    $program = WorkoutProgram::factory()->create();
+    $first = WorkoutProgramDay::factory()->for($program)->create();
+    $second = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    DB::unprepared("CREATE TRIGGER fail_program_order BEFORE UPDATE OF position ON workout_program_days WHEN OLD.position = 0 BEGIN SELECT RAISE(ABORT, 'Fail final swap'); END");
+
+    expect(fn () => app(ManageWorkoutProgram::class)->moveDay($program->user, $program->id, 0, $first->id, 'down'))
+        ->toThrow(QueryException::class, 'Fail final swap');
+    expect($program->days()->pluck('id')->all())->toBe([$first->id, $second->id]);
+    expect($program->days()->pluck('position')->all())->toBe([1, 2]);
+    expect($program->refresh()->revision)->toBe(0);
+});
