@@ -18,6 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('fitness/profile', 'pages::fitness.profile')->name('fitness.profile');
         Route::livewire('fitness/goals', 'pages::fitness.goals')->name('fitness.goals');
         Route::livewire('fitness/phases', 'pages::fitness.phases')->name('fitness.phases');
+        Route::livewire('fitness/body-progress', 'pages::fitness.body-progress')->name('fitness.body-progress');
     });
 });
 

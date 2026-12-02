@@ -6,7 +6,7 @@ return [
     'features' => [
         FeatureRegistry::HEALTH_FITNESS => [
             'name' => 'Health & Fitness',
-            'description' => 'Manage your fitness profile, goals, and phases. Body progress tracking is coming next.',
+            'description' => 'Manage your fitness profile, goals, phases, and body measurements.',
             'icon' => 'heart',
             'available' => true,
             'default_visible' => true,
@@ -41,6 +41,16 @@ return [
             'available' => true,
             'default_visible' => true,
             'route' => 'fitness.phases',
+            'ability' => 'access-fitness',
+        ],
+        FeatureRegistry::BODY_PROGRESS => [
+            'name' => 'Body Progress',
+            'description' => 'Record and review your private body measurements.',
+            'icon' => 'chart-bar',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.body-progress',
             'ability' => 'access-fitness',
         ],
     ],

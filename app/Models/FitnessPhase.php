@@ -75,6 +75,14 @@ class FitnessPhase extends Model
         $query->whereNull('end_date');
     }
 
+    /** @param Builder<FitnessPhase> $query */
+    #[Scope]
+    protected function coveringDate(Builder $query, string $date): void
+    {
+        $query->where('start_date', '<=', $date)
+            ->where(fn (Builder $interval) => $interval->whereNull('end_date')->orWhere('end_date', '>', $date));
+    }
+
     public function isActive(): bool
     {
         return $this->end_date === null;

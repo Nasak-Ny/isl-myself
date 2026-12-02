@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.9 | Status: Phase 1 complete for local development. P2-001 through P2-004 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.10 | Status: Phase 1 complete for local development. P2-001 through P2-005 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -87,7 +87,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
 
-**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile, Fitness goals, and Fitness phases, are visible by default. Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile, Fitness goals, Fitness phases, and Body Progress, are visible by default. Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
 
 **Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
 
@@ -136,11 +136,11 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 9. Open decisions and later specifications
 
-Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
+Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Full measurement history, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-004 are implemented. P2-005 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-005 are implemented. P2-006 through P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -160,9 +160,9 @@ P2-001 through P2-004 are implemented. P2-005 through P2-009 are proposed and pe
 
 **Registry and navigation.** The existing `health_fitness` entry adds `fitness.index`, `access-fitness`, and a translated description of planned tracking. `WorkspaceNavigation` resolves the link for eligible users. The sidebar and dashboard reuse the same entry and continue to honor existing per-user overrides, including the all-domains-hidden empty state. Unavailable trackers remain unregistered.
 
-**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 through P2-004 add working Fitness profile, Fitness goals, and Fitness phases destinations when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
+**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 through P2-005 add working Fitness profile, Fitness goals, Fitness phases, and Body Progress destinations when visible. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
 
-**Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview and planned capabilities without fictional data or placeholder links.
+**Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview without fictional data or placeholder links.
 
 ### P2-002 — Fitness profile
 
@@ -207,7 +207,7 @@ P2-001 through P2-004 are implemented. P2-005 through P2-009 are proposed and pe
 
 **Acceptance criteria.** Owners can create and edit goals in the supported types and units, use lifecycle actions and filters, and view their own history. Invalid and denied changes leave stored records intact. Atomic writes, date boundaries, conversion round-trips, status timestamps, visibility and account deletion are covered by isolated database tests. No goal is required during onboarding.
 
-**Deferred requirements.** The future body measurement module supplies current weight and waist values. Progress analytics and automatic tracking are planned for P2-007. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
+**Deferred requirements.** P2-005 stores weight and waist values for progress analytics and automatic tracking planned for P2-007. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
 
 ### P2-004 — Fitness phases (FT-09)
 
@@ -235,4 +235,25 @@ P2-001 through P2-004 are implemented. P2-005 through P2-009 are proposed and pe
 
 **Acceptance criteria.** Eligible users can optionally create, edit, and end a phase with valid civil dates. Same-day transitions, non-overlap rules, transactional rollback, read-only history, account isolation, and cascade deletion are covered by isolated tests. Goal links are unique, account-scoped, and preserved after ending. The existing Goals lifecycle and target history continue to pass their regression tests.
 
-**Limitations.** Scheduled phases, reopening or deleting individual phases, measurement logging, historical goal status tracking, and phase-based analytics are deferred. Khmer wording needs native-speaker review. Apply both migrations to the intended development database before using Fitness phases.
+**Limitations.** Scheduled phases, reopening or deleting individual phases, historical goal status tracking, and phase-based analytics are deferred. Khmer wording needs native-speaker review. Apply both migrations to the intended development database before using Fitness phases.
+
+### P2-005 — Body measurement logging
+
+**Daily records.** An eligible user may log one private record per civil date. The form opens on the user's current local date and accepts backdates through 01/01/1000. The date picker loads the saved record for a day when one exists. A new record cannot be dated in the future. A saved date is immutable and stays editable after a timezone change even when it is now beyond the user's local day. Notes are optional and limited to 2,000 characters. At least one measurement is required, and clearing an individual reading is supported while another remains.
+
+| Group | Canonical fields | Inclusive entry bounds |
+| --- | --- | --- |
+| Primary | `weight_kg`, `waist_cm` | 20–500 kg and 30–300 cm |
+| Composition | `body_fat_percentage` | 0.01–100% |
+| Upper body | `neck_cm`, `chest_cm`, `left_upper_arm_cm`, `right_upper_arm_cm` | 1–300 cm each |
+| Lower body | `hip_cm`, `left_thigh_cm`, `right_thigh_cm`, `left_calf_cm`, `right_calf_cm` | 1–300 cm each |
+
+**Storage and conversion.** `body_measurements` stores a primary key, an owner foreign key with cascade deletion, a `DATE` stored and serialized as `Y-m-d`, twelve nullable `DECIMAL(5,2)` readings, optional notes, and audit timestamps. A unique index covers owner and date. Weight and circumferences use canonical kg and cm. Forms accept up to two decimal places in metric or up to three in imperial through the exact shared factors of 0.45359237 kg per pound and 2.54 cm per inch. The server rejects malformed, nonfinite, nonpositive, and out-of-range readings. The converted value is checked against the inclusive technical bounds before storage rounds half up to two places. Imperial prefill rounds inward at the bounds so unchanged values round-trip. Body fat is self-reported, accepts two decimal places in either system, and uses percentage units.
+
+**Updates and privacy.** Saves lock the owner and check the persisted measurement preference in a transaction before recording changes. A duplicate form cannot overwrite a newly created record. Edits compare a content snapshot so changes made within the same second are also detected. If an entry or its units have changed, the form offers to reload the saved entry. The route and Livewire actions enforce the authenticated owner's access, completed onboarding, the existing local-only verification bypass, and `access-fitness`. Inaccessible records return 404, and a form mounted under a different account cannot save.
+
+**Interface.** `GET /fitness/body-progress` (`fitness.body-progress`) shows the latest non-null weight, waist and reported body fat independently, each with its own date, and the five latest daily records with an edit action. The reusable latest-value lookup is account-scoped and supports each measurement field. When saved, Fitness Profile height is a separate read-only reference. The form shows the owner's phase for the selected date using the inclusive start and exclusive end. This context has no stored phase link and leaves goals and phases independent. Secondary form sections expand for saved readings and validation errors. Lists use DD/MM/YYYY, and date inputs use the browser's regional display.
+
+**Visibility and acceptance.** The default-visible `body_progress` child of `health_fitness` appears in navigation, My Modules, and the fitness workspace. The workspace shows the signed-in user's latest measurement date or an empty state. Hiding the module or its parent preserves records and direct access for eligible users. The page uses English and Khmer and light, dark, and system appearance. Isolated tests cover validation, conversion, past and future dates, stale saves, privacy, latest readings, phase dates, and visibility.
+
+**Limitations.** Full history, date correction, individual deletion, analytics, photos, and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.

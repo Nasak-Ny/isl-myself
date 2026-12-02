@@ -20,13 +20,14 @@ test('my modules is linked from settings and renders the workspace and child pre
         ->assertSet('showFitnessProfile', true)
         ->assertSet('showFitnessGoals', true)
         ->assertSet('showFitnessPhases', true)
+        ->assertSet('showBodyProgress', true)
         ->set('showHealthFitness', false)
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('toast-show', slots: ['text' => $saved]);
 })->with([
-    'English' => ['en', 'My Modules', 'Manage your fitness profile, goals, and phases. Body progress tracking is coming next.', 'Module preferences saved.'],
-    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'គ្រប់គ្រងប្រវត្តិរូប គោលដៅ និងដំណាក់កាលកាយសម្បទា។ ការតាមដានវឌ្ឍនភាពរាងកាយនឹងមាននៅដំណាក់កាលបន្ទាប់។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
+    'English' => ['en', 'My Modules', 'Manage your fitness profile, goals, phases, and body measurements.', 'Module preferences saved.'],
+    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'គ្រប់គ្រងប្រវត្តិរូប គោលដៅ ដំណាក់កាលកាយសម្បទា និងរង្វាស់រាងកាយ។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
 ]);
 
 test('a user can hide and restore their workspace without changing another account', function () {
