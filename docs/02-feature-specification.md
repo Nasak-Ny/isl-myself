@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.10 | Status: Phase 1 complete for local development. P2-001 through P2-005 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.11 | Status: Phase 1 complete for local development. P2-001 through P2-006 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -136,11 +136,11 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 9. Open decisions and later specifications
 
-Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Full measurement history, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
+Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-005 are implemented. P2-006 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -239,7 +239,7 @@ P2-001 through P2-005 are implemented. P2-006 through P2-009 are proposed and pe
 
 ### P2-005 — Body measurement logging
 
-**Daily records.** An eligible user may log one private record per civil date. The form opens on the user's current local date and accepts backdates through 01/01/1000. The date picker loads the saved record for a day when one exists. A new record cannot be dated in the future. A saved date is immutable and stays editable after a timezone change even when it is now beyond the user's local day. Notes are optional and limited to 2,000 characters. At least one measurement is required, and clearing an individual reading is supported while another remains.
+**Daily records.** An eligible user may log one private record per civil date. The form opens on the user's current local date and accepts backdates through 01/01/1000. The date picker loads the saved record for a day when one exists. A new record cannot be dated in the future. Normal edits keep the saved date fixed, including after a timezone change places it beyond the user's current local day. Date corrections use the explicit P2-006 workflow. Notes are optional and limited to 2,000 characters. At least one measurement is required, and clearing an individual reading is supported while another remains.
 
 | Group | Canonical fields | Inclusive entry bounds |
 | --- | --- | --- |
@@ -256,4 +256,18 @@ P2-001 through P2-005 are implemented. P2-006 through P2-009 are proposed and pe
 
 **Visibility and acceptance.** The default-visible `body_progress` child of `health_fitness` appears in navigation, My Modules, and the fitness workspace. The workspace shows the signed-in user's latest measurement date or an empty state. Hiding the module or its parent preserves records and direct access for eligible users. The page uses English and Khmer and light, dark, and system appearance. Isolated tests cover validation, conversion, past and future dates, stale saves, privacy, latest readings, phase dates, and visibility.
 
-**Limitations.** Full history, date correction, individual deletion, analytics, photos, and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
+**Limitations.** Analytics, photos, and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
+
+### P2-006 — Measurement History (FT-08)
+
+**Route and layout.** Body Progress links to `GET /fitness/body-progress/history` (`fitness.body-progress.history`). History uses the existing `body_progress` visibility preference and includes a link back to Body Progress. Results show a matching record count, with a desktop table, mobile cards, and contextual actions. Dates display as DD/MM/YYYY. The table shows date, weight, waist, and reported body fat, with a column for the selected secondary measurement when applicable. Missing readings show a dash with accessible text.
+
+**Filters and pagination.** Optional start and end dates are inclusive. A reversed range or invalid civil date produces a validation error and keeps the previously applied results. The measurement picker uses the supported fields and filters for non-null values. Users can select one of their own phases or dates outside all of their phases. Phase start dates are inclusive, end dates exclusive, active phases open-ended, and zero-day phases contain no dates. Filters combine and sort by measurement date, newest first by default or oldest first on request. Results paginate 15 at a time. Applying or resetting filters returns to page one.
+
+**Details and edits.** The detail dialog shows saved readings in the user's units, grouped as primary, composition, upper body, and lower body. It also shows notes and the phase covering the measurement date when present. Body fat is user-reported. Both pages share the same Livewire measurement editor, exact conversion, numeric validation, and save action. Editing readings or notes preserves the civil date and requires at least one reading.
+
+**Date correction.** A separate confirmation shows the original date and accepts a valid, unoccupied civil date through the user's current local day. An unchanged submission leaves timestamps intact. A correction preserves the record ID, creation timestamp, readings, and notes. Changing the date updates `updated_at`, chronological order, and derived phase membership. Destination collisions leave both records intact and return localized feedback.
+
+**Deletion and ownership.** The confirmation identifies the date and explains that the entire record and notes will be permanently removed. Deleting the final result on a page selects the last available page. The existing authentication, local-only verification bypass, onboarding, and `access-fitness` ability apply. Reads and mutations are owner-scoped. Correction and deletion lock the account before rechecking ownership, permission, and the record snapshot. Stale confirmations cannot overwrite or discard newer data. The existing owner/date unique constraint remains the final integrity check. These operations leave goals, targets, profiles, and phases independent.
+
+**Acceptance and limitations.** History, Body Progress, and the workspace read the same records. Removing the latest value reveals the previous non-null value for that field, or an empty state if none remains. The interface supports English and Khmer and light, dark, and system appearance. Tests cover combined filters, phase boundaries, pagination, edits, date correction, deletion, and private access. The task requires no new migration. Analytics, exports, bulk deletion, and public deployment retention policies remain deferred. Khmer copy needs native-speaker review.

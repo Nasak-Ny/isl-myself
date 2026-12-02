@@ -80,12 +80,12 @@ class SaveBodyMeasurement
         $measurement = $owner->bodyMeasurements()->findOrFail($measurementId);
         Gate::forUser($owner)->authorize('update', $measurement);
 
-        if ($measurement->measurement_date->toDateString() !== $date) {
-            throw ValidationException::withMessages(['measurementDate' => __('A saved measurement date cannot be changed here.')]);
-        }
-
         if ($measurement->snapshot() !== $snapshot) {
             throw ValidationException::withMessages(['record' => __('This record was updated elsewhere. Reload the saved entry before editing.')]);
+        }
+
+        if ($measurement->measurement_date->toDateString() !== $date) {
+            throw ValidationException::withMessages(['measurementDate' => __('A saved measurement date cannot be changed here.')]);
         }
 
         return $measurement;

@@ -29,4 +29,14 @@ class BodyMeasurementPolicy
     {
         return $this->view($user, $bodyMeasurement);
     }
+
+    public function correctDate(User $user, BodyMeasurement $bodyMeasurement): Response
+    {
+        return $this->update($user, $bodyMeasurement);
+    }
+
+    public function delete(User $user, BodyMeasurement $bodyMeasurement): Response
+    {
+        return $this->update($user, $bodyMeasurement);
+    }
 }

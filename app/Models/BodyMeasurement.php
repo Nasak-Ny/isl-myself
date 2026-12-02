@@ -48,6 +48,12 @@ class BodyMeasurement extends Model
         ],
     ];
 
+    /** @return list<string> */
+    public static function dateRules(string $presence = 'required'): array
+    {
+        return ['bail', $presence, 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST_DATE];
+    }
+
     /** @return array<string, string> */
     public static function labels(): array
     {

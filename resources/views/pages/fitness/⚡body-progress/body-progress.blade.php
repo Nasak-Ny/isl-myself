@@ -19,7 +19,10 @@
             <h1 id="body-progress-heading" class="text-3xl leading-tight font-semibold wrap-anywhere text-emerald-950 sm:text-4xl dark:text-white">{{ __('Body Progress') }}</h1>
             <p class="mt-2 text-sm leading-relaxed text-emerald-900 sm:text-base dark:text-emerald-50/90">{{ __('Log the measurements you want to track and see your latest recorded values.') }}</p>
         </div>
-        <flux:button wire:click="newMeasurement" variant="primary" icon="plus" class="self-start sm:self-center">{{ __('Log measurements') }}</flux:button>
+        <div class="flex flex-wrap items-center gap-2">
+            <flux:button :href="route('fitness.body-progress.history')" wire:navigate variant="ghost" icon="clock">{{ __('View history') }}</flux:button>
+            <flux:button wire:click="newMeasurement" variant="primary" icon="plus">{{ __('Log measurements') }}</flux:button>
+        </div>
     </section>
 
     @php($units = $this->measurementSystem)
@@ -83,9 +86,5 @@
         @endif
     </flux:card>
 
-    <flux:modal name="body-measurement-form" wire:close="closeMeasurement" class="w-full max-w-xl">
-        @if ($formOpen)
-            @include('fitness.body-measurement-form')
-        @endif
-    </flux:modal>
+    @include('fitness.body-measurement-modal')
 </div>
