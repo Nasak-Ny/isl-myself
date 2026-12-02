@@ -46,7 +46,7 @@ test('the default dashboard uses one feature preference query and shows working 
         ->assertSeeText('Hello, Account Name')
         ->assertSeeHtml('<time datetime="2026-11-30">30/11/2026</time>')
         ->assertSeeText('Health & Fitness')
-        ->assertSeeText('Manage your fitness profile and goals. Body progress tracking is coming next.')
+        ->assertSeeText('Manage your fitness profile, goals, and phases. Body progress tracking is coming next.')
         ->assertSeeText('Open Health & Fitness')
         ->assertSeeHtml('href="'.route('fitness.index').'"')
         ->assertSeeText('Quick access')
@@ -76,7 +76,7 @@ test('hiding and restoring a domain updates both workspace surfaces without affe
 
     $this->get(route('dashboard'))->assertOk()
         ->assertDontSeeText('Health & Fitness')
-        ->assertDontSeeText('Manage your fitness profile and goals. Body progress tracking is coming next.')
+        ->assertDontSeeText('Manage your fitness profile, goals, and phases. Body progress tracking is coming next.')
         ->assertDontSeeHtml('href="'.route('fitness.index').'"')
         ->assertSeeText('No life domains are visible')
         ->assertSee(route('modules.edit'))

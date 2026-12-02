@@ -17,6 +17,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('fitness', FitnessWorkspaceController::class)->name('fitness.index');
         Route::livewire('fitness/profile', 'pages::fitness.profile')->name('fitness.profile');
         Route::livewire('fitness/goals', 'pages::fitness.goals')->name('fitness.goals');
+        Route::livewire('fitness/phases', 'pages::fitness.phases')->name('fitness.phases');
     });
 });
 

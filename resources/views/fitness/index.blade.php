@@ -1,3 +1,6 @@
+@use('App\Models\FitnessPhase')
+@use('App\Support\DateDisplay')
+
 <x-layouts::app :title="__('Health & Fitness')" :$domains>
     <div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 sm:gap-8">
         <flux:breadcrumbs role="navigation" :aria-label="__('Breadcrumbs')" class="flex-wrap">
@@ -15,8 +18,8 @@
             </div>
         </section>
 
-        @if ($profileLink !== null || $goalsLink !== null)
-            <div class="grid min-w-0 gap-5 sm:grid-cols-2">
+        @if ($profileLink !== null || $goalsLink !== null || $phasesLink !== null)
+            <div class="grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 @if ($profileLink !== null)
                     <flux:card class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
                         <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
@@ -49,6 +52,26 @@
                         </flux:button>
                     </flux:card>
                 @endif
+                @if ($phasesLink !== null)
+                    <flux:card class="flex min-w-0 flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                        <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
+                            <flux:icon :name="$phasesLink['icon']" class="size-5" aria-hidden="true" />
+                        </div>
+                        <div class="min-w-0">
+                            <flux:heading level="2" size="lg">{{ __($phasesLink['name']) }}</flux:heading>
+                            @if ($currentPhase === null)
+                                <flux:text class="mt-1">{{ __('No active phase') }}</flux:text>
+                            @else
+                                <p class="mt-2 font-medium wrap-anywhere">{{ $currentPhase->title }}</p>
+                                <flux:text class="mt-1">{{ __(FitnessPhase::TYPES[$currentPhase->type]['label']) }}</flux:text>
+                                <flux:text size="sm" class="mt-1">{{ __('Started :date', ['date' => DateDisplay::general($currentPhase->start_date)]) }}</flux:text>
+                            @endif
+                        </div>
+                        <flux:button :href="$phasesLink['url']" size="sm" icon-trailing="chevron-right" class="mt-auto" wire:navigate>
+                            {{ __('Open :domain', ['domain' => __($phasesLink['name'])]) }}
+                        </flux:button>
+                    </flux:card>
+                @endif
             </div>
         @endif
 
@@ -56,18 +79,13 @@
             <flux:heading level="2" size="lg">{{ __('What comes next') }}</flux:heading>
 
             <ul class="divide-y divide-zinc-200 dark:divide-white/10">
-                @foreach ([
-                    ['icon' => 'flag', 'name' => 'Fitness phases', 'description' => 'Organize your goals into phases.'],
-                    ['icon' => 'chart-bar', 'name' => 'Body measurements and progress', 'description' => 'Log measurements and review changes over time.'],
-                ] as $plannedFeature)
-                    <li class="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                        <flux:icon :name="$plannedFeature['icon']" class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                        <div class="min-w-0 wrap-anywhere">
-                            <flux:heading level="3">{{ __($plannedFeature['name']) }}</flux:heading>
-                            <flux:text class="mt-1">{{ __($plannedFeature['description']) }}</flux:text>
-                        </div>
-                    </li>
-                @endforeach
+                <li class="flex items-start gap-3">
+                    <flux:icon.chart-bar class="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                    <div class="min-w-0 wrap-anywhere">
+                        <flux:heading level="3">{{ __('Body measurements and progress') }}</flux:heading>
+                        <flux:text class="mt-1">{{ __('Log measurements and review changes over time.') }}</flux:text>
+                    </div>
+                </li>
             </ul>
         </flux:card>
     </div>

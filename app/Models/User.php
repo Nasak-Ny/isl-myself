@@ -81,6 +81,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasOne(FitnessProfile::class);
     }
 
+    /** @return HasMany<FitnessPhase, $this> */
+    public function fitnessPhases(): HasMany
+    {
+        return $this->hasMany(FitnessPhase::class);
+    }
+
     /** @return HasMany<Goal, $this> */
     public function goals(): HasMany
     {

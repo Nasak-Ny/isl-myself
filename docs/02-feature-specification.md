@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.8 | Status: Phase 1 complete for local development. P2-001 through P2-003 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.9 | Status: Phase 1 complete for local development. P2-001 through P2-004 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -87,7 +87,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
 
-**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile and Fitness goals, are visible by default. Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile, Fitness goals, and Fitness phases, are visible by default. Body Progress, Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
 
 **Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
 
@@ -136,11 +136,11 @@ The summary uses the effective display name and saved preferences. Get started o
 
 ## 9. Open decisions and later specifications
 
-Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Fitness phases, body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
+Adult eligibility and privacy/retention policy remain pending. The implemented locale, preference, and onboarding defaults are documented in the corresponding sections. Final wordmark/logo and Khmer copy are subject to owner review. Body measurements, workouts, nutrition, journals, analytics, administration and social sharing require subsequent specifications.
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-003 are implemented. P2-004 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-004 are implemented. P2-005 through P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -160,7 +160,7 @@ P2-001 through P2-003 are implemented. P2-004 through P2-009 are proposed and pe
 
 **Registry and navigation.** The existing `health_fitness` entry adds `fitness.index`, `access-fitness`, and a translated description of planned tracking. `WorkspaceNavigation` resolves the link for eligible users. The sidebar and dashboard reuse the same entry and continue to honor existing per-user overrides, including the all-domains-hidden empty state. Unavailable trackers remain unregistered.
 
-**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 and P2-003 add working Fitness profile and Fitness goals destinations when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
+**Workspace.** The Health & Fitness page uses the shared shell and an Overview breadcrumb. P2-002 through P2-004 add working Fitness profile, Fitness goals, and Fitness phases destinations when visible. Planned features appear as text without destinations. The workspace supports English and Khmer, the existing appearance modes, and mobile and desktop layouts. Khmer copy requires native-speaker review. P2-001 required no migration.
 
 **Acceptance criteria.** Eligible users can open the workspace from the dashboard and sidebar, see the active navigation item, and return via the Overview breadcrumb. Guests, unverified accounts outside local development, users with incomplete onboarding, and denied users follow their existing access rules. Hiding and restoring the domain changes navigation and dashboard visibility for that account while preserving direct access for eligible users. Both locales render the overview and planned capabilities without fictional data or placeholder links.
 
@@ -207,4 +207,32 @@ P2-001 through P2-003 are implemented. P2-004 through P2-009 are proposed and pe
 
 **Acceptance criteria.** Owners can create and edit goals in the supported types and units, use lifecycle actions and filters, and view their own history. Invalid and denied changes leave stored records intact. Atomic writes, date boundaries, conversion round-trips, status timestamps, visibility and account deletion are covered by isolated database tests. No goal is required during onboarding.
 
-**Deferred requirements.** The future body measurement module supplies current weight and waist values. Progress analytics and automatic tracking are planned for P2-007. Fitness phases remain independent until their specification is approved. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
+**Deferred requirements.** The future body measurement module supplies current weight and waist values. Progress analytics and automatic tracking are planned for P2-007. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
+
+### P2-004 — Fitness phases (FT-09)
+
+**Purpose.** A phase records a user's chosen fitness focus for a period of time. Phases are optional and private. Selecting a type does not create goals, prescribe training, or assign nutrition targets.
+
+| Stable key | Type |
+| --- | --- |
+| `muscle_gain` | Muscle gain (Bulking) |
+| `fat_loss` | Fat loss (Cutting) |
+| `recomposition` | Body recomposition |
+| `maintenance` | Maintenance |
+| `strength` | Strength development |
+| `general_fitness` | General fitness |
+| `custom` | Custom |
+
+**Records and lifecycle.** `fitness_phases` belongs to `users` with cascading deletion and an index on account, end date, and start date. It stores a supported type, required title up to 120 characters, optional notes up to 2,000 characters, start and nullable end `DATE` fields, a nullable `ended_at` timestamp, and audit timestamps. An active phase has both end fields null. An ended phase has both populated. Each user may have one active phase and multiple ended phases. Users explicitly end the active phase before starting another. They may edit its type, title, and notes. Its start date stays fixed. Ended phases are read-only. Repeated end submissions preserve the first saved end date and timestamp.
+
+**Dates and overlap.** Start and end default to the owner's current local day. Start dates range from 01/01/1000 through that day. End dates may equal or follow the start but cannot be after the local day. Periods use `[start_date, end_date)`. The phase includes its start date, and its end date is the first day outside it. Users can end and start consecutive phases on the same day. A phase starting and ending on the same day contributes zero full days and overlaps no other interval. A new active period is open-ended, so backdating into or before a nonempty later historical period is rejected. Changing timezone leaves stored civil dates intact. Calendar duration counts the difference between date values and uses the user's local day for an active phase. Lists and details use DD/MM/YYYY. Native date inputs follow the browser's regional format.
+
+**Goal links.** `fitness_phase_goal` uses cascading foreign keys and a composite primary key on phase and goal. Users may link their own active or paused `health_fitness` goals and remove existing links while the phase is active. Goals stay independent and may belong to several historical phases. Ending a phase preserves its links, and completion or archive of a linked goal preserves those links. Phase and link operations preserve goal targets, target versions, and lifecycle timestamps. History details label displayed goal statuses as current. A link records the user's organization choice and carries no claim about goal activity throughout the phase.
+
+**Authorization and concurrency.** The `fitness.phases` route requires authentication, existing email verification with the local-only bypass, completed onboarding, and `access-fitness`. The multi-file Livewire page locks the mounted account and modal record IDs, validates inputs, and scopes reads to the signed-in account. `FitnessPhasePolicy` authorizes reads and writes, hides inaccessible records, and denies edits or link changes on ended phases. `ManageFitnessPhase` acquires a pessimistic lock on the account row before checking for an active phase, validating periods, or updating records and links in the transaction. Goal linking also locks the selected, owned goal before checking its status.
+
+**Interface and visibility.** Users can switch between Current phase and paginated History, start or edit a phase, manage links, and confirm an end date from the overflow menu. History offers read-only details and linked goals. The default-visible `fitness_phases` child of `health_fitness` appears in desktop and mobile navigation and on the fitness overview, with the current phase or an empty state. My Modules supports an independent visibility choice. Hiding the module or its parent preserves all data and authorized direct access. The page supports English and Khmer and light, dark, and system appearance.
+
+**Acceptance criteria.** Eligible users can optionally create, edit, and end a phase with valid civil dates. Same-day transitions, non-overlap rules, transactional rollback, read-only history, account isolation, and cascade deletion are covered by isolated tests. Goal links are unique, account-scoped, and preserved after ending. The existing Goals lifecycle and target history continue to pass their regression tests.
+
+**Limitations.** Scheduled phases, reopening or deleting individual phases, measurement logging, historical goal status tracking, and phase-based analytics are deferred. Khmer wording needs native-speaker review. Apply both migrations to the intended development database before using Fitness phases.

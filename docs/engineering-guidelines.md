@@ -4,12 +4,14 @@
 
 - Follow the current Laravel, Blade, and Livewire patterns in the surrounding code. Prefer named routes for navigation. Use explicit PHP types and descriptive names, and use Artisan generators for new framework files.
 - Keep Livewire state server-side when it represents persisted data. Validate inputs and authorize actions on the server, including Livewire updates. Reuse Blade and Flux components for presentation and Alpine.js for local UI interaction.
+- Use Livewire 4 multi-file components for new pages with several forms, dialogs, or lists. Generate the PHP and Blade files with `php artisan make:livewire pages::feature.name --mfc --no-interaction`. Keep existing working single-file components in their established format. Put reusable markup in Blade partials or components.
 - Follow the repository layout and use the existing patterns before introducing an abstraction. Use Pint for PHP formatting.
 
 ## Module boundaries and business logic
 
 - Build a modular monolith within the existing Laravel application. Keep platform concerns such as identity, preferences, and privacy separate from fitness records. Share logic when two modules have the same requirements. Add future domains when their scope is approved.
 - Keep components and controllers focused on input, authorization, and responses. Put calculations and workflows that span records in focused PHP classes within the relevant domain. Use database transactions for related writes that must succeed together.
+- Use focused Actions in `app/Actions` for transactional workflows. Authorize against the saved records after acquiring the lock that protects the invariant. Fitness phase writes lock the account before checking dates or changing links. Keep all writes that depend on the same invariant under that lock.
 - Register implemented features in `config/workspace.php` with a stable `snake_case` key, localized metadata, availability and visibility defaults, and a parent domain for modules. For workspace links, add a working named GET `route` that needs no supplied parameters and the corresponding authorization `ability`. `WorkspaceNavigation` uses `FeatureRegistry::visibleTo()` to resolve links. Enforce access through the feature's own policies and preserve records and overrides when features are hidden or retired.
 
 ## Ownership, authorization, and privacy
