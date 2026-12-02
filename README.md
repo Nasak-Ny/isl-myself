@@ -4,7 +4,9 @@ ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a
 
 **Phase 1 — Platform Foundation** and **Phase 2 — Goals and Body Progress** are complete for local development. The Health & Fitness workspace (`/fitness`) includes an optional Fitness profile (`/fitness/profile`), private Fitness goals (`/fitness/goals`), Fitness phases (`/fitness/phases`), and Body Progress (`/fitness/body-progress`). The dashboard summarizes visible modules and opens existing forms from shortcuts. Eligible users can manage private readings in Measurement History (`/fitness/body-progress/history`) and compare trends, goal targets, and phases in Progress Analytics (`/fitness/body-progress/analytics`). My Modules controls links, shortcuts, and summaries.
 
-Phase 3 — Workout Management is ready for detailed planning after approval. Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)
+**Phase 3 — Workout Management** has begun with the [Exercise Library](docs/02-feature-specification.md#p3-001--exercise-catalog) (`/fitness/exercises`). Eligible users can browse the shared catalog and manage private exercises. The remaining Phase 3 tasks require separate approval.
+
+Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)
 
 ## Stack and requirements
 
@@ -18,6 +20,7 @@ Phase 3 — Workout Management is ready for detailed planning after approval. Pu
 2. Copy `.env.example` to `.env` if the file does not exist. Run `php artisan key:generate --no-interaction` only when initializing a fresh environment.
 3. For the default SQLite connection, create an empty `database/database.sqlite` file if none exists. For MariaDB, create a dedicated development database and configure its connection in the ignored `.env` file.
 4. Confirm that the connection belongs to your development environment, then run `php artisan migrate --no-interaction`. Run `npm run build` to generate the frontend assets.
+5. To populate or refresh the shared Exercise Library explicitly, run `php artisan db:seed --class=ExerciseCatalogSeeder --no-interaction` against the intended development database. The seeder can be rerun and preserves personal exercises.
 
 Keep credentials and generated keys in local or deployment configuration. Commit only example settings and placeholders.
 
