@@ -103,7 +103,7 @@ Priority definitions: **Must** = required for initial fitness release; **Should*
 | PL-07 | Daily journal | Date-based private notes, daily overview and links to relevant records | Must |
 | PL-08 | Privacy & lifecycle | Enforce ownership and authorization; account export and deletion workflow; private-by-default data | Must |
 | PL-09 | Administration | Manage accounts and shared catalogs; limited, explicit privileged capabilities | Must (minimal) |
-| FT-01 | Exercise library | Search shared and personal exercises; record equipment and muscle groups | Must |
+| FT-01 | Exercise library | Search shared and personal exercises; record equipment and muscle groups. Support optional instructional media as specified below. | Must |
 | FT-02 | Workout programs | Custom training schedules, program days, exercise order and planned sets/reps | Must |
 | FT-03 | Workout logging | Create and resume sessions; record exercises, sets, repetitions, weight, duration and notes as applicable | Must |
 | FT-04 | Workout history | Review past sessions and exercise history; preserve completed records when templates change | Must |
@@ -125,6 +125,14 @@ Priority definitions: **Must** = required for initial fitness release; **Should*
 | PL-11 | Reminders | Optional reminders respecting preferences and timezone | Could |
 | PL-12 | PWA / offline | Installable web experience and resilient offline logging | Could |
 | FT-19 | Advanced tracking | Grocery planning, expenses, optional cycle tracking, integrations and AI assistance | Could |
+
+### FT-01 Exercise Library — Phase 3 planning
+
+- Exercise details may include an optional animated GIF, animated WebP, or short video demonstrating the exercise.
+- Users can view demonstrations from the exercise catalog and while logging a workout.
+- Exercise guidance may cover equipment, muscle groups, instructions, and common mistakes.
+- Demonstration assets require review for anatomical and movement accuracy.
+- Exercises remain usable without demonstration media.
 
 The first usable vertical slice does not require all Must features. The initial fitness release does require their acceptance criteria to be met. Further module specifications will define exact inputs, flows, validation and edge cases.
 

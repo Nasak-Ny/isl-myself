@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.11 | Status: Phase 1 complete for local development. P2-001 through P2-006 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
+Version: 0.12 | Status: Phase 1 complete for local development. P2-001 through P2-007 are implemented. Later Phase 2 tasks are pending detailed specification and approval.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -87,7 +87,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Registry.** `config/workspace.php` defines features by stable, lowercase `snake_case` keys of up to 64 characters. Each entry specifies a translatable name and description, an icon, availability, and default visibility. A module specifies its parent domain key. Add a named route only when the supported feature has a working destination. Keep keys stable across changes to names and routes because saved preferences reference the keys.
 
-**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile, Fitness goals, Fitness phases, and Body Progress, are visible by default. Workouts, Nutrition, Analytics, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
+**Availability.** Health & Fitness (`health_fitness`) and its implemented children, Fitness profile, Fitness goals, Fitness phases, and Body Progress, are visible by default. Body Progress includes Measurement History and Progress Analytics. Workouts, Nutrition, Fitness Journal, Progress Photos, Cardio, Sleep & Recovery, Supplements, and Habits remain roadmap items. Register each when its approved implementation is ready. No other life domain is registered.
 
 **Storage and resolution.** `user_feature_preferences` stores a boolean visibility override per `(user_id, feature_key)` with a unique constraint and timestamps. The foreign key cascades on account deletion. Missing rows use the registry defaults, including for existing accounts and newly released features. Saving the default removes that feature's override. `FeatureRegistry::visibleTo()` returns available features that are visible by preference or default. A module also requires a visible parent domain. Hiding a domain leaves child overrides intact so they apply again when the domain is shown. Retired keys are ignored during resolution. Visibility updates reject unknown and unavailable keys.
 
@@ -140,7 +140,7 @@ Adult eligibility and privacy/retention policy remain pending. The implemented l
 
 ## 10. Phase 2 — Goals and Body Progress
 
-P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pending detailed specification and separate implementation approval.
+P2-001 through P2-007 are implemented. P2-008 and P2-009 are proposed and pending detailed specification and separate implementation approval.
 
 | Task | Scope |
 | --- | --- |
@@ -207,7 +207,7 @@ P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pe
 
 **Acceptance criteria.** Owners can create and edit goals in the supported types and units, use lifecycle actions and filters, and view their own history. Invalid and denied changes leave stored records intact. Atomic writes, date boundaries, conversion round-trips, status timestamps, visibility and account deletion are covered by isolated database tests. No goal is required during onboarding.
 
-**Deferred requirements.** P2-005 stores weight and waist values for progress analytics and automatic tracking planned for P2-007. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
+**Progress and deferred requirements.** P2-007 evaluates numeric goals against saved weight and waist readings and shows summaries on active and paused cards while Body Progress is visible. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
 
 ### P2-004 — Fitness phases (FT-09)
 
@@ -235,7 +235,7 @@ P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pe
 
 **Acceptance criteria.** Eligible users can optionally create, edit, and end a phase with valid civil dates. Same-day transitions, non-overlap rules, transactional rollback, read-only history, account isolation, and cascade deletion are covered by isolated tests. Goal links are unique, account-scoped, and preserved after ending. The existing Goals lifecycle and target history continue to pass their regression tests.
 
-**Limitations.** Scheduled phases, reopening or deleting individual phases, historical goal status tracking, and phase-based analytics are deferred. Khmer wording needs native-speaker review. Apply both migrations to the intended development database before using Fitness phases.
+**Limitations.** Scheduled phases, reopening or deleting individual phases, and historical goal status tracking are deferred. P2-007 supports read-only phase statistics and comparison. Khmer wording needs native-speaker review. Apply both migrations to the intended development database before using Fitness phases.
 
 ### P2-005 — Body measurement logging
 
@@ -256,7 +256,7 @@ P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pe
 
 **Visibility and acceptance.** The default-visible `body_progress` child of `health_fitness` appears in navigation, My Modules, and the fitness workspace. The workspace shows the signed-in user's latest measurement date or an empty state. Hiding the module or its parent preserves records and direct access for eligible users. The page uses English and Khmer and light, dark, and system appearance. Isolated tests cover validation, conversion, past and future dates, stale saves, privacy, latest readings, phase dates, and visibility.
 
-**Limitations.** Analytics, photos, and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
+**Limitations.** Photos and dashboard measurement summaries are deferred. Khmer wording needs native-speaker review. Apply the body measurements migration to the intended development database before using Body Progress.
 
 ### P2-006 — Measurement History (FT-08)
 
@@ -270,4 +270,28 @@ P2-001 through P2-006 are implemented. P2-007 through P2-009 are proposed and pe
 
 **Deletion and ownership.** The confirmation identifies the date and explains that the entire record and notes will be permanently removed. Deleting the final result on a page selects the last available page. The existing authentication, local-only verification bypass, onboarding, and `access-fitness` ability apply. Reads and mutations are owner-scoped. Correction and deletion lock the account before rechecking ownership, permission, and the record snapshot. Stale confirmations cannot overwrite or discard newer data. The existing owner/date unique constraint remains the final integrity check. These operations leave goals, targets, profiles, and phases independent.
 
-**Acceptance and limitations.** History, Body Progress, and the workspace read the same records. Removing the latest value reveals the previous non-null value for that field, or an empty state if none remains. The interface supports English and Khmer and light, dark, and system appearance. Tests cover combined filters, phase boundaries, pagination, edits, date correction, deletion, and private access. The task requires no new migration. Analytics, exports, bulk deletion, and public deployment retention policies remain deferred. Khmer copy needs native-speaker review.
+**Acceptance and limitations.** History, Body Progress, the workspace, and Progress Analytics read the same records. Removing the latest value reveals the previous non-null value for that field, or an empty state if none remains. The interface supports English and Khmer and light, dark, and system appearance. Tests cover combined filters, phase boundaries, pagination, edits, date correction, deletion, and private access. The task requires no new migration. Exports, bulk deletion, and public deployment retention policies remain deferred. Khmer copy needs native-speaker review.
+
+### P2-007 — Fitness Progress Analytics (FT-08, FT-09, FT-10)
+
+**Route and navigation.** `GET /fitness/body-progress/analytics` (`fitness.body-progress.analytics`) provides Measurement Trends, Goal Progress, and Fitness Phase Analysis. Body Progress links to analytics, which links back to Body Progress and Measurement History. Goal cards and the Fitness Phases page link to the relevant section when Body Progress is visible. There is no separate visibility setting.
+
+**Trends and query limits.** The twelve existing measurement fields support presets for 7, 14, 30, 90, and 365 days, with 30 days selected by default. Presets end on the user's current local day. Custom ranges are inclusive and allow up to 366 civil days. An optional phase filter intersects those dates with an owned phase. Each query selects the requested measurement and date, filters out null readings, and orders by measurement date. The read-only view recalculates after saved values or dates change, or a record is deleted.
+
+**Statistics and charts.** A period shows the reading count, first and latest recorded values with their actual dates, minimum, maximum, arithmetic mean, and latest minus first. Weight and circumferences can also show relative change as the difference divided by the first reading times 100. Reported body fat differences use percentage points. A single reading permits a value and count but has no measured change. Empty periods show an empty state. SVG dots use actual calendar spacing, and straight lines only connect observed readings. The chart has a textual data table, finite axes for constant readings, and localized labels. Arithmetic uses canonical values and exact conversion to metric or imperial at display time.
+
+**Current numeric goals.** Weight goals use weight, and waist goals use waist circumference. The current version is the last target effective on or before the user's local day, with greatest ID winning ties. The earliest and latest non-null readings from that version's effective date through today determine the baseline and current value. Earlier measurements remain historical. The card shows current satisfaction independently of lifecycle. Custom goals are evaluated manually.
+
+| Condition | Satisfaction and distance | Progress when the baseline is outside the target and there are at least two readings |
+| --- | --- | --- |
+| At least | Current ≥ target. Distance is `max(0, target − current)`. | `(current − baseline) / (target − baseline) × 100` |
+| At most | Current ≤ target. Distance is `max(0, current − target)`. | `(baseline − current) / (baseline − target) × 100` |
+| Range | Both boundaries are inclusive. Outside readings report distance to the nearer boundary. | Range evaluation uses below, within, or above. |
+
+Progress percentages are clamped to 0–100%. A missing effective target, missing readings, one reading, or a baseline that already satisfies a threshold gets its own state. The latest reading can move out of a formerly satisfied target. Analytics leaves lifecycle states, deadlines, and all target versions untouched.
+
+**Historical targets.** Each reading is evaluated using the version effective on its measurement date. Thresholds and range bands terminate at the next revision boundary, including comparison changes. The highest-ID same-day version applies for that entire date. The initial chart segment uses the effective version at the visible start when applicable. Targets begin at or after the goal's start date. Completed and archived goals remain available for historical review. The displayed lifecycle badge is the goal's current stored status.
+
+**Phase comparison.** One or two distinct owned phases use the same selected field and separate analysis periods. Phase start is inclusive, end is exclusive, and active phases cap the analysis at the local day. Zero-day phases have no readings. A phase of more than 366 days requires an explicit bounded period inside its dates. Each side shows its own dates, first and latest actual readings, change, count, minimum, maximum, and average. Phase comparisons are descriptive. Goal links identify organization choices.
+
+**Privacy, acceptance, and limitations.** Routes and Livewire requests enforce sign-in, the existing local-only verification bypass, completed onboarding, and fitness policies. Goal and phase IDs are owner-scoped and reauthorized. Hidden modules retain authorized direct access. Goal cards batch indexed first and latest reading lookups for each paginated group of goals. Historical target queries fetch at most one revision per date and the version effective at the range start. There are no new tables, derived records, or dependencies. Tests cover calculation boundaries, date and ownership restrictions, target revisions, phase comparisons, and measurement changes. Dashboard integration and exercise library media are future tasks. Khmer copy needs native-speaker review.

@@ -1,6 +1,7 @@
 @use('App\Models\Goal')
 @use('App\Support\DateDisplay')
 @use('App\Support\FitnessGoalMeasurement')
+@use('App\Support\FitnessGoalProgress')
 
 @php($transitions = $goal->allowedTransitions())
 
@@ -35,6 +36,13 @@
                 </p>
             @else
                 <flux:text>{{ __('No target is effective today.') }}</flux:text>
+            @endif
+            @if ($analyticsVisible)
+                @if ($goal->isEditable() && $goal->effectiveTarget !== null)
+                    @include('fitness.goal-progress-summary', ['field' => FitnessGoalProgress::FIELDS[$goal->kind]])
+                @endif
+                <flux:button :href="route('fitness.body-progress.analytics', ['tab' => 'goals', 'goal' => $goal->id])"
+                    wire:navigate variant="ghost" size="sm" icon-trailing="chevron-right" class="self-start">{{ __('Goal analytics') }}</flux:button>
             @endif
         </div>
     @endif

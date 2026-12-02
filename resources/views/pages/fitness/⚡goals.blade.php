@@ -5,7 +5,9 @@ use App\Models\FitnessGoalTarget;
 use App\Models\Goal;
 use App\Models\User;
 use App\Models\UserPreference;
+use App\Support\FeatureRegistry;
 use App\Support\FitnessGoalMeasurement;
+use App\Support\FitnessGoalProgress;
 use Flux\Flux;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +75,22 @@ new #[Title('Fitness goals')] class extends Component {
             ->withTargetOn($this->preferences->localDate()->toDateString())
             ->latest('id')
             ->simplePaginate(8);
+    }
+
+    #[Computed]
+    public function analyticsVisible(): bool
+    {
+        return isset(app(FeatureRegistry::class)->visibleTo($this->authorizeOwner())[FeatureRegistry::BODY_PROGRESS]);
+    }
+
+    #[Computed]
+    public function cardProgress(): array
+    {
+        if (! $this->analyticsVisible || ! in_array($this->statusFilter, ['active', 'paused'], true)) {
+            return [];
+        }
+
+        return FitnessGoalProgress::currentFor($this->authorizeOwner(), $this->goals->items(), $this->preferences->localDate()->toDateString());
     }
 
     public function filter(string $status): void
@@ -283,14 +301,11 @@ new #[Title('Fitness goals')] class extends Component {
     <flux:error name="lifecycle" />
 
     <div class="grid min-w-0 gap-4 lg:grid-cols-2">
-        @if ($this->goals->getCollection()->contains(fn (Goal $goal): bool => $goal->kind !== 'custom'))
-            <flux:text size="sm" class="leading-relaxed text-zinc-600 lg:col-span-2 dark:text-zinc-400">
-                {{ __('Automatic progress tracking will be available with body measurements and progress analytics.') }}
-            </flux:text>
-        @endif
-
         @forelse ($this->goals as $goal)
-            @include('fitness.goal-card', ['goal' => $goal, 'units' => $this->preferences->measurement_system])
+            @include('fitness.goal-card', [
+                'goal' => $goal, 'units' => $this->preferences->measurement_system,
+                'analyticsVisible' => $this->analyticsVisible, 'progress' => $this->cardProgress[$goal->id] ?? null,
+            ])
         @empty
             <flux:card class="flex flex-col items-start gap-2 lg:col-span-2">
                 <flux:heading level="2">{{ __('No goals with this status') }}</flux:heading>

@@ -28,6 +28,7 @@
 - Use `Asia/Phnom_Penh` for Laravel, PHP, Carbon, and model timestamp writes. Match it with the `+07:00` MySQL or MariaDB session timezone. If an input instant already carries another timezone, convert it to `config('app.timezone')` before assigning it to a model or binding it to a query. Use the user's effective timezone when displaying instants or determining their local day. Convert the day's query boundaries back to the application timezone before binding them.
 - Use `TIMESTAMP` for audit instants within the database engine's supported range. MySQL and MariaDB store these instants internally in UTC and render them in the connection's timezone. `DATETIME` keeps its literal clock value across sessions. Keep normal Eloquent datetime casts so serialized instants use UTC ISO 8601. Civil dates and epoch-based expiry calculations require no session offset arithmetic.
 - Preserve the logged values or version of a food, exercise, or template when subsequent edits would otherwise change history. Evaluate historical targets using their effective dates. Keep missing values distinct from zero, label estimates, and retain records when a user disables a module.
+- Limit fitness analytics series to 366 civil days. Calculate from canonical saved values, convert at display, and use the highest-ID version for same-day target revisions. Keep current goal evaluation separate from lifecycle and historical review.
 
 ## Testing
 

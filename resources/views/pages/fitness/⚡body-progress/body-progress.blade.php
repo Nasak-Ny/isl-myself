@@ -21,6 +21,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <flux:button :href="route('fitness.body-progress.history')" wire:navigate variant="ghost" icon="clock">{{ __('View history') }}</flux:button>
+            <flux:button :href="route('fitness.body-progress.analytics')" wire:navigate variant="ghost" icon="chart-bar">{{ __('Analytics') }}</flux:button>
             <flux:button wire:click="newMeasurement" variant="primary" icon="plus">{{ __('Log measurements') }}</flux:button>
         </div>
     </section>

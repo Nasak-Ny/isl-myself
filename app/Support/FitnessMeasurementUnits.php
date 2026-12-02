@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Brick\Math\BigDecimal;
+use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -42,6 +43,16 @@ final class FitnessMeasurementUnits
             };
             $value = $value->dividedBy($factor, 3, $rounding);
         }
+
+        return (string) $value->strippedOfTrailingZeros();
+    }
+
+    public static function displayCalculated(BigDecimal|BigRational $canonical, string $quantity, string $system): string
+    {
+        $factor = self::factor($quantity, $system);
+        $value = $factor === null
+            ? $canonical->toScale(2, RoundingMode::HalfUp)
+            : $canonical->toBigRational()->dividedBy($factor)->toScale(3, RoundingMode::HalfUp);
 
         return (string) $value->strippedOfTrailingZeros();
     }

@@ -3,6 +3,7 @@
 use App\Actions\ManageFitnessPhase;
 use App\Models\FitnessPhase;
 use App\Models\User;
+use App\Support\FeatureRegistry;
 use Flux\Flux;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -115,6 +116,12 @@ new #[Title('Fitness phases')] class extends Component
             ->whereIn('status', ['active', 'paused'])
             ->whereDoesntHave('fitnessPhases', fn ($query) => $query->whereKey($phase->id))
             ->latest('id')->simplePaginate(6, pageName: 'availableGoalsPage');
+    }
+
+    #[Computed]
+    public function analyticsVisible(): bool
+    {
+        return isset(app(FeatureRegistry::class)->visibleTo($this->authorizeOwner())[FeatureRegistry::BODY_PROGRESS]);
     }
 
     public function selectView(string $view): void

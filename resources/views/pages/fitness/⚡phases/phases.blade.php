@@ -14,9 +14,15 @@
             <h1 id="fitness-phases-heading" class="text-3xl leading-tight font-semibold wrap-anywhere text-emerald-950 sm:text-4xl dark:text-white">{{ __('Fitness phases') }}</h1>
             <p class="mt-2 text-sm leading-relaxed text-emerald-900 sm:text-base dark:text-emerald-50/90">{{ __('Record your fitness focus over time and link goals to a phase when it helps.') }}</p>
         </div>
-        @if ($this->currentPhase === null)
-            <flux:button wire:click="newPhase" variant="primary" icon="plus" class="self-start sm:self-center">{{ __('Start phase') }}</flux:button>
-        @endif
+        <div class="flex flex-wrap gap-2">
+            @if ($this->analyticsVisible)
+                <flux:button :href="route('fitness.body-progress.analytics', ['tab' => 'phases'])"
+                    wire:navigate variant="ghost" icon="chart-bar">{{ __('Phase analytics') }}</flux:button>
+            @endif
+            @if ($this->currentPhase === null)
+                <flux:button wire:click="newPhase" variant="primary" icon="plus">{{ __('Start phase') }}</flux:button>
+            @endif
+        </div>
     </section>
 
     <div role="group" aria-label="{{ __('Phase views') }}" class="flex flex-wrap gap-2">
@@ -120,6 +126,10 @@
                     <flux:text>{{ __(\App\Models\FitnessPhase::TYPES[$this->historicalPhase->type]['label']) }}</flux:text>
                 </div>
                 @include('fitness.phase-dates', ['phase' => $this->historicalPhase, 'localDate' => $this->today])
+                @if ($this->analyticsVisible)
+                    <flux:button :href="route('fitness.body-progress.analytics', ['tab' => 'phases', 'phase' => $this->historicalPhase->id])"
+                        wire:navigate variant="ghost" size="sm" icon="chart-bar" class="self-start">{{ __('Phase analytics') }}</flux:button>
+                @endif
                 @if ($this->historicalPhase->notes !== null)
                     <flux:text class="leading-relaxed wrap-anywhere whitespace-pre-wrap">{{ $this->historicalPhase->notes }}</flux:text>
                 @endif
