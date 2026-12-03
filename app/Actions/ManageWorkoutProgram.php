@@ -124,12 +124,12 @@ class ManageWorkoutProgram
         });
     }
 
-    public function moveDay(User $user, int $id, int $revision, int $dayId, string $direction): int
+    public function moveDay(User $user, int $id, int $revision, int $dayId, int|string $destination): int
     {
-        return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $direction): bool {
+        return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $destination): bool {
             $day = $program->days()->findOrFail($dayId);
 
-            return $this->movePosition($program->days(), $day, $day->position, $direction);
+            return $this->movePosition($program->days(), $day, $destination);
         });
     }
 
@@ -200,13 +200,13 @@ class ManageWorkoutProgram
         });
     }
 
-    public function moveExercise(User $user, int $id, int $revision, int $dayId, int $entryId, string $direction): int
+    public function moveExercise(User $user, int $id, int $revision, int $dayId, int $entryId, int|string $destination): int
     {
-        return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $entryId, $direction): bool {
+        return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $entryId, $destination): bool {
             $day = $program->days()->findOrFail($dayId);
             $entry = $day->exercises()->findOrFail($entryId);
 
-            return $this->movePosition($day->exercises(), $entry, $entry->position, $direction);
+            return $this->movePosition($day->exercises(), $entry, $destination);
         });
     }
 
@@ -263,19 +263,42 @@ class ManageWorkoutProgram
      * @param  HasMany<TChild, TParent>  $siblings
      * @param  TChild  $record
      */
-    private function movePosition(HasMany $siblings, Model $record, int $position, string $direction): bool
+    private function movePosition(HasMany $siblings, Model $record, int|string $destination): bool
     {
-        abort_unless(in_array($direction, ['up', 'down'], true), 404);
-        $neighbor = $siblings->reorder()->where('position', $direction === 'up' ? '<' : '>', $position)
-            ->orderBy('position', $direction === 'up' ? 'desc' : 'asc')->first();
-        if ($neighbor === null) {
+        $position = $record->getAttribute('position');
+        $count = $siblings->count();
+
+        if (is_string($destination)) {
+            abort_unless(in_array($destination, ['up', 'down'], true), 404);
+            $target = $position + ($destination === 'up' ? -1 : 1);
+            if ($target < 1 || $target > $count) {
+                return false;
+            }
+        } else {
+            if ($destination < 0 || $destination >= $count) {
+                throw ValidationException::withMessages(['program' => __('Choose a position within this list.')]);
+            }
+            $target = $destination + 1;
+        }
+
+        if ($position === $target) {
             return false;
         }
 
-        $next = $neighbor->getAttribute('position');
-        $record->forceFill(['position' => 0])->save();
-        $neighbor->forceFill(['position' => $position])->save();
-        $record->forceFill(['position' => $next])->save();
+        $step = $target > $position ? -1 : 1;
+        $between = $siblings->whereBetween('position', [min($position, $target), max($position, $target)])
+            ->where('position', '!=', $position)
+            ->reorder('position', $step === -1 ? 'asc' : 'desc')
+            ->get();
+
+        // Vacate the source slot, then shift each sibling into the slot just freed.
+        $record::withoutTimestamps(function () use ($record, $between, $step, $target): void {
+            $record->forceFill(['position' => 0])->save();
+            foreach ($between as $sibling) {
+                $sibling->forceFill(['position' => $sibling->getAttribute('position') + $step])->save();
+            }
+            $record->forceFill(['position' => $target])->save();
+        });
 
         return true;
     }

@@ -161,6 +161,13 @@ new #[Title('Workout Programs')] class extends Component
         unset($this->program);
     }
 
+    public function sortDay(mixed $id, mixed $index, ManageWorkoutProgram $action): void
+    {
+        $this->requireClosedEditor();
+        $this->revision = $action->moveDay($this->owner(), $this->programId, $this->revision, $this->sortableId($id), $this->sortableIndex($index));
+        unset($this->program);
+    }
+
     public function removeDay(int $id, ManageWorkoutProgram $action): void
     {
         $this->requireClosedEditor();
@@ -329,6 +336,15 @@ new #[Title('Workout Programs')] class extends Component
         unset($this->program);
     }
 
+    public function sortExercise(mixed $entryId, mixed $index, mixed $dayId, ManageWorkoutProgram $action): void
+    {
+        $this->requireClosedEditor();
+        $this->revision = $action->moveExercise(
+            $this->owner(), $this->programId, $this->revision, $this->sortableId($dayId), $this->sortableId($entryId), $this->sortableIndex($index),
+        );
+        unset($this->program);
+    }
+
     public function removeExercise(int $dayId, int $entryId, ManageWorkoutProgram $action): void
     {
         $this->requireClosedEditor();
@@ -436,6 +452,26 @@ new #[Title('Workout Programs')] class extends Component
         if ($this->editor !== null) {
             throw ValidationException::withMessages(['program' => __('Save or cancel the open editor first.')]);
         }
+    }
+
+    private function sortableId(mixed $id): int
+    {
+        abort_unless(
+            (is_int($id) || is_string($id))
+                && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false,
+            404,
+        );
+
+        return (int) $id;
+    }
+
+    private function sortableIndex(mixed $index): int
+    {
+        if (! is_int($index)) {
+            throw ValidationException::withMessages(['program' => __('Choose a position within this list.')]);
+        }
+
+        return $index;
     }
 
     private function editable(): WorkoutProgram

@@ -47,3 +47,4 @@ GitHub Actions installs from both lockfiles, prepares a disposable application k
 - [Feature specification](docs/02-feature-specification.md)
 - [Release roadmap](docs/01-product-requirements.md#11-release-roadmap)
 - [Engineering guidelines](docs/engineering-guidelines.md)
+- [UI/UX guidelines and acceptance checklist](docs/04-ui-ux-guidelines.md)

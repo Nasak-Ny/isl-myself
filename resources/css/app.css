@@ -84,6 +84,23 @@ select:focus[data-flux-control] {
     box-shadow: 0 0 0 1px rgb(255 255 255 / 15%), 0 20px 55px -12px rgb(0 0 0 / 65%);
 }
 
+[data-ordering-blocked] [wire\:sort\:handle] {
+    @apply pointer-events-none opacity-50;
+}
+
+body.sorting:has([data-workout-sort] > .sortable-ghost),
+body.sorting:has([data-workout-sort] > .sortable-ghost) * {
+    cursor: grabbing !important;
+}
+
+.sortable-ghost[data-sort-position] {
+    @apply rounded-lg opacity-45 outline-1 outline-dashed -outline-offset-2 outline-zinc-500 dark:outline-zinc-400;
+}
+
+.sortable-fallback[data-sort-position] {
+    @apply rounded-lg bg-white shadow-md dark:bg-zinc-800;
+}
+
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */

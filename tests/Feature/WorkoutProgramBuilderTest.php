@@ -7,6 +7,7 @@ use App\Models\WorkoutProgram;
 use App\Models\WorkoutProgramDay;
 use App\Models\WorkoutProgramExercise;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -395,15 +396,113 @@ test('stale and repeated mutations cannot reorder twice or overwrite intervening
     expect($first->refresh()->name)->toBe('Current day');
 });
 
-test('failed position updates roll back the entire swap and revision', function () {
+test('direct day reorders preserve weekdays and exercise associations and only meaningful moves advance the revision', function () {
+    $program = WorkoutProgram::factory()->create();
+    $days = collect(range(1, 5))->map(fn (int $position) => WorkoutProgramDay::factory()->for($program)->create([
+        'position' => $position, 'weekday' => 6 - $position,
+    ]));
+    $first = $days->first();
+    $last = $days->last();
+    $entry = WorkoutProgramExercise::factory()->for($last)->create();
+    $originalDays = $days->mapWithKeys(fn (WorkoutProgramDay $day) => [$day->id => Arr::except($day->fresh()->getRawOriginal(), ['position'])])->all();
+    $originalEntry = $entry->fresh()->getRawOriginal();
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->assertSeeHtml('wire:sort.ghost="sortDay"')->assertSeeHtml('data-workout-day-grip')
+        ->call('sortDay', (string) $last->id, 0)->assertHasNoErrors()->assertSet('revision', 1);
+    expect($program->days()->pluck('id')->all())->toBe([$last->id, ...$days->take(4)->pluck('id')]);
+
+    $page->call('sortDay', $first->id, 4)->assertHasNoErrors()->assertSet('revision', 2)
+        ->call('sortDay', $first->id, 4)->assertHasNoErrors()->assertSet('revision', 2)
+        ->call('moveDay', $first->id, 'down')->assertHasNoErrors()->assertSet('revision', 2);
+
+    expect($program->days()->pluck('id')->all())->toBe([$last->id, ...$days->slice(1, 3)->pluck('id'), $first->id])
+        ->and($program->days()->pluck('position')->all())->toBe([1, 2, 3, 4, 5])
+        ->and($days->mapWithKeys(fn (WorkoutProgramDay $day) => [$day->id => Arr::except($day->fresh()->getRawOriginal(), ['position'])])->all())->toBe($originalDays)
+        ->and($entry->fresh()->getRawOriginal())->toBe($originalEntry)
+        ->and($program->refresh()->revision)->toBe(2);
+});
+
+test('direct prescription reorders use entry IDs and keep repeated exercises and each prescription intact', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $catalog = Exercise::factory()->shared()->create();
+    $entries = collect(range(1, 4))->map(fn (int $position) => WorkoutProgramExercise::factory()->for($day)->for($catalog)->create([
+        'position' => $position, 'planned_load_kg' => 10 * $position, 'notes' => "Prescription {$position}",
+    ]));
+    $original = $entries->mapWithKeys(fn (WorkoutProgramExercise $entry) => [$entry->id => Arr::except($entry->fresh()->getRawOriginal(), ['position'])])->all();
+    [$first, $second, $third, $last] = $entries;
+
+    Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->assertSeeHtml('wire:sort:group-id="'.$day->id.'"')->assertSeeHtml('data-workout-exercise-grip')
+        ->call('sortExercise', (string) $first->id, 3, (string) $day->id)->assertHasNoErrors()->assertSet('revision', 1)
+        ->call('sortExercise', $first->id, 3, $day->id)->assertHasNoErrors()->assertSet('revision', 1)
+        ->call('sortExercise', $last->id, 0, $day->id)->assertHasNoErrors()->assertSet('revision', 2)
+        ->call('moveExercise', $day->id, $first->id, 'up')->assertHasNoErrors()->assertSet('revision', 3);
+
+    expect($day->exercises()->pluck('id')->all())->toBe([$last->id, $second->id, $first->id, $third->id])
+        ->and($day->exercises()->pluck('position')->all())->toBe([1, 2, 3, 4])
+        ->and($entries->mapWithKeys(fn (WorkoutProgramExercise $entry) => [$entry->id => Arr::except($entry->fresh()->getRawOriginal(), ['position'])])->all())->toBe($original);
+});
+
+test('sort callbacks reject invalid indices without changing positions or revision', function (mixed $index) {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $entry = WorkoutProgramExercise::factory()->for($day)->create();
+
+    Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('sortDay', $day->id, $index)->assertHasErrors('program')
+        ->call('sortExercise', $entry->id, $index, $day->id)->assertHasErrors('program');
+
+    expect($day->refresh()->position)->toBe(1)
+        ->and($entry->refresh()->position)->toBe(1)
+        ->and($program->refresh()->revision)->toBe(0);
+})->with([-1, 1, 0.5, 'first']);
+
+test('sort callbacks reject foreign day IDs, cross-day exercise IDs, malformed IDs, and archived programs', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $otherDay = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    $foreignDay = WorkoutProgramDay::factory()->create();
+    $entry = WorkoutProgramExercise::factory()->for($day)->create();
+    $test = fn () => Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id]);
+    $test()->call('sortDay', $foreignDay->id, 0)->assertNotFound();
+    $test()->call('sortDay', [], 0)->assertNotFound();
+    $test()->call('sortExercise', $entry->id, 0, $otherDay->id)->assertNotFound();
+    $test()->call('sortExercise', $entry->id, 0, $foreignDay->id)->assertNotFound();
+    $program->forceFill(['archived_at' => now()])->save();
+    $test()->assertDontSeeHtml('data-workout-day-grip')->call('sortDay', $day->id, 1)->assertForbidden();
+    $test()->call('sortExercise', $entry->id, 0, $day->id)->assertForbidden();
+
+    expect($program->refresh()->revision)->toBe(0)
+        ->and($day->refresh()->position)->toBe(1)
+        ->and($entry->refresh()->position)->toBe(1);
+});
+
+test('competing sort callbacks display the saved order and require reloading the stale revision', function () {
+    $program = WorkoutProgram::factory()->create();
+    $first = WorkoutProgramDay::factory()->for($program)->create(['name' => 'Push A']);
+    $second = WorkoutProgramDay::factory()->for($program)->create(['name' => 'Pull B', 'position' => 2]);
+    $test = fn () => Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id]);
+    $winner = $test();
+    $stale = $test();
+    $winner->call('sortDay', $first->id, 1)->assertHasNoErrors()->assertSet('revision', 1);
+    $stale->call('sortDay', $second->id, 1)->assertHasErrors('program')->assertSee('Reload program')
+        ->assertSeeInOrder(['Pull B', 'Push A'])->assertDontSeeHtml('wire:sort:handle')->assertSet('revision', 0);
+    expect($program->days()->pluck('id')->all())->toBe([$second->id, $first->id])
+        ->and($program->refresh()->revision)->toBe(1);
+    $stale->call('reloadProgram')->assertSet('revision', 1)->assertSeeHtml('data-workout-day-grip');
+});
+
+test('failed position updates roll back all shifted siblings and the revision', function () {
     $program = WorkoutProgram::factory()->create();
     $first = WorkoutProgramDay::factory()->for($program)->create();
     $second = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    $third = WorkoutProgramDay::factory()->for($program)->create(['position' => 3]);
     DB::unprepared("CREATE TRIGGER fail_program_order BEFORE UPDATE OF position ON workout_program_days WHEN OLD.position = 0 BEGIN SELECT RAISE(ABORT, 'Fail final swap'); END");
 
-    expect(fn () => app(ManageWorkoutProgram::class)->moveDay($program->user, $program->id, 0, $first->id, 'down'))
+    expect(fn () => app(ManageWorkoutProgram::class)->moveDay($program->user, $program->id, 0, $first->id, 2))
         ->toThrow(QueryException::class, 'Fail final swap');
-    expect($program->days()->pluck('id')->all())->toBe([$first->id, $second->id]);
-    expect($program->days()->pluck('position')->all())->toBe([1, 2]);
+    expect($program->days()->pluck('id')->all())->toBe([$first->id, $second->id, $third->id]);
+    expect($program->days()->pluck('position')->all())->toBe([1, 2, 3]);
     expect($program->refresh()->revision)->toBe(0);
 });

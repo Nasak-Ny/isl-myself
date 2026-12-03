@@ -1,5 +1,7 @@
 # ISL MYself engineering guidelines
 
+Read and follow the [UI/UX guidelines and required acceptance checklist](04-ui-ux-guidelines.md) before implementing or modifying user-facing functionality.
+
 ## Laravel and Livewire
 
 - Follow the current Laravel, Blade, and Livewire patterns in the surrounding code. Prefer named routes for navigation. Use explicit PHP types and descriptive names, and use Artisan generators for new framework files.
