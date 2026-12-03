@@ -30,10 +30,22 @@ test('an owner can create multiple independent empty programs and explicitly edi
 
     $builder = Livewire::test('pages::fitness.program-builder', ['program' => $first->id])
         ->assertSee('No workout days yet')->call('editProgram')
+        ->assertDispatched('modal-show', name: 'edit-workout-program')
         ->set('programDraft.name', 'Full body')->set('programDraft.description', 'Flexible days');
     expect($first->refresh()->name)->toBe('Push Pull Legs');
-    $builder->call('saveProgram')->assertHasNoErrors()->assertSee('Full body')->assertSee('Flexible days');
+    $builder->call('saveProgram')->assertHasNoErrors()->assertDispatched('modal-close', name: 'edit-workout-program')
+        ->assertSee('Full body')->assertSee('Flexible days');
     expect($second->refresh()->name)->toBe('Upper Lower');
+});
+
+test('canceling program creation clears both the draft and validation before reopening', function () {
+    Livewire::actingAs(User::factory()->onboarded()->create())->test('pages::fitness.programs')
+        ->call('newProgram')->assertDispatched('modal-show', name: 'new-program')
+        ->set('programDraft.description', 'Unsaved idea')->call('createProgram')->assertHasErrors('programDraft.name')
+        ->assertNotDispatched('modal-close')
+        ->call('closeCreation')->assertDispatched('modal-close', name: 'new-program')->assertSet('creationToken', null)
+        ->call('newProgram')->assertHasNoErrors()->assertSet('programDraft.description', null);
+    $this->assertDatabaseEmpty('workout_programs');
 });
 
 test('program details validate names, descriptions and protected attributes on the server', function (array $attributes, string $error) {

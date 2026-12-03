@@ -232,6 +232,7 @@ test('catalog changes preserve saved recording semantics until an explicit confi
     $replacement = Exercise::factory()->shared()->create(['name' => 'Bodyweight plank', 'tracking_mode' => 'duration', 'load_convention' => null]);
     $page->call('$refresh')->assertSee('Unavailable for new selection')
         ->call('replaceExercise', $day->id, $entry->id)->call('chooseExercise', $replacement->id)
+        ->assertSee('Change exercise?')->call('confirmExerciseChange')
         ->assertSet('prescription.planned_reps_min', null)->assertSet('prescription.planned_load', null)
         ->set('prescription.planned_duration_seconds', 45)->set('prescription.confirm_review', true)->call('savePrescription')
         ->assertHasNoErrors()->assertSee('45 s per set');
@@ -284,6 +285,68 @@ test('the picker uses reactive authorized filters and preserves unsaved prescrip
     expect($program->refresh()->revision)->toBe(0);
     $page->call('savePrescription')->assertHasNoErrors();
     expect($day->exercises()->sole()->planned_load_kg)->toBe('12.50');
+});
+
+test('the add exercise dialog identifies its day and stays open on validation before resetting on cancel', function () {
+    $day = WorkoutProgramDay::factory()->create(['name' => 'Push day']);
+    $program = $day->workoutProgram;
+    $otherDay = WorkoutProgramDay::factory()->for($program)->create(['name' => 'Pull day', 'position' => 2]);
+    $exercise = Exercise::factory()->shared()->create(['name' => 'Machine press']);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->assertDispatched('modal-show', name: 'program-exercise-editor')
+        ->assertSee('Workout day · Push day')->set('filterInput.search', 'Machine')
+        ->call('chooseExercise', $exercise->id)->assertSee('Configure prescription')
+        ->assertDontSeeHtml('wire:model.live.debounce.400ms="filterInput.search"')
+        ->set('prescription', plannedWorkoutDraft(['planned_reps_max' => 7]))->call('savePrescription')
+        ->assertHasErrors('prescription.planned_reps_max')->assertSet('editor', 'exercise')->assertNotDispatched('modal-close');
+
+    $page->call('closeEditor')->assertDispatched('modal-close', name: 'program-exercise-editor')->assertSet('editor', null);
+    $this->assertDatabaseEmpty('workout_program_exercises');
+    $page->call('addExercise', $otherDay->id)->assertHasNoErrors()->assertSee('Workout day · Pull day')
+        ->assertSet('filterInput.search', '')->assertSet('prescription.planned_reps_min', null)
+        ->call('chooseExercise', $exercise->id)->set('prescription', plannedWorkoutDraft())
+        ->call('savePrescription')->assertHasNoErrors()->assertDispatched('modal-close', name: 'program-exercise-editor');
+
+    expect($day->exercises()->count())->toBe(0);
+    expect($otherDay->exercises()->sole()->exercise_id)->toBe($exercise->id);
+});
+
+test('picker details and back navigation keep the draft and incompatible changes require confirmation', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $weighted = Exercise::factory()->shared()->create(['name' => 'Machine press']);
+    $timed = Exercise::factory()->shared()->create(['name' => 'Timed plank', 'tracking_mode' => 'duration', 'load_convention' => null]);
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->call('chooseExercise', $weighted->id)
+        ->set('prescription', plannedWorkoutDraft(['planned_load' => '15', 'notes' => 'Keep these notes']))
+        ->call('openPicker')->set('filterInput.search', 'plank')->call('showCatalogDetails', $timed->id)
+        ->assertNotDispatched('modal-show')->assertSee('Exercise details')
+        ->assertDontSeeHtml('wire:model.live.debounce.400ms="filterInput.search"')
+        ->call('closeDetails')->assertSet('filterInput.search', 'plank')
+        ->call('chooseExercise', $timed->id)->assertSee('Change exercise?')->assertSet('pickedId', $weighted->id)
+        ->assertSet('prescription.planned_load', '15')->call('cancelExerciseChange')
+        ->assertSet('pickerOpen', false)->assertSet('prescription.planned_reps_min', 8)
+        ->call('openPicker')->assertSet('filterInput.search', 'plank')->call('chooseExercise', $timed->id)
+        ->call('confirmExerciseChange')->assertSet('pickedId', $timed->id)->assertSet('prescription.planned_load', null)
+        ->assertSet('prescription.planned_reps_min', null)->assertSet('prescription.planned_sets', 3)
+        ->assertSet('prescription.notes', 'Keep these notes');
+    $this->assertDatabaseEmpty('workout_program_exercises');
+    $page->set('prescription.planned_duration_seconds', 30)->call('savePrescription')
+        ->assertHasNoErrors()->assertDispatched('modal-close', name: 'program-exercise-editor');
+    expect($day->exercises()->sole()->planned_duration_seconds)->toBe(30);
+});
+
+test('day editor closes only on explicit completion and discards edits when canceled', function () {
+    $day = WorkoutProgramDay::factory()->create(['name' => 'Original day']);
+    $program = $day->workoutProgram;
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('editDay', $day->id)->assertDispatched('modal-show', name: 'workout-day-editor')
+        ->set('dayDraft.name', '')->call('saveDay')->assertHasErrors('dayDraft.name')->assertSet('editor', 'day')
+        ->call('closeEditor')->assertDispatched('modal-close', name: 'workout-day-editor');
+    expect($day->refresh()->name)->toBe('Original day');
+    $page->call('editDay', $day->id)->assertHasNoErrors()->assertSet('dayDraft.name', 'Original day')
+        ->set('dayDraft.name', 'Updated day')->call('saveDay')->assertDispatched('modal-close', name: 'workout-day-editor');
+    expect($day->refresh()->name)->toBe('Updated day');
 });
 
 test('nested records and exercises are scoped to the current program and account', function () {

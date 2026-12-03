@@ -1,4 +1,6 @@
-<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
+<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6" x-data
+    x-on:livewire:navigate.window="if ($wire.creationToken && ! confirm(@js(__('Discard unsaved program changes?')))) $event.preventDefault()"
+    x-on:beforeunload.window="if ($wire.creationToken) { $event.preventDefault(); $event.returnValue = ''; }">
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
@@ -68,18 +70,18 @@
         {{ $this->programs->links() }}
     </div>
 
-    <flux:modal name="new-program" wire:close="closeCreation" class="w-full max-w-lg">
+    <flux:modal name="new-program" :dismissible="false" :escapable="false" :closable="false"
+        x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'program-create-title')"
+        x-on:keydown.escape.stop.prevent="$el.querySelector('[data-editor-cancel]')?.click()"
+        class="w-[calc(100%-2rem)] min-w-0 max-w-lg p-4 sm:p-6">
         @if ($creationToken !== null)
-            <form wire:submit="createProgram" class="space-y-5">
-                <flux:heading size="lg">{{ __('New program') }}</flux:heading>
-                <flux:error name="programDraft" />
-                <flux:input :label="__('Program name')" wire:model="programDraft.name" maxlength="120" required />
-                <flux:textarea :label="__('Description')" :badge="__('Optional')" wire:model="programDraft.description" rows="3" maxlength="2000" />
-                <div class="flex flex-wrap justify-end gap-2">
-                    <flux:modal.close><flux:button type="button" variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
-                    <flux:button type="submit" variant="primary">{{ __('Create program') }}</flux:button>
+            <div class="space-y-5">
+                <div class="flex items-start justify-between gap-3">
+                    <flux:heading level="2" size="lg" id="program-create-title" tabindex="-1" autofocus>{{ __('New program') }}</flux:heading>
+                    <flux:button type="button" size="sm" variant="ghost" icon="x-mark" :aria-label="__('Close modal')" x-on:click="$el.closest('dialog').querySelector('[data-editor-cancel]').click()" />
                 </div>
-            </form>
+                @include('fitness.workout-program-form', ['creating' => true])
+            </div>
         @endif
     </flux:modal>
 

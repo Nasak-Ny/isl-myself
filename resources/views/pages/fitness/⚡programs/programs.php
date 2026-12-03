@@ -122,6 +122,9 @@ new #[Title('Workout Programs')] class extends Component
     {
         $this->owner();
         $this->creationToken = null;
+        $this->reset('programDraft');
+        $this->resetValidation(['programDraft', 'programDraft.*']);
+        Flux::modal('new-program')->close();
     }
 
     public function createProgram(ManageWorkoutProgram $action): void
@@ -129,6 +132,7 @@ new #[Title('Workout Programs')] class extends Component
         $user = $this->owner();
         abort_if($this->creationToken === null, 404);
         $program = $action->create($user, $this->programDraft, $this->creationToken);
+        $this->closeCreation();
         $this->redirectRoute('fitness.programs.show', ['program' => $program], navigate: true);
     }
 

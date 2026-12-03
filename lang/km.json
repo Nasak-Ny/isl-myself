@@ -723,5 +723,16 @@
     "Thursday": "ថ្ងៃព្រហស្បតិ៍",
     "Friday": "ថ្ងៃសុក្រ",
     "Saturday": "ថ្ងៃសៅរ៍",
-    "Sunday": "ថ្ងៃអាទិត្យ"
+    "Sunday": "ថ្ងៃអាទិត្យ",
+    "Repetition range": "ចន្លោះចំនួនដង",
+    "Configure prescription": "កំណត់ផែនការលំហាត់",
+    "Exercise details": "ព័ត៌មានលម្អិតអំពីលំហាត់",
+    "Workout day · :day": "ថ្ងៃហាត់ · :day",
+    "View details for :exercise": "មើលព័ត៌មានលម្អិតអំពី :exercise",
+    "Change exercise": "ប្តូរលំហាត់",
+    "Change exercise?": "ចង់ប្តូរលំហាត់ឬ?",
+    "Switching to :exercise will clear prescription values that do not carry over. Other draft values will be kept.": "ការប្តូរទៅ :exercise នឹងសម្អាតតម្លៃផែនការដែលមិនអាចប្រើបានជាមួយលំហាត់ថ្មី។ តម្លៃព្រាងផ្សេងទៀតនឹងត្រូវរក្សាទុក។",
+    "Keep current prescription": "រក្សាផែនការលំហាត់បច្ចុប្បន្ន",
+    "Back to exercises": "ត្រឡប់ទៅបញ្ជីលំហាត់",
+    "Back to prescription": "ត្រឡប់ទៅផែនការលំហាត់"
 }

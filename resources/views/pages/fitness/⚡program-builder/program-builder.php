@@ -23,6 +23,12 @@ new #[Title('Workout Programs')] class extends Component
 {
     use WithPagination;
 
+    private const EDITOR_MODALS = [
+        'program' => 'edit-workout-program',
+        'day' => 'workout-day-editor',
+        'exercise' => 'program-exercise-editor',
+    ];
+
     #[Locked]
     public int $ownerId;
 
@@ -58,6 +64,9 @@ new #[Title('Workout Programs')] class extends Component
 
     #[Locked]
     public ?int $detailsId = null;
+
+    #[Locked]
+    public ?array $pendingExercise = null;
 
     public array $programDraft = [];
 
@@ -179,21 +188,24 @@ new #[Title('Workout Programs')] class extends Component
         $entry = $this->entry($dayId, $entryId);
         abort_if($entry->exercise === null || $entry->exercise->archived_at !== null, 404);
         $this->editExercise($dayId, $entryId);
-        $this->chooseExercise($entry->exercise->id);
+        $this->applyExercise($this->activeExercise($entry->exercise->id));
     }
 
     public function openPicker(): void
     {
         $this->editable();
         abort_unless($this->editor === 'exercise', 404);
-        $this->resetFilters();
         $this->pickerOpen = true;
+        $this->dispatch('program-exercise-step-changed');
     }
 
     public function closePicker(): void
     {
         $this->owner();
+        abort_unless($this->editor === 'exercise' && $this->recording !== null, 404);
+        $this->clearExerciseStep();
         $this->pickerOpen = false;
+        $this->dispatch('program-exercise-step-changed');
     }
 
     public function updatedFilterInput(): void
@@ -237,27 +249,67 @@ new #[Title('Workout Programs')] class extends Component
         $this->editable();
         abort_unless($this->editor === 'exercise' && $this->dayId !== null, 404);
         $exercise = $this->activeExercise($id);
-        $next = $exercise->recordingConfiguration();
-        if ($this->recording !== null && $next['tracking_mode'] !== $this->recording['tracking_mode']) {
-            $this->prescription['planned_reps_min'] = $this->prescription['planned_reps_max'] = null;
-            $this->prescription['planned_duration_seconds'] = null;
+        if (collect($this->prescription)->only($this->incompatibleFields($exercise))->contains(fn (mixed $value): bool => filled($value))) {
+            $this->pendingExercise = ['id' => $id, 'name' => $exercise->displayName(app()->getLocale())];
+            $this->detailsId = null;
+            unset($this->detailExercise);
+            $this->dispatch('program-exercise-step-changed');
+
+            return;
         }
-        if ($this->pickedId !== $id || $this->recording !== $next) {
-            $this->prescription['planned_load'] = null;
+
+        $this->applyExercise($exercise);
+    }
+
+    public function confirmExerciseChange(): void
+    {
+        $this->editable();
+        abort_unless($this->editor === 'exercise' && $this->pendingExercise !== null, 404);
+        $this->applyExercise($this->activeExercise($this->pendingExercise['id']));
+    }
+
+    public function cancelExerciseChange(): void
+    {
+        $this->closePicker();
+    }
+
+    private function applyExercise(Exercise $exercise): void
+    {
+        $fields = $this->incompatibleFields($exercise);
+        foreach ($fields as $field) {
+            $this->prescription[$field] = null;
+        }
+        if (in_array('planned_load', $fields, true)) {
             $this->prescription['confirm_review'] = false;
         }
 
-        $this->recording = $next;
-        $this->pickedId = $id;
+        $this->recording = $exercise->recordingConfiguration();
+        $this->pickedId = $exercise->id;
         $this->pickedName = $exercise->displayName(app()->getLocale());
+        $this->clearExerciseStep();
         $this->pickerOpen = false;
         $this->resetValidation(['program', 'prescription', 'prescription.*']);
-        $this->dispatch('program-editor-opened');
+        $this->dispatch('program-exercise-step-changed');
+    }
+
+    /** @return list<string> */
+    private function incompatibleFields(Exercise $exercise): array
+    {
+        $next = $exercise->recordingConfiguration();
+        $fields = [];
+        if ($this->recording !== null && $next['tracking_mode'] !== $this->recording['tracking_mode']) {
+            $fields = ['planned_reps_min', 'planned_reps_max', 'planned_duration_seconds'];
+        }
+        if ($this->pickedId !== $exercise->id || $this->recording !== $next) {
+            $fields[] = 'planned_load';
+        }
+
+        return $fields;
     }
 
     public function savePrescription(ManageWorkoutProgram $action): void
     {
-        abort_unless($this->editor === 'exercise' && $this->dayId !== null && $this->recording !== null, 404);
+        abort_unless($this->editor === 'exercise' && ! $this->pickerOpen && $this->pendingExercise === null && $this->dayId !== null && $this->recording !== null, 404);
         $this->finished($action->saveExercise(
             $this->owner(), $this->programId, $this->revision, $this->dayId, $this->entryId,
             $this->pickedId, $this->pickedId === null ? null : $this->recording, $this->formSystem, $this->prescription,
@@ -280,14 +332,19 @@ new #[Title('Workout Programs')] class extends Component
     public function showCatalogDetails(int $id): void
     {
         abort_unless($this->pickerOpen, 404);
-        $this->showDetails($this->activeExercise($id));
+        $this->detailsId = $this->activeExercise($id)->id;
+        unset($this->detailExercise);
+        $this->dispatch('program-exercise-step-changed');
     }
 
     public function showEntryDetails(int $dayId, int $entryId): void
     {
+        $this->requireClosedEditor();
         $exercise = $this->entry($dayId, $entryId)->exercise;
         abort_if($exercise === null, 404);
-        $this->showDetails($exercise);
+        $this->detailsId = $exercise->id;
+        unset($this->detailExercise);
+        Flux::modal('program-exercise-details')->show();
     }
 
     #[Computed]
@@ -303,18 +360,26 @@ new #[Title('Workout Programs')] class extends Component
         $this->owner();
         $this->detailsId = null;
         unset($this->detailExercise);
+        if ($this->pickerOpen) {
+            $this->dispatch('program-exercise-step-changed');
+        }
     }
 
     public function closeEditor(): void
     {
         $this->owner();
+        $modal = self::EDITOR_MODALS[$this->editor ?? ''] ?? null;
         $this->editor = null;
         $this->dayId = $this->entryId = $this->pickedId = null;
         $this->pickedName = null;
         $this->recording = null;
         $this->pickerOpen = false;
+        $this->clearExerciseStep();
         $this->reset(['programDraft', 'dayDraft', 'prescription']);
         $this->resetValidation();
+        if ($modal !== null) {
+            Flux::modal($modal)->close();
+        }
     }
 
     private function beginEditor(string $editor): WorkoutProgram
@@ -323,7 +388,10 @@ new #[Title('Workout Programs')] class extends Component
         $program = $this->editable();
         $this->editor = $editor;
         $this->resetValidation();
-        $this->dispatch('program-editor-opened');
+        if ($editor === 'exercise') {
+            $this->resetFilters();
+        }
+        Flux::modal(self::EDITOR_MODALS[$editor])->show();
 
         return $program;
     }
@@ -383,11 +451,11 @@ new #[Title('Workout Programs')] class extends Component
         return $exercise;
     }
 
-    private function showDetails(Exercise $exercise): void
+    private function clearExerciseStep(): void
     {
-        $this->detailsId = $exercise->id;
+        $this->detailsId = null;
+        $this->pendingExercise = null;
         unset($this->detailExercise);
-        Flux::modal('program-exercise-details')->show();
     }
 
     private function owner(): User
