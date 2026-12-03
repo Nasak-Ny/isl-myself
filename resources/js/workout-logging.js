@@ -2,7 +2,9 @@ import {draftValuesChanged} from './workout-draft-guard.js';
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('workoutLogging', () => ({
-        tick: Math.floor(Date.now() / 1000),
+        tick: 0,
+        serverAnchor: 0,
+        browserAnchor: 0,
         interval: null,
         unsubscribe: null,
         pendingDraftAction: null,
@@ -10,7 +12,7 @@ document.addEventListener('alpine:init', () => {
         setSaveInterrupted: false,
 
         init() {
-            this.interval = setInterval(() => { this.tick = Math.floor(Date.now() / 1000); }, 1000);
+            this.interval = setInterval(() => this.advanceWorkoutClock(), 1000);
             this.unsubscribe = this.$wire.intercept('saveSet', ({onError, onFailure, onSuccess}) => {
                 onError(({preventDefault}) => {
                     preventDefault();
@@ -26,6 +28,17 @@ document.addEventListener('alpine:init', () => {
             this.unsubscribe?.();
         },
 
+        syncWorkoutClock(serverNow) {
+            this.serverAnchor = serverNow;
+            this.browserAnchor = Date.now();
+            this.tick = Math.floor(serverNow / 1000);
+        },
+
+        advanceWorkoutClock() {
+            const elapsed = Math.max(0, Date.now() - this.browserAnchor);
+            this.tick = Math.floor((this.serverAnchor + elapsed) / 1000);
+        },
+
         elapsed() {
             return clockLabel(this.tick - this.$wire.$get('startedAt'));
         },
@@ -38,9 +51,11 @@ document.addEventListener('alpine:init', () => {
             return clockLabel(this.remaining());
         },
 
-        hasSetDrafts() {
+        hasSetDrafts(setIds = null) {
             const drafts = this.$wire.$get('setDrafts');
-            return Object.entries(this.$wire.$get('setBaselines')).some(([id, baseline]) => draftValuesChanged(baseline, drafts[id]));
+            return Object.entries(this.$wire.$get('setBaselines')).some(([id, baseline]) =>
+                (setIds === null || setIds.includes(Number(id))) && draftValuesChanged(baseline, drafts[id]),
+            );
         },
 
         guardWorkoutUnload(event) {

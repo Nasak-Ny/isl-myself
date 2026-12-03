@@ -54,6 +54,9 @@ class StartWorkoutSession
         if ($prescriptions->isEmpty()) {
             throw ValidationException::withMessages(['startWorkout' => __('Add at least one exercise to this day before starting.')]);
         }
+        if ($prescriptions->pluck('exercise_id')->filter()->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages(['startWorkout' => __('This program day repeats an exercise. Review the day in Workout Programs before starting.')]);
+        }
 
         $catalog = Exercise::query()->readableBy($owner)->whereNull('archived_at')
             ->whereIn('id', $prescriptions->pluck('exercise_id')->filter()->unique())

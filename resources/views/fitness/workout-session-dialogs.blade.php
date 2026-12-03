@@ -7,7 +7,11 @@
                 <x-exercise-details :exercise="$this->detailExercise" />
                 <div class="flex flex-wrap justify-end gap-2">
                     <flux:button wire:click="closeExerciseDetails">{{ __('Back to exercises') }}</flux:button>
-                    <flux:button variant="primary" wire:click="chooseExercise({{ $detailsId }})" wire:loading.attr="disabled" wire:target="chooseExercise">{{ __('Choose') }}</flux:button>
+                    @if (in_array($detailsId, $this->addedExerciseIds, true))
+                        <flux:badge size="sm">{{ __('Already added') }}</flux:badge>
+                    @else
+                        <flux:button variant="primary" wire:click="chooseExercise({{ $detailsId }})" wire:loading.attr="disabled" wire:target="chooseExercise">{{ __('Choose') }}</flux:button>
+                    @endif
                 </div>
             @else
                 @include('fitness.program-exercise-picker')
@@ -59,14 +63,22 @@
     @if ($review !== null)
         <div class="space-y-4">
             <flux:heading level="2" size="lg">
-                {{ match ($review) { 'finish' => __('Finish workout'), 'cancel' => __('Cancel workout'), default => __('Remove set') } }}
+                {{ match ($review) {
+                    'finish' => __('Finish workout'),
+                    'cancel' => __('Cancel workout'),
+                    'remove-exercise' => __('Remove exercise'),
+                    default => __('Remove set'),
+                } }}
             </flux:heading>
             <flux:error name="workout" />
             @if ($review === 'finish')
                 <flux:text class="wrap-anywhere">{{ $workout->name }}</flux:text>
                 <dl class="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                        <dt class="text-zinc-600 dark:text-zinc-400">{{ __('Elapsed time') }}</dt>
+                        <dd class="font-semibold tabular-nums" @if ($active) x-text="elapsed()" @endif>{{ $workout->elapsedLabel() }}</dd>
+                    </div>
                     @foreach ([
-                        __('Elapsed time') => $workout->elapsedLabel(),
                         __('Completed exercises') => $completedExercises,
                         __('Completed sets') => $completed,
                         __('Pending sets') => $pending,
@@ -86,16 +98,29 @@
                 @endif
             @elseif ($review === 'cancel')
                 <flux:text>{{ __('Cancel this workout? The session will become read-only.') }}</flux:text>
+            @elseif ($review === 'remove-exercise')
+                @php($removedExercise = $workout->exercises->find($removeExerciseId))
+                @if ($removedExercise !== null)
+                    <flux:text class="wrap-anywhere">{{ __('Remove :exercise and all its sets from this workout?', ['exercise' => $removedExercise->displayName(app()->getLocale())]) }}</flux:text>
+                    @if ($removedExercise->sets->contains('status', 'completed'))
+                        <flux:text>{{ __('Recorded results for this exercise will be permanently deleted.') }}</flux:text>
+                    @endif
+                    @if ($removeExerciseHasDrafts)
+                        <flux:text>{{ __('Unsaved set inputs for this exercise will be discarded.') }}</flux:text>
+                    @endif
+                @endif
             @else
                 <flux:text>{{ __('Remove this set and its saved values?') }}</flux:text>
             @endif
-            @if ($review !== 'remove')
+            @if (in_array($review, ['finish', 'cancel'], true))
                 <flux:text x-show="hasSetDrafts()" x-cloak>{{ __('Unconfirmed set inputs will be discarded.') }}</flux:text>
             @endif
             <div class="flex flex-wrap justify-end gap-2">
                 <flux:modal.close><flux:button variant="ghost">{{ __('Back to workout') }}</flux:button></flux:modal.close>
                 @if ($review === 'remove')
                     <flux:button variant="danger" wire:click="removeConfirmedSet" wire:loading.attr="disabled" wire:target="removeConfirmedSet">{{ __('Remove set') }}</flux:button>
+                @elseif ($review === 'remove-exercise')
+                    <flux:button variant="danger" wire:click="removeConfirmedExercise" wire:loading.attr="disabled" wire:target="removeConfirmedExercise" :disabled="$removedExercise === null">{{ __('Remove exercise') }}</flux:button>
                 @else
                     <flux:button :variant="$review === 'cancel' ? 'danger' : 'primary'" wire:click="confirmEnd"
                         wire:loading.attr="disabled" wire:target="confirmEnd" :disabled="$review === 'finish' && $completed === 0">

@@ -15,7 +15,11 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1">
                     <flux:button size="sm" variant="ghost" wire:click="showCatalogDetails({{ $option->id }})" :aria-label="__('View details for :exercise', ['exercise' => $option->displayName(app()->getLocale())])">{{ __('View details') }}</flux:button>
-                    <flux:button size="sm" wire:click="chooseExercise({{ $option->id }})" :aria-label="__('Choose :exercise', ['exercise' => $option->displayName(app()->getLocale())])">{{ __('Choose') }}</flux:button>
+                    @if (in_array($option->id, $this->addedExerciseIds, true))
+                        <flux:badge size="sm">{{ __('Already added') }}</flux:badge>
+                    @else
+                        <flux:button size="sm" wire:click="chooseExercise({{ $option->id }})" :aria-label="__('Choose :exercise', ['exercise' => $option->displayName(app()->getLocale())])">{{ __('Choose') }}</flux:button>
+                    @endif
                 </div>
             </li>
         @empty

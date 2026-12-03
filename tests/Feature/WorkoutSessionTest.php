@@ -31,8 +31,9 @@ test('starting from a program day copies ordered prescriptions, creates pending 
     $first = WorkoutProgramExercise::factory()->for($day)->for($catalog)->create([
         ...$catalog->recordingConfiguration(), 'planned_load_kg' => '44.00', 'rest_seconds' => 90, 'notes' => 'First-plan notes.',
     ]);
-    WorkoutProgramExercise::factory()->for($day)->for($catalog)->create([
-        ...$catalog->recordingConfiguration(), 'position' => 2, 'planned_sets' => 2, 'planned_load_kg' => null,
+    $secondExercise = Exercise::factory()->shared()->create();
+    WorkoutProgramExercise::factory()->for($day)->for($secondExercise)->create([
+        ...$secondExercise->recordingConfiguration(), 'position' => 2, 'planned_sets' => 2, 'planned_load_kg' => null,
     ]);
 
     $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
@@ -93,6 +94,23 @@ test('program starts reject stale and inaccessible sources as well as empty, ret
     expect($launch)->toThrow(ValidationException::class, 'Review unavailable exercises');
     $program->forceFill(['archived_at' => now()])->save();
     expect($launch)->toThrow(AuthorizationException::class);
+    $this->assertDatabaseEmpty('workout_sessions');
+});
+
+test('starting a legacy program day with duplicate catalog references requires reviewing the program', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $exercise = Exercise::factory()->shared()->create();
+    foreach ([1, 2] as $position) {
+        WorkoutProgramExercise::factory()->for($day)->for($exercise)->create([
+            ...$exercise->recordingConfiguration(), 'position' => $position,
+        ]);
+    }
+    $program = $day->workoutProgram;
+
+    Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('startWorkout', $day->id)->assertHasErrors('startWorkout')
+        ->assertSee('Review the day in Workout Programs before starting.');
+    expect($day->exercises()->count())->toBe(2);
     $this->assertDatabaseEmpty('workout_sessions');
 });
 
@@ -204,21 +222,123 @@ test('single-set saves retain other drafts while corrections, reopening, skip an
     expect($entry->sets()->sole()->only(['id', 'status', 'position', 'reps']))->toBe(['id' => $two->id, 'status' => 'skipped', 'position' => 1, 'reps' => null]);
 });
 
-test('adhoc entries may repeat and can be moved with their sets and notes intact', function () {
+test('the picker and save reject repeat catalog IDs but allow distinct exercises and previously removed choices', function () {
+    $workout = WorkoutSession::factory()->create();
+    $exercise = Exercise::factory()->shared()->create(['name' => 'Incline press']);
+    $variation = Exercise::factory()->shared()->create(['name' => $exercise->name, 'equipment_type' => 'dumbbell']);
+    $manage = app(ManageWorkoutSession::class);
+    $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id])
+        ->call('openPicker')->call('chooseExercise', $exercise->id)->assertHasNoErrors();
+    $first = $workout->exercises()->sole();
+    $page->call('openPicker')->assertSee('Already added')->assertDontSeeHtml('wire:click="chooseExercise('.$exercise->id.')"')
+        ->call('showCatalogDetails', $exercise->id)->assertSee('Already added')
+        ->call('chooseExercise', $exercise->id)->assertHasErrors('workout')
+        ->assertSee('Add a set to the existing entry.');
+    expect(fn () => $manage->addExercise($workout->user, $workout->id, 1, $exercise->id))
+        ->toThrow(ValidationException::class, 'already in this workout');
+    expect($workout->fresh()->revision)->toBe(1);
+
+    $page->call('closeExerciseDetails')->call('chooseExercise', $variation->id)->assertHasNoErrors()
+        ->call('requestRemoveExercise', $first->id, false)->assertHasNoErrors()
+        ->call('openPicker')->assertSeeHtml('wire:click="chooseExercise('.$exercise->id.')"')
+        ->call('chooseExercise', $exercise->id)->assertHasNoErrors();
+    expect($workout->exercises()->pluck('exercise_id')->all())->toBe([$variation->id, $exercise->id]);
+});
+
+test('legacy duplicate entries remain readable and independently manageable with their sets and notes intact', function () {
     $workout = WorkoutSession::factory()->create();
     $exercise = Exercise::factory()->shared()->create();
-    $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id]);
-    foreach (range(1, 3) as $index) {
-        $page->call('openPicker')->call('chooseExercise', $exercise->id)->assertHasNoErrors();
+    foreach (range(1, 3) as $position) {
+        $entry = WorkoutSessionExercise::factory()->for($workout)->for($exercise)->create([
+            'exercise_name' => $exercise->name, 'position' => $position,
+        ]);
+        WorkoutSet::factory()->for($entry)->create();
     }
     [$first, $middle, $last] = $workout->exercises;
-    $page->call('openWorkoutDetails', 'exercise', $last->id)->set('details.notes', 'Same exercise, separate entry.')
+    $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id]);
+    $page->assertSee($exercise->name)->call('openWorkoutDetails', 'exercise', $last->id)->set('details.notes', 'Same exercise, separate entry.')
         ->set('details.rest_seconds', 90)->call('saveWorkoutDetails')->call('addSet', $last->id)
         ->call('sortExercise', (string) $last->id, 0)->assertHasNoErrors();
     expect($workout->exercises()->pluck('id')->all())->toBe([$last->id, $first->id, $middle->id])
         ->and($last->fresh()->notes)->toBe('Same exercise, separate entry.')
         ->and($last->sets()->pluck('position')->all())->toBe([1, 2])
         ->and($last->fresh()->rest_seconds)->toBe(90);
+    $page->call('requestRemoveExercise', $first->id, false)->call('openPicker')->assertSee('Already added');
+    expect($workout->exercises()->pluck('id')->all())->toBe([$last->id, $middle->id]);
+});
+
+test('exercise removal confirms recorded results or selected drafts and preserves sources, other drafts and order', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $prescription = WorkoutProgramExercise::factory()->for($day)->create();
+    $workout = WorkoutSession::factory()->for($day->workoutProgram->user)->create();
+    $first = WorkoutSessionExercise::factory()->for($workout)->create([
+        'exercise_id' => $prescription->exercise_id, 'workout_program_exercise_id' => $prescription->id,
+    ]);
+    $second = WorkoutSessionExercise::factory()->for($workout)->create(['position' => 2]);
+    $third = WorkoutSessionExercise::factory()->for($workout)->create(['position' => 3]);
+    $completed = WorkoutSet::factory()->for($first)->completed()->create();
+    $pending = WorkoutSet::factory()->for($first)->create(['position' => 2]);
+    $untouched = WorkoutSet::factory()->for($second)->create();
+    $draft = WorkoutSet::factory()->for($third)->create();
+    $manage = app(ManageWorkoutSession::class);
+    expect(fn () => $manage->removeExercise($workout->user, $workout->id, 0, $first->id))
+        ->toThrow(ValidationException::class, 'recorded sets');
+    expect($workout->fresh()->revision)->toBe(0);
+
+    $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id])
+        ->set('setDrafts.'.$draft->id.'.reps', '14')
+        ->call('requestRemoveExercise', $third->id, true)->assertSet('review', 'remove-exercise')
+        ->assertSee('Unsaved set inputs for this exercise will be discarded.')->call('closeReview')
+        ->call('requestRemoveExercise', $second->id, false)->assertSet('review', null)
+        ->call('requestRemoveExercise', $first->id, false)->assertSet('review', 'remove-exercise')
+        ->assertSee('Recorded results for this exercise will be permanently deleted.');
+    $this->assertModelExists($completed);
+    $page->call('removeConfirmedExercise')->assertHasNoErrors()
+        ->assertSet('setDrafts.'.$draft->id.'.reps', '14')
+        ->assertSet('removeExerciseId', null)->assertSet('setBaselines', [$draft->id => ['load' => null, 'reps' => null, 'duration' => null]])
+        ->call('reviewWorkout', 'finish')->assertSee('Complete at least one set before finishing.');
+
+    foreach ([$first, $second, $completed, $pending, $untouched] as $removed) {
+        $this->assertModelMissing($removed);
+    }
+    $this->assertModelExists($prescription);
+    $this->assertModelExists($prescription->exercise);
+    $this->assertModelExists($draft);
+    expect($third->fresh()->position)->toBe(1)
+        ->and($workout->fresh()->revision)->toBe(2);
+});
+
+test('exercise removal rejects foreign IDs, unrequested confirmation, stale revisions and terminal workouts', function () {
+    $entry = WorkoutSessionExercise::factory()->create();
+    $foreign = WorkoutSessionExercise::factory()->create();
+    $workout = $entry->workoutSession;
+    $owner = $workout->user;
+    $action = app(ManageWorkoutSession::class);
+    $logger = fn () => Livewire::actingAs($owner)->test('pages::fitness.workout-session', ['session' => $workout->id]);
+    $logger()->call('removeConfirmedExercise')->assertNotFound();
+    $logger()->call('requestRemoveExercise', $foreign->id, false)->assertNotFound();
+    expect(fn () => $action->removeExercise($foreign->workoutSession->user, $workout->id, 0, $entry->id, true))->toThrow(ModelNotFoundException::class);
+    expect(fn () => $action->removeExercise($owner, $workout->id, 1, $entry->id))->toThrow(ValidationException::class, 'changed elsewhere');
+    $action->cancel($owner, $workout->id, 0);
+    $logger()->call('requestRemoveExercise', $entry->id, false)->assertForbidden();
+    expect(fn () => $action->removeExercise($owner, $workout->id, 1, $entry->id, true))->toThrow(AuthorizationException::class);
+    $this->assertModelExists($entry);
+    $this->assertModelExists($foreign);
+});
+
+test('the active header and finish review receive the same clock anchored to server time', function () {
+    $this->freezeSecond();
+    $workout = WorkoutSession::factory()->create(['started_at' => now()->subSeconds(32)]);
+    $timer = 'x-text="elapsed()"';
+    $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id])
+        ->assertSet('startedAt', $workout->started_at->getTimestamp())
+        ->assertSet('serverClock', now()->getTimestampMs())->assertSeeHtml($timer)->assertSee('0:00:32');
+    $this->travel(6)->seconds();
+    $page->call('reviewWorkout', 'finish')->assertSet('serverClock', now()->getTimestampMs())->assertSee('0:00:38');
+    expect(substr_count($page->html(), $timer))->toBe(2);
+    $page->call('reviewWorkout', 'cancel')->call('confirmEnd')->assertDontSeeHtml($timer)->assertSee('0:00:38');
+    $this->travel(1)->minutes();
+    expect($workout->fresh()->elapsedSeconds())->toBe(38);
 });
 
 test('workout dates use the start timezone and elapsed time freezes on finish', function () {

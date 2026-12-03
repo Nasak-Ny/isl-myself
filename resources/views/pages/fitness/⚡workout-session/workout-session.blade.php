@@ -15,6 +15,7 @@
 <section x-data="workoutDraftGuard('closeWorkoutDetails')" x-on:close.capture="handleEditorClose($event)"
     class="mx-auto w-full max-w-4xl min-w-0">
     <div x-data="workoutLogging" x-on:beforeunload.window="guardWorkoutUnload($event)" x-on:livewire:navigate.window="guardWorkoutNavigation($event)"
+        x-effect="syncWorkoutClock($wire.$get('serverClock'))" x-on:visibilitychange.document="advanceWorkoutClock()"
         class="flex min-w-0 flex-col gap-4 @if ($active) pb-28 @endif">
         <flux:breadcrumbs class="flex-wrap">
             <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>

@@ -61,25 +61,26 @@ test('workout days enforce their technical limit and validate input before creat
     expect($program->refresh()->revision)->toBe(0);
 });
 
-test('owners save repeated exercises with independent prescriptions then reorder and remove entries', function () {
+test('owners save distinct exercises with independent prescriptions then reorder and remove entries', function () {
     $day = WorkoutProgramDay::factory()->create();
     $program = $day->workoutProgram;
     $exercise = Exercise::factory()->shared()->create([
         'name' => 'Incline press', 'equipment_type' => 'plate_loaded_machine', 'load_convention' => 'per_side',
     ]);
+    $variation = Exercise::factory()->shared()->create(['name' => $exercise->name, 'equipment_type' => 'dumbbell', 'load_convention' => 'per_dumbbell']);
     $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
         ->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)->assertSee('Record the load on one side.')
         ->set('prescription', plannedWorkoutDraft(['planned_load' => '15']));
     $this->assertDatabaseEmpty('workout_program_exercises');
     $page->call('savePrescription')->assertHasNoErrors()->assertSee(['15 kg', 'Per side', '3 planned sets']);
     $first = $day->exercises()->sole();
-    $page->call('addExercise', $day->id)->call('chooseExercise', $exercise->id)
+    $page->call('addExercise', $day->id)->call('chooseExercise', $variation->id)
         ->set('prescription', plannedWorkoutDraft(['planned_load' => '0', 'planned_sets' => 2]))
         ->call('savePrescription')->assertHasNoErrors()->assertSee('0 kg');
     $next = $day->exercises()->whereKeyNot($first->id)->sole();
     expect($first->planned_load_kg)->toBe('15.00');
     expect($next->planned_load_kg)->toBe('0.00');
-    expect($first->exercise_id)->toBe($next->exercise_id);
+    expect($first->exercise_id)->not->toBe($next->exercise_id);
 
     $page->call('moveExercise', $day->id, $next->id, 'up')->assertHasNoErrors();
     expect($day->exercises()->pluck('id')->all())->toBe([$next->id, $first->id]);
@@ -90,6 +91,34 @@ test('owners save repeated exercises with independent prescriptions then reorder
     expect($first->refresh()->position)->toBe(1);
     $this->assertModelMissing($next);
     $this->assertModelExists($exercise);
+});
+
+test('the picker and locked program writes prevent duplicate additions and replacements within a day', function () {
+    $day = WorkoutProgramDay::factory()->create();
+    $program = $day->workoutProgram;
+    $otherDay = WorkoutProgramDay::factory()->for($program)->create(['position' => 2]);
+    $exercise = Exercise::factory()->shared()->create();
+    $first = WorkoutProgramExercise::factory()->for($day)->for($exercise)->create($exercise->recordingConfiguration());
+    $second = WorkoutProgramExercise::factory()->for($day)->create(['position' => 2]);
+    $action = app(ManageWorkoutProgram::class);
+    foreach ([null, $second->id] as $entryId) {
+        expect(fn () => $action->saveExercise(
+            $program->user, $program->id, 0, $day->id, $entryId, $exercise->id,
+            $exercise->recordingConfiguration(), 'metric', plannedWorkoutDraft(),
+        ))->toThrow(ValidationException::class, 'already on this day');
+    }
+    $page = Livewire::actingAs($program->user)->test('pages::fitness.program-builder', ['program' => $program->id])
+        ->call('addExercise', $day->id)->assertSee('Already added')->assertDontSeeHtml('wire:click="chooseExercise('.$exercise->id.')"')
+        ->call('showCatalogDetails', $exercise->id)->assertSee('Already added')
+        ->call('chooseExercise', $exercise->id)->assertHasErrors('program')
+        ->call('closeEditor')->call('replaceExercise', $day->id, $second->id)
+        ->call('chooseExercise', $exercise->id)->assertHasErrors('program');
+    expect($program->fresh()->revision)->toBe(0);
+    expect($day->exercises()->pluck('exercise_id')->all())->toBe([$first->exercise_id, $second->exercise_id]);
+    $page->call('closeEditor')->call('addExercise', $otherDay->id)
+        ->call('chooseExercise', $exercise->id)->set('prescription', plannedWorkoutDraft())
+        ->call('savePrescription')->assertHasNoErrors();
+    expect($otherDay->exercises()->sole()->exercise_id)->toBe($exercise->id);
 });
 
 test('reps-only and timed entries save only their applicable prescription fields', function (string $mode, ?string $convention, array $draft) {
@@ -168,9 +197,10 @@ test('entry limits preserve the complete existing day', function () {
     foreach (range(1, WorkoutProgramDay::MAX_EXERCISES) as $position) {
         WorkoutProgramExercise::factory()->for($day)->for($exercise)->create(['position' => $position]);
     }
+    $extra = Exercise::factory()->shared()->create();
     expect(fn () => app(ManageWorkoutProgram::class)->saveExercise(
-        $program->user, $program->id, 0, $day->id, null, $exercise->id,
-        $exercise->recordingConfiguration(), 'metric', plannedWorkoutDraft(),
+        $program->user, $program->id, 0, $day->id, null, $extra->id,
+        $extra->recordingConfiguration(), 'metric', plannedWorkoutDraft(),
     ))->toThrow(ValidationException::class, 'A workout day can contain up to 30 exercises.');
     expect($program->refresh()->revision)->toBe(0);
     expect($day->exercises()->count())->toBe(30);

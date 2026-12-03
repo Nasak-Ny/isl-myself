@@ -273,11 +273,23 @@ new #[Title('Workout Programs')] class extends Component
         return ExerciseCatalogSearch::paginate($this->owner(), $this->filters, 'pickerPage');
     }
 
+    /** @return list<int> */
+    #[Computed]
+    public function addedExerciseIds(): array
+    {
+        if ($this->dayId === null) {
+            return [];
+        }
+
+        return $this->day($this->dayId)->exercises->where('id', '!==', $this->entryId)
+            ->pluck('exercise_id')->filter()->unique()->values()->all();
+    }
+
     public function chooseExercise(int $id): void
     {
         $this->editable();
         abort_unless($this->editor === 'exercise' && $this->dayId !== null, 404);
-        $exercise = $this->activeExercise($id);
+        $exercise = $this->selectableExercise($id);
         if (collect($this->prescription)->only($this->incompatibleFields($exercise))->contains(fn (mixed $value): bool => filled($value))) {
             $this->pendingExercise = ['id' => $id, 'name' => $exercise->displayName(app()->getLocale())];
             $this->detailsId = null;
@@ -294,7 +306,7 @@ new #[Title('Workout Programs')] class extends Component
     {
         $this->editable();
         abort_unless($this->editor === 'exercise' && $this->pendingExercise !== null, 404);
-        $this->applyExercise($this->activeExercise($this->pendingExercise['id']));
+        $this->applyExercise($this->selectableExercise($this->pendingExercise['id']));
     }
 
     public function cancelExerciseChange(): void
@@ -515,6 +527,16 @@ new #[Title('Workout Programs')] class extends Component
     {
         $exercise = Exercise::query()->readableBy($this->owner())->whereNull('archived_at')->findOrFail($id);
         Gate::authorize('view', $exercise);
+
+        return $exercise;
+    }
+
+    private function selectableExercise(int $id): Exercise
+    {
+        $exercise = $this->activeExercise($id);
+        if (in_array($exercise->id, $this->addedExerciseIds, true)) {
+            throw ValidationException::withMessages(['program' => __('This exercise is already on this day. Update the existing prescription to add sets.')]);
+        }
 
         return $exercise;
     }

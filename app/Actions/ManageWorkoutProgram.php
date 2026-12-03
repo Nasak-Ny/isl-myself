@@ -156,6 +156,9 @@ class ManageWorkoutProgram
                 ->lockForUpdate()->findOrFail($exerciseId);
             if ($catalog !== null) {
                 Gate::forUser($user)->authorize('view', $catalog);
+                if ($entry?->exercise_id !== $catalog->id && $day->exercises()->where('exercise_id', $catalog->id)->exists()) {
+                    throw ValidationException::withMessages(['program' => __('This exercise is already on this day. Update the existing prescription to add sets.')]);
+                }
                 if ($catalog->recordingConfiguration() !== $expectedCatalog) {
                     throw ValidationException::withMessages(['program' => __('This exercise changed in the catalog. Choose it again before saving.')]);
                 }

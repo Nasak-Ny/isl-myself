@@ -40,6 +40,9 @@ new #[Title('Workouts')] class extends Component
     public int $startedAt = 0;
 
     #[Locked]
+    public int $serverClock = 0;
+
+    #[Locked]
     public ?int $restEnds = null;
 
     /** @var array<int, array{load: ?string, reps: ?int, duration: ?int}> */
@@ -68,6 +71,12 @@ new #[Title('Workouts')] class extends Component
 
     #[Locked]
     public ?int $removeSetId = null;
+
+    #[Locked]
+    public ?int $removeExerciseId = null;
+
+    #[Locked]
+    public bool $removeExerciseHasDrafts = false;
 
     #[Locked]
     public bool $reviewSkips = false;
@@ -103,6 +112,11 @@ new #[Title('Workouts')] class extends Component
     public function hydrate(): void
     {
         $this->owner();
+    }
+
+    public function dehydrate(): void
+    {
+        $this->serverClock = now()->getTimestampMs();
     }
 
     #[Computed]
@@ -188,6 +202,13 @@ new #[Title('Workouts')] class extends Component
         return ExerciseCatalogSearch::paginate($this->owner(), $this->filters, 'pickerPage');
     }
 
+    /** @return list<int> */
+    #[Computed]
+    public function addedExerciseIds(): array
+    {
+        return $this->workout->exercises->pluck('exercise_id')->filter()->unique()->values()->all();
+    }
+
     public function chooseExercise(int $id, ManageWorkoutSession $action): void
     {
         abort_unless($this->pickerOpen, 404);
@@ -263,6 +284,28 @@ new #[Title('Workouts')] class extends Component
         $this->closeReview();
     }
 
+    public function requestRemoveExercise(int $id, bool $hasDrafts, ManageWorkoutSession $action): void
+    {
+        $entry = $this->editable()->exercises->findOrFail($id);
+        if (! $hasDrafts && ! $entry->sets->contains('status', 'completed')) {
+            $this->changed($action->removeExercise($this->owner(), $this->sessionId, $this->revision, $id));
+
+            return;
+        }
+
+        $this->review = 'remove-exercise';
+        $this->removeExerciseId = $id;
+        $this->removeExerciseHasDrafts = $hasDrafts;
+        Flux::modal('workout-review')->show();
+    }
+
+    public function removeConfirmedExercise(ManageWorkoutSession $action): void
+    {
+        abort_unless($this->review === 'remove-exercise' && $this->removeExerciseId !== null, 404);
+        $this->changed($action->removeExercise($this->owner(), $this->sessionId, $this->revision, $this->removeExerciseId, true));
+        $this->closeReview();
+    }
+
     public function sortExercise(mixed $id, mixed $position, ManageWorkoutSession $action): void
     {
         abort_unless((is_int($id) || is_string($id)) && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
@@ -334,6 +377,8 @@ new #[Title('Workouts')] class extends Component
     public function closeReview(): void
     {
         $this->review = $this->removeSetId = null;
+        $this->removeExerciseId = null;
+        $this->removeExerciseHasDrafts = false;
         $this->resetValidation(['finishNotes']);
         Flux::modal('workout-review')->close();
     }

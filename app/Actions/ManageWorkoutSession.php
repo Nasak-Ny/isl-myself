@@ -26,11 +26,25 @@ class ManageWorkoutSession
             }
             $exercise = Exercise::query()->readableBy($user)->whereNull('archived_at')->lockForUpdate()->findOrFail($exerciseId);
             Gate::forUser($user)->authorize('view', $exercise);
+            if ($session->exercises()->where('exercise_id', $exercise->id)->exists()) {
+                throw ValidationException::withMessages(['workout' => __('This exercise is already in this workout. Add a set to the existing entry.')]);
+            }
             $entry = $session->exercises()->forceCreate([
                 ...$exercise->recordingConfiguration(), 'exercise_id' => $exercise->id, 'exercise_name' => $exercise->name,
                 'exercise_name_km' => $exercise->name_km, 'position' => $position,
             ]);
             $entry->sets()->forceCreate(['position' => 1]);
+        });
+    }
+
+    public function removeExercise(User $user, int $id, int $revision, int $exerciseId, bool $confirmed = false): int
+    {
+        return $this->change($user, $id, $revision, function (WorkoutSession $session) use ($exerciseId, $confirmed): void {
+            $exercise = $session->exercises()->findOrFail($exerciseId);
+            if (! $confirmed && $exercise->sets()->where('status', 'completed')->exists()) {
+                throw ValidationException::withMessages(['workout' => __('Confirm removal of this exercise and its recorded sets.')]);
+            }
+            WorkoutOrder::remove($session->exercises(), $exercise, $exercise->position);
         });
     }
 

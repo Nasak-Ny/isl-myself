@@ -45,6 +45,10 @@
                         <flux:menu.item icon="pencil-square" wire:click="openWorkoutDetails('exercise', {{ $entry->id }})">{{ __('Edit exercise notes') }}</flux:menu.item>
                         <flux:menu.item icon="chevron-up" wire:click="moveExercise({{ $entry->id }}, 'up')" :disabled="$loop->first" x-bind:disabled="{{ $loop->first ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move up') }}</flux:menu.item>
                         <flux:menu.item icon="chevron-down" wire:click="moveExercise({{ $entry->id }}, 'down')" :disabled="$loop->last" x-bind:disabled="{{ $loop->last ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move down') }}</flux:menu.item>
+                        <flux:menu.separator />
+                        <flux:menu.item variant="danger" icon="trash"
+                            x-on:click="$wire.requestRemoveExercise({{ $entry->id }}, hasSetDrafts([{{ implode(', ', $entry->sets->modelKeys()) }}]))"
+                            wire:loading.attr="disabled" wire:target="requestRemoveExercise">{{ __('Remove exercise') }}</flux:menu.item>
                     </flux:menu>
                 </flux:dropdown>
             @endif

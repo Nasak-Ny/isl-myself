@@ -96,7 +96,11 @@
                     <flux:button type="button" variant="ghost" data-editor-cancel x-on:click="requestDiscard()" x-bind:disabled="closing">{{ __('Cancel') }}</flux:button>
                     <div class="flex flex-wrap gap-2">
                         <flux:button type="button" wire:click="closeDetails">{{ __('Back to exercises') }}</flux:button>
-                        <flux:button type="button" variant="primary" wire:click="chooseExercise({{ $detailsId }})">{{ __('Choose') }}</flux:button>
+                        @if (in_array($detailsId, $this->addedExerciseIds, true))
+                            <flux:badge size="sm">{{ __('Already added') }}</flux:badge>
+                        @else
+                            <flux:button type="button" variant="primary" wire:click="chooseExercise({{ $detailsId }})">{{ __('Choose') }}</flux:button>
+                        @endif
                     </div>
                 </div>
             @elseif ($pickerOpen)
