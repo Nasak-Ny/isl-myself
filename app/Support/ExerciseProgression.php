@@ -268,7 +268,7 @@ final class ExerciseProgression
     }
 
     /** @return Builder<WorkoutSession> */
-    private static function workingSets(User $owner): Builder
+    public static function workingSets(User $owner): Builder
     {
         return WorkoutSession::query()->where('workout_sessions.user_id', $owner->id)->where('workout_sessions.status', 'completed')
             ->join('workout_session_exercises as entries', 'entries.workout_session_id', '=', 'workout_sessions.id')
@@ -304,7 +304,7 @@ final class ExerciseProgression
      * @param  Builder<TModel>  $query
      * @param  Configuration  $configuration
      */
-    private static function applyConfiguration(Builder $query, array $configuration, string $prefix): void
+    public static function applyConfiguration(Builder $query, array $configuration, string $prefix): void
     {
         foreach ($configuration as $column => $value) {
             $query->where($prefix.$column, $value);

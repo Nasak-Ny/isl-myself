@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Validator;
 
 final class WorkoutSetValues
 {
+    public const MAX_REPS = 1000;
+
+    public const MAX_DURATION_SECONDS = 3600;
+
     public static function displayResult(WorkoutSet $set, string $system): string
     {
         if ($set->duration_seconds !== null) {
@@ -51,8 +55,8 @@ final class WorkoutSetValues
         $validated = Validator::make($data, [
             $field => ['required', 'array:load,reps,duration'],
             $field.'.load' => $weighted ? ['required', 'numeric', 'decimal:0,'.$precision] : ['prohibited'],
-            $field.'.reps' => $timed ? ['prohibited'] : ['required', 'integer', 'between:1,1000'],
-            $field.'.duration' => $timed ? ['required', 'integer', 'between:1,3600'] : ['prohibited'],
+            $field.'.reps' => $timed ? ['prohibited'] : ['required', 'integer', 'between:1,'.self::MAX_REPS],
+            $field.'.duration' => $timed ? ['required', 'integer', 'between:1,'.self::MAX_DURATION_SECONDS] : ['prohibited'],
         ], [], [
             $field.'.load' => __('Weight'),
             $field.'.reps' => __('Reps'),

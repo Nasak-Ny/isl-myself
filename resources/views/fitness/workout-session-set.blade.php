@@ -9,7 +9,7 @@
     $timed = $entry->tracking_mode === 'duration';
 @endphp
 
-<li wire:key="workout-set-{{ $set->id }}" class="min-w-0 space-y-2 py-2.5">
+<li id="workout-set-{{ $set->id }}" wire:key="workout-set-{{ $set->id }}" class="min-w-0 scroll-mt-24 space-y-2 py-2.5">
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-sm font-medium">{{ __('Set :number', ['number' => $set->position]) }}</span>

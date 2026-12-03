@@ -14,7 +14,10 @@
             <flux:heading level="1" size="xl">{{ __('Exercise history') }}</flux:heading>
             <flux:text class="wrap-anywhere">{{ $this->exercise->displayName(app()->getLocale()) }}</flux:text>
         </div>
-        <flux:button :href="route('fitness.workouts.progression', ['exercise' => $this->exercise->id])" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
+        <div class="flex flex-wrap gap-2">
+            <flux:button :href="route('fitness.workouts.progression', ['exercise' => $this->exercise->id])" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
+            <flux:button :href="route('fitness.workouts.records', ['exercise' => $this->exercise->id])" icon="trophy" wire:navigate>{{ __('Personal records') }}</flux:button>
+        </div>
     </header>
 
     <div class="space-y-2">

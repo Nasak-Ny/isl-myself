@@ -913,5 +913,20 @@
     "Repetition change": "ការផ្លាស់ប្តូរចំនួនដង",
     "Only in latest workout": "មានតែក្នុងការហាត់ចុងក្រោយ",
     "Only in previous workout": "មានតែក្នុងការហាត់លើកមុន",
-    "No recorded values": "គ្មានតម្លៃដែលបានកត់ត្រា"
+    "No recorded values": "គ្មានតម្លៃដែលបានកត់ត្រា",
+    "Personal records": "កំណត់ត្រាល្អបំផុតផ្ទាល់ខ្លួន",
+    "All-time records from completed working sets.": "កំណត់ត្រាល្អបំផុតតាំងពីដើមមក ពីសិតហាត់ដែលបានបញ្ចប់។",
+    "All equipment": "ឧបករណ៍ទាំងអស់",
+    "All recording configurations": "របៀបកត់ត្រាទាំងអស់",
+    "Repetition record at an exact assistance": "កំណត់ត្រាចំនួនដងនៅទម្ងន់ជំនួយជាក់លាក់",
+    "Repetition record at an exact load": "កំណត់ត្រាចំនួនដងនៅទម្ងន់ជាក់លាក់",
+    "Exact assistance (:unit)": "ទម្ងន់ជំនួយជាក់លាក់ (:unit)",
+    "Most reps at selected assistance": "ចំនួនដងច្រើនបំផុតនៅទម្ងន់ជំនួយដែលបានជ្រើស",
+    "No completed working set matches that exact value.": "គ្មានសិតហាត់ដែលបានបញ្ចប់ត្រូវនឹងតម្លៃជាក់លាក់នេះទេ។",
+    "Choose a weighted recording configuration to look up an exact-load record.": "ជ្រើសរើសរបៀបកត់ត្រាដែលមានទម្ងន់ ដើម្បីរកកំណត់ត្រានៅទម្ងន់ជាក់លាក់។",
+    "Best recorded sets": "សិតល្អបំផុតដែលបានកត់ត្រា",
+    "No personal records found": "រកមិនឃើញកំណត់ត្រាផ្ទាល់ខ្លួន",
+    "Finish a workout with recorded working sets or try clearing the filters.": "បញ្ចប់ការហាត់ដែលមានសិតហាត់បានកត់ត្រា ឬសាកល្បងសម្អាតតម្រង។",
+    "Choose an available recording configuration.": "ជ្រើសរើសរបៀបកត់ត្រាដែលមាន។",
+    "View set :number in :workout": "មើលសិតទី :number ក្នុងការហាត់ :workout"
 }

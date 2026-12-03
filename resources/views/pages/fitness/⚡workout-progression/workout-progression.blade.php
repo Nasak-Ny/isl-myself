@@ -92,7 +92,10 @@
         <header class="space-y-1">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <flux:heading level="2" size="lg" class="min-w-0 wrap-anywhere">{{ $exercise->displayName(app()->getLocale()) }}</flux:heading>
-                <flux:button size="sm" variant="ghost" :href="route('fitness.workouts.exercises.history', $exercise)" wire:navigate>{{ __('Exercise history') }}</flux:button>
+                <div class="flex flex-wrap gap-2">
+                    <flux:button size="sm" variant="ghost" :href="route('fitness.workouts.exercises.history', $exercise)" wire:navigate>{{ __('Exercise history') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" :href="route('fitness.workouts.records', ['exercise' => $exercise->id, 'configuration' => $configurationKey])" wire:navigate>{{ __('Personal records') }}</flux:button>
+                </div>
             </div>
             <flux:text size="sm" class="wrap-anywhere">
                 {{ __(Classification::EQUIPMENT[$configuration['equipment_type']]) }} · {{ __(Classification::TRACKING[$configuration['tracking_mode']]) }}
