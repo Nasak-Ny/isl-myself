@@ -10,11 +10,11 @@
     $stale = $program->revision !== $revision;
 @endphp
 
-<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6" x-data="{ returnFocus: null }"
+<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6" x-data="workoutDraftGuard('closeEditor')"
     x-on:click.capture="const opener = $event.target.closest('[data-open-program-form]'); if (opener) returnFocus = opener.closest('ui-dropdown')?.querySelector('button') ?? opener"
-    x-on:close.capture="if ($event.target.matches('dialog') && $event.target.parentElement.hasAttribute('data-program-form')) $nextTick(() => (returnFocus ?? document.querySelector('[data-open-program-form]'))?.focus())"
-    x-on:livewire:navigate.window="if ($wire.editor && ! confirm(@js(__('Discard unsaved program changes?')))) $event.preventDefault()"
-    x-on:beforeunload.window="if ($wire.editor) { $event.preventDefault(); $event.returnValue = ''; }">
+    x-on:close.capture="handleEditorClose($event); if ($event.target.matches('dialog') && $event.target.parentElement.hasAttribute('data-program-form')) $nextTick(() => (returnFocus ?? document.querySelector('[data-open-program-form]'))?.focus())"
+    x-on:livewire:navigate.window="guardNavigation($event)"
+    x-on:beforeunload.window="guardUnload($event)">
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
@@ -47,11 +47,7 @@
     @elseif ($stale)
         <div role="status" class="flex flex-wrap items-center gap-3">
             <flux:text>{{ __('This program changed elsewhere. Reload the program before saving.') }}</flux:text>
-            @if ($editor !== null)
-                <flux:button size="sm" wire:click="reloadProgram" wire:confirm="{{ __('Discard unsaved program changes?') }}">{{ __('Reload program') }}</flux:button>
-            @else
-                <flux:button size="sm" wire:click="reloadProgram">{{ __('Reload program') }}</flux:button>
-            @endif
+            <flux:button size="sm" x-on:click="requestDiscard('reloadProgram')">{{ __('Reload program') }}</flux:button>
         </div>
     @endif
     <flux:error name="program" />

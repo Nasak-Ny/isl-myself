@@ -193,7 +193,9 @@ test('phase history is paginated and keeps consecutive periods in date order', f
     }
 
     Livewire::actingAs($user)->test('pages::fitness.phases')->call('selectView', 'history')
+        ->assertSeeHtml('data-pagination="phaseHistoryPage"')->assertSeeText('Showing 1–8')
         ->assertDontSeeText($first->title)->call('nextPage', 'phaseHistoryPage')
+        ->assertSet('paginators.phaseHistoryPage', 2)->assertSeeText('Showing 9–9')
         ->assertSeeText(['First historical phase', '01/05/2026', '02/05/2026']);
 });
 

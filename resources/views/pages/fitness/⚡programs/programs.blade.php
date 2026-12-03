@@ -1,6 +1,7 @@
-<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6" x-data
-    x-on:livewire:navigate.window="if ($wire.creationToken && ! confirm(@js(__('Discard unsaved program changes?')))) $event.preventDefault()"
-    x-on:beforeunload.window="if ($wire.creationToken) { $event.preventDefault(); $event.returnValue = ''; }">
+<section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6" x-data="workoutDraftGuard('closeCreation')"
+    x-on:close.capture="handleEditorClose($event)"
+    x-on:livewire:navigate.window="guardNavigation($event)"
+    x-on:beforeunload.window="guardUnload($event)">
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
@@ -70,18 +71,19 @@
         {{ $this->programs->links() }}
     </div>
 
-    <flux:modal name="new-program" :dismissible="false" :escapable="false" :closable="false"
+    <flux:modal name="new-program" :dismissible="false" :escapable="false" :closable="false" data-program-form
         x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'program-create-title')"
-        x-on:keydown.escape.stop.prevent="$el.querySelector('[data-editor-cancel]')?.click()"
+        x-on:keydown.escape.stop.prevent="if (!closing) confirmation ? continueEditing() : requestDiscard()"
         class="w-[calc(100%-2rem)] min-w-0 max-w-lg p-4 sm:p-6">
         @if ($creationToken !== null)
-            <div class="space-y-5">
+            <div wire:ignore.self x-bind:hidden="confirmation !== null" class="space-y-5">
                 <div class="flex items-start justify-between gap-3">
                     <flux:heading level="2" size="lg" id="program-create-title" tabindex="-1" autofocus>{{ __('New program') }}</flux:heading>
-                    <flux:button type="button" size="sm" variant="ghost" icon="x-mark" :aria-label="__('Close modal')" x-on:click="$el.closest('dialog').querySelector('[data-editor-cancel]').click()" />
+                    <flux:button type="button" size="sm" variant="ghost" icon="x-mark" :aria-label="__('Close modal')" x-on:click="requestDiscard()" />
                 </div>
                 @include('fitness.workout-program-form', ['creating' => true])
             </div>
+            @include('fitness.workout-draft-confirmation', ['confirmationId' => 'discard-new-program'])
         @endif
     </flux:modal>
 

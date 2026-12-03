@@ -25,5 +25,5 @@
     </ul>
 @endif
 @if ($goals->hasPages())
-    <flux:pagination :paginator="$goals" />
+    {{ $goals->links(data: ['scrollTo' => false]) }}
 @endif

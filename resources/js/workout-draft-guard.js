@@ -1,0 +1,114 @@
+function normalize(field, value) {
+    if (value == null) return '';
+    if (typeof value !== 'string' && typeof value !== 'number') return value;
+
+    const text = String(value).replace(/\r\n?/g, '\n').trim();
+    if (field !== 'planned_load') return text;
+
+    const decimal = text.match(/^([+-]?)(\d*)(?:\.(\d+))?$/);
+    if (!decimal || (!decimal[2] && !decimal[3])) return text;
+
+    const whole = decimal[2].replace(/^0+/, '') || '0';
+    const fraction = (decimal[3] ?? '').replace(/0+$/, '');
+    const sign = decimal[1] === '-' && (whole !== '0' || fraction) ? '-' : '';
+
+    return sign + whole + (fraction ? '.' + fraction : '');
+}
+
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('workoutDraftGuard', (closeAction) => ({
+        confirmation: null,
+        closing: false,
+        returnFocus: null,
+        editorScope: null,
+
+        init() {
+            this.editorScope = this.$el;
+        },
+
+        isDirty() {
+            const baseline = this.$wire.$get('editorBaseline');
+            if (!baseline) return false;
+
+            const draft = this.$wire.$get(baseline.property);
+            const fieldsChanged = Object.entries(baseline.values).some(([field, original]) => {
+                return normalize(field, draft[field]) !== normalize(field, original);
+            });
+
+            if (fieldsChanged || baseline.property !== 'prescription') return fieldsChanged;
+
+            const exercise = this.$wire.$get('pickedId') ?? baseline.exerciseId;
+            const recording = this.$wire.$get('recording');
+            return exercise !== baseline.exerciseId || JSON.stringify(recording) !== JSON.stringify(baseline.recording);
+        },
+
+        requestDiscard(action = closeAction, destination = null) {
+            if (this.closing || this.confirmation) return;
+            if (!this.isDirty()) return this.finishClose(action, destination);
+
+            const dialog = this.editorScope.querySelector('[data-program-form] > dialog[open]');
+            if (!dialog) return;
+
+            this.confirmation = {
+                action,
+                destination,
+                focus: document.activeElement,
+                label: dialog.getAttribute('aria-labelledby'),
+            };
+            this.$nextTick(() => {
+                const heading = dialog.querySelector('[data-discard-heading]');
+                dialog.setAttribute('aria-labelledby', heading.id);
+                heading.focus();
+            });
+        },
+
+        continueEditing() {
+            const {focus, label} = this.confirmation;
+            this.confirmation = null;
+            const dialog = this.editorScope.querySelector('[data-program-form] > dialog[open]');
+            if (!dialog) return;
+
+            dialog.setAttribute('aria-labelledby', label);
+            this.$nextTick(() => {
+                (dialog.contains(focus) ? focus : dialog.querySelector('[autofocus]'))?.focus();
+            });
+        },
+
+        discardChanges() {
+            const {action, destination} = this.confirmation;
+            return this.finishClose(action, destination);
+        },
+
+        async finishClose(action, destination) {
+            this.closing = true;
+            try {
+                await this.$wire[action]();
+                if (destination && !this.$wire.$get('editorBaseline')) {
+                    window.Livewire.navigate(destination);
+                }
+            } finally {
+                this.closing = false;
+            }
+        },
+
+        handleEditorClose(event) {
+            const dialog = event.target;
+            if (!dialog.matches('dialog') || !dialog.parentElement?.hasAttribute('data-program-form')) return;
+
+            if (this.confirmation?.label) dialog.setAttribute('aria-labelledby', this.confirmation.label);
+            this.confirmation = null;
+        },
+
+        guardNavigation(event) {
+            if (!this.isDirty()) return;
+            event.preventDefault();
+            this.requestDiscard(closeAction, event.detail.url.href);
+        },
+
+        guardUnload(event) {
+            if (!this.isDirty()) return;
+            event.preventDefault();
+            event.returnValue = '';
+        },
+    }));
+});

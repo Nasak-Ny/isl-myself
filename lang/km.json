@@ -655,7 +655,6 @@
     "I reviewed the recording configuration and prescription.": "ខ្ញុំបានពិនិត្យរបៀបកត់ត្រា និងផែនការលំហាត់រួចហើយ។",
     "Planned load (:unit)": "ទម្ងន់ដែលបានគ្រោង (:unit)",
     "Save prescription": "រក្សាទុកផែនការលំហាត់",
-    "Discard unsaved program changes?": "ចង់បោះបង់ការកែប្រែកម្មវិធីដែលមិនទាន់បានរក្សាទុកឬ?",
     "Workout Programs": "កម្មវិធីហាត់ប្រាណ",
     "Program builder": "រៀបចំកម្មវិធី",
     "Edit program": "កែប្រែកម្មវិធី",
@@ -734,5 +733,13 @@
     "Switching to :exercise will clear prescription values that do not carry over. Other draft values will be kept.": "ការប្តូរទៅ :exercise នឹងសម្អាតតម្លៃផែនការដែលមិនអាចប្រើបានជាមួយលំហាត់ថ្មី។ តម្លៃព្រាងផ្សេងទៀតនឹងត្រូវរក្សាទុក។",
     "Keep current prescription": "រក្សាផែនការលំហាត់បច្ចុប្បន្ន",
     "Back to exercises": "ត្រឡប់ទៅបញ្ជីលំហាត់",
-    "Back to prescription": "ត្រឡប់ទៅផែនការលំហាត់"
+    "Back to prescription": "ត្រឡប់ទៅផែនការលំហាត់",
+    "Discard unsaved changes?": "បោះបង់ការកែប្រែដែលមិនទាន់បានរក្សាទុកឬ?",
+    "You have unsaved changes. If you close this form, your changes will be lost.": "អ្នកមានការកែប្រែដែលមិនទាន់បានរក្សាទុក។ បើបិទទម្រង់នេះ ការកែប្រែទាំងនោះនឹងបាត់បង់។",
+    "Continue editing": "បន្តកែប្រែ",
+    "Discard changes": "បោះបង់ការកែប្រែ",
+    "Pagination controls": "ការរុករកទំព័រ",
+    "Showing :first–:last of :total": "បង្ហាញ :first–:last នៃ :total",
+    "Showing :first–:last": "បង្ហាញ :first–:last",
+    "Page :page": "ទំព័រ :page"
 }

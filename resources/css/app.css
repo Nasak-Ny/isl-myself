@@ -65,6 +65,25 @@ select:focus[data-flux-control] {
     @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
 }
 
+[data-flux-modal] > dialog:not([data-flux-flyout])::backdrop {
+    background-color: rgb(0 0 0 / 45%);
+    backdrop-filter: blur(3px);
+}
+
+.dark [data-flux-modal] > dialog:not([data-flux-flyout])::backdrop {
+    background-color: rgb(0 0 0 / 70%);
+}
+
+[data-flux-modal] > dialog:not([data-flux-flyout], [data-flux-modal-overflow]),
+[data-flux-modal] > dialog[data-flux-modal-overflow] [data-flux-modal-content] {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 12%), 0 20px 55px -12px rgb(0 0 0 / 35%);
+}
+
+.dark [data-flux-modal] > dialog:not([data-flux-flyout], [data-flux-modal-overflow]),
+.dark [data-flux-modal] > dialog[data-flux-modal-overflow] [data-flux-modal-content] {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 15%), 0 20px 55px -12px rgb(0 0 0 / 65%);
+}
+
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */

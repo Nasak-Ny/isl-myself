@@ -269,11 +269,14 @@ test('the picker uses reactive authorized filters and preserves unsaved prescrip
     Exercise::factory()->shared()->archived()->create(['name' => 'Retired incline']);
     $page = Livewire::actingAs($owner)->test('pages::fitness.program-builder', ['program' => $program->id])
         ->call('addExercise', $day->id)->assertSee('18 exercises')->assertDontSee(['Foreign incline', 'Retired incline'])
-        ->call('setPage', 2, 'pickerPage')->assertSet('paginators.pickerPage', 2)
+        ->assertSet('editorBaseline.exerciseId', null)
+        ->assertSeeHtml('data-pagination="pickerPage"')->assertSeeText('Showing 1–15 of 18')
+        ->call('nextPage', 'pickerPage')->assertSet('paginators.pickerPage', 2)->assertSeeText('Showing 16–18 of 18')
         ->set('filterInput.search', '100%')->assertSet('paginators.pickerPage', 1)->assertSee('1 exercise')->assertSee('Incline 100%')
         ->set('filterInput.search', 'ចុចទ្រូងផ្អៀង')->assertSee('1 exercise')->assertDontSee('Foreign incline')
         ->call('showCatalogDetails', $shared->id)->assertSee('The demonstration is temporarily unavailable.')
         ->call('closeDetails')->call('chooseExercise', $shared->id)
+        ->assertSet('pickedId', $shared->id)->assertSet('editorBaseline.exerciseId', null)
         ->set('prescription', plannedWorkoutDraft(['planned_load' => '12.5']))->call('openPicker')
         ->set('filterInput', ['search' => 'incline', 'source' => 'personal', 'equipment' => 'cable', 'muscle' => 'chest', 'role' => 'primary'])
         ->assertSee('My incline')->assertDontSee('Foreign incline')
@@ -283,7 +286,7 @@ test('the picker uses reactive authorized filters and preserves unsaved prescrip
         ->assertSet('prescription.planned_load', '12.5')->assertSet('pickedId', $shared->id)->call('closePicker');
     $this->assertDatabaseEmpty('workout_program_exercises');
     expect($program->refresh()->revision)->toBe(0);
-    $page->call('savePrescription')->assertHasNoErrors();
+    $page->call('savePrescription')->assertHasNoErrors()->assertSet('editorBaseline', null);
     expect($day->exercises()->sole()->planned_load_kg)->toBe('12.50');
 });
 
@@ -298,7 +301,8 @@ test('the add exercise dialog identifies its day and stays open on validation be
         ->call('chooseExercise', $exercise->id)->assertSee('Configure prescription')
         ->assertDontSeeHtml('wire:model.live.debounce.400ms="filterInput.search"')
         ->set('prescription', plannedWorkoutDraft(['planned_reps_max' => 7]))->call('savePrescription')
-        ->assertHasErrors('prescription.planned_reps_max')->assertSet('editor', 'exercise')->assertNotDispatched('modal-close');
+        ->assertHasErrors('prescription.planned_reps_max')->assertSet('editor', 'exercise')->assertNotDispatched('modal-close')
+        ->assertSet('prescription.planned_reps_max', 7)->assertSet('editorBaseline.values.planned_reps_max', null);
 
     $page->call('closeEditor')->assertDispatched('modal-close', name: 'program-exercise-editor')->assertSet('editor', null);
     $this->assertDatabaseEmpty('workout_program_exercises');

@@ -40,6 +40,9 @@ new #[Title('Workout Programs')] class extends Component
     public ?string $creationToken = null;
 
     #[Locked]
+    public ?array $editorBaseline = null;
+
+    #[Locked]
     public ?array $pending = null;
 
     public function mount(): void
@@ -114,6 +117,7 @@ new #[Title('Workout Programs')] class extends Component
         Gate::authorize('create', WorkoutProgram::class);
         $this->resetValidation(['programDraft', 'programDraft.*']);
         $this->programDraft = ['name' => '', 'description' => null];
+        $this->editorBaseline = ['property' => 'programDraft', 'values' => $this->programDraft];
         $this->creationToken = (string) Str::uuid();
         Flux::modal('new-program')->show();
     }
@@ -122,6 +126,7 @@ new #[Title('Workout Programs')] class extends Component
     {
         $this->owner();
         $this->creationToken = null;
+        $this->editorBaseline = null;
         $this->reset('programDraft');
         $this->resetValidation(['programDraft', 'programDraft.*']);
         Flux::modal('new-program')->close();

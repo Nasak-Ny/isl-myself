@@ -63,7 +63,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <flux:button type="button" variant="ghost" wire:click="openPicker">{{ __('Change exercise') }}</flux:button>
         <div class="flex flex-wrap gap-2">
-            <flux:button type="button" variant="ghost" data-editor-cancel wire:click="closeEditor" wire:confirm="{{ __('Discard unsaved program changes?') }}">{{ __('Cancel') }}</flux:button>
+            <flux:button type="button" variant="ghost" data-editor-cancel x-on:click="requestDiscard()" x-bind:disabled="closing">{{ __('Cancel') }}</flux:button>
             <flux:button type="submit" variant="primary">{{ $entryId === null ? __('Add exercise') : __('Save prescription') }}</flux:button>
         </div>
     </div>

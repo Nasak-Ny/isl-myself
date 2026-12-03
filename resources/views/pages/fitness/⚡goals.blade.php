@@ -321,7 +321,7 @@ new #[Title('Fitness goals')] class extends Component {
         @endforelse
     </div>
 
-    <flux:pagination :paginator="$this->goals" />
+    {{ $this->goals->links(data: ['scrollTo' => false]) }}
 
     <flux:modal name="goal-form" class="w-full max-w-xl">
         @include('fitness.goal-form')
@@ -339,7 +339,7 @@ new #[Title('Fitness goals')] class extends Component {
                     </li>
                 @endforeach
             </ul>
-            <flux:pagination :paginator="$this->targetHistory" />
+            {{ $this->targetHistory->links(data: ['scrollTo' => false]) }}
         @endif
     </flux:modal>
 </div>

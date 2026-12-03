@@ -67,7 +67,7 @@
                 @endforelse
             </div>
             @if ($this->phases->hasPages())
-                <flux:pagination :paginator="$this->phases" />
+                {{ $this->phases->links(data: ['scrollTo' => false]) }}
             @endif
         </div>
     @endif

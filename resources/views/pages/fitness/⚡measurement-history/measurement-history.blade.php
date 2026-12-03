@@ -127,7 +127,7 @@
             </ul>
         @endif
 
-        <flux:pagination :paginator="$rows" scroll-to="#measurement-history-results" />
+        {{ $rows->links(data: ['scrollTo' => '#measurement-history-results']) }}
     </section>
 
     <flux:modal name="body-history-details" wire:close="closeDetails" class="w-full max-w-xl">

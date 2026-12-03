@@ -42,6 +42,9 @@ new #[Title('Workout Programs')] class extends Component
     public ?string $editor = null;
 
     #[Locked]
+    public ?array $editorBaseline = null;
+
+    #[Locked]
     public ?int $dayId = null;
 
     #[Locked]
@@ -128,6 +131,7 @@ new #[Title('Workout Programs')] class extends Component
     {
         $program = $this->beginEditor('program');
         $this->programDraft = $program->only(['name', 'description']);
+        $this->editorBaseline = ['property' => 'programDraft', 'values' => $this->programDraft];
     }
 
     public function saveProgram(ManageWorkoutProgram $action): void
@@ -141,6 +145,7 @@ new #[Title('Workout Programs')] class extends Component
         $this->beginEditor('day');
         $this->dayId = $id;
         $this->dayDraft = $id === null ? ['name' => '', 'weekday' => null, 'notes' => null] : $this->day($id)->only(['name', 'weekday', 'notes']);
+        $this->editorBaseline = ['property' => 'dayDraft', 'values' => $this->dayDraft];
     }
 
     public function saveDay(ManageWorkoutProgram $action): void
@@ -167,6 +172,7 @@ new #[Title('Workout Programs')] class extends Component
         $this->beginEditor('exercise');
         $this->dayId = $this->day($dayId)->id;
         $this->formSystem = $this->units;
+        $this->rememberPrescription(null);
         $this->openPicker();
     }
 
@@ -370,6 +376,7 @@ new #[Title('Workout Programs')] class extends Component
         $this->owner();
         $modal = self::EDITOR_MODALS[$this->editor ?? ''] ?? null;
         $this->editor = null;
+        $this->editorBaseline = null;
         $this->dayId = $this->entryId = $this->pickedId = null;
         $this->pickedName = null;
         $this->recording = null;
@@ -404,6 +411,15 @@ new #[Title('Workout Programs')] class extends Component
         $this->pickedName = $entry->exercise?->displayName(app()->getLocale());
         $this->formSystem = $this->units;
         $this->prescription = WorkoutPrescription::draft($entry, $this->formSystem);
+        $this->rememberPrescription($entry->exercise_id);
+    }
+
+    private function rememberPrescription(?int $exerciseId): void
+    {
+        $this->editorBaseline = [
+            'property' => 'prescription', 'values' => $this->prescription,
+            'exerciseId' => $exerciseId, 'recording' => $this->recording,
+        ];
     }
 
     private function finished(int $revision): void

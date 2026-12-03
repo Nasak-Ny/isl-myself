@@ -18,7 +18,7 @@ test('an owner can create multiple independent empty programs and explicitly edi
         ->call('newProgram')->set('programDraft.name', 'Push Pull Legs');
 
     $this->assertDatabaseEmpty('workout_programs');
-    $list->call('createProgram')->assertHasNoErrors();
+    $list->call('createProgram')->assertHasNoErrors()->assertSet('editorBaseline', null);
     $first = $owner->workoutPrograms()->sole();
     $list->assertRedirect(route('fitness.programs.show', $first));
     expect($first->days()->count())->toBe(0);
@@ -31,19 +31,23 @@ test('an owner can create multiple independent empty programs and explicitly edi
     $builder = Livewire::test('pages::fitness.program-builder', ['program' => $first->id])
         ->assertSee('No workout days yet')->call('editProgram')
         ->assertDispatched('modal-show', name: 'edit-workout-program')
+        ->assertSet('editorBaseline.values.name', 'Push Pull Legs')
         ->set('programDraft.name', 'Full body')->set('programDraft.description', 'Flexible days');
     expect($first->refresh()->name)->toBe('Push Pull Legs');
     $builder->call('saveProgram')->assertHasNoErrors()->assertDispatched('modal-close', name: 'edit-workout-program')
-        ->assertSee('Full body')->assertSee('Flexible days');
+        ->assertSet('editorBaseline', null)->assertSee('Full body')->assertSee('Flexible days');
     expect($second->refresh()->name)->toBe('Upper Lower');
 });
 
 test('canceling program creation clears both the draft and validation before reopening', function () {
     Livewire::actingAs(User::factory()->onboarded()->create())->test('pages::fitness.programs')
         ->call('newProgram')->assertDispatched('modal-show', name: 'new-program')
+        ->assertSet('editorBaseline.values', ['name' => '', 'description' => null])
         ->set('programDraft.description', 'Unsaved idea')->call('createProgram')->assertHasErrors('programDraft.name')
-        ->assertNotDispatched('modal-close')
+        ->assertNotDispatched('modal-close')->assertSet('programDraft.description', 'Unsaved idea')
+        ->assertSet('editorBaseline.values.description', null)
         ->call('closeCreation')->assertDispatched('modal-close', name: 'new-program')->assertSet('creationToken', null)
+        ->assertSet('editorBaseline', null)
         ->call('newProgram')->assertHasNoErrors()->assertSet('programDraft.description', null);
     $this->assertDatabaseEmpty('workout_programs');
 });
@@ -69,7 +73,9 @@ test('program list filters reactively while keeping results private and paginati
     WorkoutProgram::factory()->for($other)->create(['name' => 'Routine private 100%']);
     $page = Livewire::actingAs($owner)->test('pages::fitness.programs')
         ->assertSee('17 programs')->assertDontSee('Routine private 100%')
-        ->set('filterInput.search', 'Routine')->assertSee('16 programs')->call('setPage', 2)
+        ->set('filterInput.search', 'Routine')->assertSee('16 programs')
+        ->assertSeeHtml('data-pagination="page"')->assertSeeText('Showing 1–15 of 16')->call('nextPage', 'page')
+        ->assertSeeText('Showing 16–16 of 16')->assertSeeHtml('aria-current="page" aria-label="Page 2"')
         ->assertSet('paginators.page', 2)->set('filterInput.search', 'Routine ')->assertSet('paginators.page', 2);
     $page->set('filterInput.search', '100%')->assertSet('paginators.page', 1)
         ->assertSee('1 program')->assertSee('សាកល្បង 100%')->assertDontSee('Routine private 100%')
