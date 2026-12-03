@@ -1,7 +1,7 @@
 const reorderActions = ['sortDay', 'sortExercise', 'moveDay', 'moveExercise'];
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('workoutOrdering', () => ({
+    window.Alpine.data('workoutOrdering', (reloadAction = 'reloadProgram') => ({
         reorderBusy: false,
         reorderInterrupted: false,
         recoveryNeeded: false,
@@ -12,7 +12,7 @@ document.addEventListener('alpine:init', () => {
             const lists = this.$el;
 
             this.unsubscribe = this.$wire.intercept(({action, onError, onFailure, onSuccess, onFinish}) => {
-                if (this.recoveryNeeded && (action.name === 'reloadProgram' || (action.name === '$refresh' && this.reconcilingOrder))) {
+                if (this.recoveryNeeded && (action.name === reloadAction || (action.name === '$refresh' && this.reconcilingOrder))) {
                     let recovered = false;
                     onError(({preventDefault}) => preventDefault());
                     onSuccess(() => { recovered = true; });
@@ -20,7 +20,7 @@ document.addEventListener('alpine:init', () => {
                         this.reconcilingOrder = false;
                         if (recovered) {
                             this.recoveryNeeded = false;
-                            this.reorderInterrupted = action.name !== 'reloadProgram';
+                            this.reorderInterrupted = action.name !== reloadAction;
                         }
                     });
                     return;

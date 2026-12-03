@@ -61,10 +61,7 @@ final class WorkoutPrescription
         $load = $validated['planned_load'] ?? null;
         $canonical = null;
         if ($mode === 'weight_reps' && filled($load)) {
-            $prefilled = $originalLoad === null
-                ? null : FitnessMeasurementUnits::forDisplay($originalLoad, 'weight', $system, self::LOAD_BOUNDS);
-            $canonical = $prefilled !== null && BigDecimal::of((string) $load)->isEqualTo($prefilled)
-                ? $originalLoad : FitnessMeasurementUnits::forStorage((string) $load, 'weight', $system, self::LOAD_BOUNDS, 'prescription.planned_load');
+            $canonical = self::canonicalLoad((string) $load, $system, $originalLoad, 'prescription.planned_load');
         }
 
         return [
@@ -76,6 +73,15 @@ final class WorkoutPrescription
             'rest_seconds' => filled($validated['rest_seconds'] ?? null) ? (int) $validated['rest_seconds'] : null,
             'notes' => filled($validated['notes'] ?? null) ? trim($validated['notes']) : null,
         ];
+    }
+
+    public static function canonicalLoad(string $load, string $system, ?string $originalLoad, string $field): string
+    {
+        if ($originalLoad !== null && BigDecimal::of($load)->isEqualTo(FitnessMeasurementUnits::forDisplay($originalLoad, 'weight', $system, self::LOAD_BOUNDS))) {
+            return $originalLoad;
+        }
+
+        return FitnessMeasurementUnits::forStorage($load, 'weight', $system, self::LOAD_BOUNDS, $field);
     }
 
     public static function ensureSystem(string $mounted, string $current): void

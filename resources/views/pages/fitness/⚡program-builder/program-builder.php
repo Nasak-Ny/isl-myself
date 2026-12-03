@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ManageWorkoutProgram;
+use App\Actions\StartWorkoutSession;
 use App\Models\Exercise;
 use App\Models\User;
 use App\Models\WorkoutProgram;
@@ -12,6 +13,7 @@ use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -37,6 +39,9 @@ new #[Title('Workout Programs')] class extends Component
 
     #[Locked]
     public int $revision;
+
+    #[Locked]
+    public string $workoutToken;
 
     #[Locked]
     public ?string $editor = null;
@@ -93,6 +98,7 @@ new #[Title('Workout Programs')] class extends Component
         $this->ownerId = Auth::id();
         $this->programId = $program;
         $this->revision = $this->program->revision;
+        $this->workoutToken = (string) Str::uuid();
         if (request()->boolean('edit') && Gate::allows('update', $this->program)) {
             $this->editProgram();
         }
@@ -125,6 +131,16 @@ new #[Title('Workout Programs')] class extends Component
     {
         $this->revision = $this->program->revision;
         $this->closeEditor();
+    }
+
+    public function startWorkout(int $dayId, StartWorkoutSession $start): void
+    {
+        $this->requireClosedEditor();
+        $session = $start($this->owner(), $this->workoutToken, $this->programId, $dayId, $this->revision);
+        if ($session->creation_token !== $this->workoutToken && $session->status === 'active') {
+            session()->flash('workoutNotice', __('You already have an active workout.'));
+        }
+        $this->redirectRoute('fitness.workouts.show', ['session' => $session->id], navigate: true);
     }
 
     public function editProgram(): void

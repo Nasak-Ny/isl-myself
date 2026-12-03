@@ -3,7 +3,7 @@ function normalize(field, value) {
     if (typeof value !== 'string' && typeof value !== 'number') return value;
 
     const text = String(value).replace(/\r\n?/g, '\n').trim();
-    if (field !== 'planned_load') return text;
+    if (field !== 'planned_load' && field !== 'load') return text;
 
     const decimal = text.match(/^([+-]?)(\d*)(?:\.(\d+))?$/);
     if (!decimal || (!decimal[2] && !decimal[3])) return text;
@@ -13,6 +13,12 @@ function normalize(field, value) {
     const sign = decimal[1] === '-' && (whole !== '0' || fraction) ? '-' : '';
 
     return sign + whole + (fraction ? '.' + fraction : '');
+}
+
+export function draftValuesChanged(baseline, draft) {
+    return Object.entries(baseline).some(([field, original]) => {
+        return normalize(field, draft?.[field]) !== normalize(field, original);
+    });
 }
 
 document.addEventListener('alpine:init', () => {
@@ -31,9 +37,7 @@ document.addEventListener('alpine:init', () => {
             if (!baseline) return false;
 
             const draft = this.$wire.$get(baseline.property);
-            const fieldsChanged = Object.entries(baseline.values).some(([field, original]) => {
-                return normalize(field, draft[field]) !== normalize(field, original);
-            });
+            const fieldsChanged = draftValuesChanged(baseline.values, draft);
 
             if (fieldsChanged || baseline.property !== 'prescription') return fieldsChanged;
 

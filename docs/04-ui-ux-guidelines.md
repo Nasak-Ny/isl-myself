@@ -77,7 +77,7 @@ Identify the user's goal and most frequent action. Remove steps that do not help
 
 ## Required acceptance checklist
 
-Complete this checklist before calling a user-facing feature done. Mark inapplicable items as such. Briefly summarize UI/UX verification and any limitations in the completion report. Resolve obvious usability problems within the approved scope before closeout.
+Apply this checklist to every user-facing feature. Mark inapplicable items as such. Resolve obvious usability problems within the approved scope before closeout. Follow the [verification depth in the engineering guidelines](engineering-guidelines.md#verification-depth) and summarize the checks performed and any limitations. Smoke-test new workflows and changed interactions. Use phase closeouts and high-risk changes for broader integration, locale, and appearance checks.
 
 - [ ] The interaction fits the workflow and prioritizes common actions.
 - [ ] The existing theme and shared components are used consistently.

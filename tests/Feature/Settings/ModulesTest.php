@@ -5,7 +5,7 @@ use App\Models\UserFeaturePreference;
 use App\Support\FeatureRegistry;
 use Livewire\Livewire;
 
-test('my modules is linked from settings and renders the workspace and child preferences in either language', function (string $locale, string $title, string $status, string $saved) {
+test('my modules is linked from settings and renders the workspace and child preferences in either language', function (string $locale, string $title, string $status, string $saved, string $workouts) {
     $user = User::factory()->create(['locale' => $locale]);
     $this->actingAs($user);
 
@@ -14,20 +14,21 @@ test('my modules is linked from settings and renders the workspace and child pre
         ->assertSeeHtml('<html lang="'.$locale.'"')
         ->assertSeeText($title)
         ->assertSeeText($status)
-        ->assertDontSeeText('Workouts');
+        ->assertSeeText($workouts);
 
     Livewire::test('pages::settings.modules')
         ->assertSet('showFitnessProfile', true)
         ->assertSet('showFitnessGoals', true)
         ->assertSet('showFitnessPhases', true)
         ->assertSet('showBodyProgress', true)
+        ->assertSet('showWorkouts', true)
         ->set('showHealthFitness', false)
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('toast-show', slots: ['text' => $saved]);
 })->with([
-    'English' => ['en', 'My Modules', 'Manage your fitness profile, goals, phases, and body measurements.', 'Module preferences saved.'],
-    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'គ្រប់គ្រងប្រវត្តិរូប គោលដៅ ដំណាក់កាលកាយសម្បទា និងរង្វាស់រាងកាយ។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។'],
+    'English' => ['en', 'My Modules', 'Manage your fitness profile, goals, phases, and body measurements.', 'Module preferences saved.', 'Workouts'],
+    'Khmer' => ['km', 'ម៉ូឌុលរបស់ខ្ញុំ', 'គ្រប់គ្រងប្រវត្តិរូប គោលដៅ ដំណាក់កាលកាយសម្បទា និងរង្វាស់រាងកាយ។', 'បានរក្សាទុកចំណូលចិត្តម៉ូឌុល។', 'ការហាត់ប្រាណ'],
 ]);
 
 test('a user can hide and restore their workspace without changing another account', function () {

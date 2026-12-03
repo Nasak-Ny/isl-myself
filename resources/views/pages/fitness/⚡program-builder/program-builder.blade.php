@@ -52,6 +52,7 @@
         </div>
     @endif
     <flux:error name="program" />
+    <flux:error name="startWorkout" />
 
     <div x-data="workoutOrdering" x-on:online.window="reconcileOrder()" x-bind:data-ordering-blocked="orderingBlocked() ? '' : null">
         <div role="status" class="sr-only" x-text="reorderBusy ? @js(__('Saving workout order…')) : ''"></div>
@@ -104,6 +105,9 @@
                                     </flux:menu>
                                 </flux:dropdown>
                                 <flux:button size="sm" icon="plus" data-open-program-form wire:click="addExercise({{ $day->id }})" :disabled="$stale || $day->exercises->count() >= WorkoutProgramDay::MAX_EXERCISES">{{ __('Add exercise') }}</flux:button>
+                                @if ($day->exercises->isNotEmpty())
+                                    <flux:button size="sm" icon="play" variant="primary" wire:click="startWorkout({{ $day->id }})" wire:loading.attr="disabled" wire:target="startWorkout" :disabled="$stale">{{ __('Start workout') }}</flux:button>
+                                @endif
                             </div>
                         @endunless
                     </header>

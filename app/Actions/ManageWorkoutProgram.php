@@ -6,10 +6,9 @@ use App\Models\Exercise;
 use App\Models\User;
 use App\Models\WorkoutProgram;
 use App\Models\WorkoutProgramDay;
+use App\Support\WorkoutOrder;
 use App\Support\WorkoutPrescription;
 use Closure;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -120,7 +119,7 @@ class ManageWorkoutProgram
     {
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId): void {
             $day = $program->days()->findOrFail($dayId);
-            $this->removePosition($program->days(), $day, $day->position);
+            WorkoutOrder::remove($program->days(), $day, $day->position);
         });
     }
 
@@ -129,7 +128,7 @@ class ManageWorkoutProgram
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $destination): bool {
             $day = $program->days()->findOrFail($dayId);
 
-            return $this->movePosition($program->days(), $day, $destination);
+            return WorkoutOrder::move($program->days(), $day, $destination);
         });
     }
 
@@ -196,7 +195,7 @@ class ManageWorkoutProgram
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $entryId): void {
             $day = $program->days()->findOrFail($dayId);
             $entry = $day->exercises()->findOrFail($entryId);
-            $this->removePosition($day->exercises(), $entry, $entry->position);
+            WorkoutOrder::remove($day->exercises(), $entry, $entry->position);
         });
     }
 
@@ -206,7 +205,7 @@ class ManageWorkoutProgram
             $day = $program->days()->findOrFail($dayId);
             $entry = $day->exercises()->findOrFail($entryId);
 
-            return $this->movePosition($day->exercises(), $entry, $destination);
+            return WorkoutOrder::move($day->exercises(), $entry, $destination);
         });
     }
 
@@ -254,67 +253,5 @@ class ManageWorkoutProgram
         Gate::forUser($user)->authorize($ability, $program);
 
         return $program;
-    }
-
-    /**
-     * @template TChild of Model
-     * @template TParent of Model
-     *
-     * @param  HasMany<TChild, TParent>  $siblings
-     * @param  TChild  $record
-     */
-    private function movePosition(HasMany $siblings, Model $record, int|string $destination): bool
-    {
-        $position = $record->getAttribute('position');
-        $count = $siblings->count();
-
-        if (is_string($destination)) {
-            abort_unless(in_array($destination, ['up', 'down'], true), 404);
-            $target = $position + ($destination === 'up' ? -1 : 1);
-            if ($target < 1 || $target > $count) {
-                return false;
-            }
-        } else {
-            if ($destination < 0 || $destination >= $count) {
-                throw ValidationException::withMessages(['program' => __('Choose a position within this list.')]);
-            }
-            $target = $destination + 1;
-        }
-
-        if ($position === $target) {
-            return false;
-        }
-
-        $step = $target > $position ? -1 : 1;
-        $between = $siblings->whereBetween('position', [min($position, $target), max($position, $target)])
-            ->where('position', '!=', $position)
-            ->reorder('position', $step === -1 ? 'asc' : 'desc')
-            ->get();
-
-        // Vacate the source slot, then shift each sibling into the slot just freed.
-        $record::withoutTimestamps(function () use ($record, $between, $step, $target): void {
-            $record->forceFill(['position' => 0])->save();
-            foreach ($between as $sibling) {
-                $sibling->forceFill(['position' => $sibling->getAttribute('position') + $step])->save();
-            }
-            $record->forceFill(['position' => $target])->save();
-        });
-
-        return true;
-    }
-
-    /**
-     * @template TChild of Model
-     * @template TParent of Model
-     *
-     * @param  HasMany<TChild, TParent>  $siblings
-     * @param  TChild  $record
-     */
-    private function removePosition(HasMany $siblings, Model $record, int $position): void
-    {
-        $record->delete();
-        foreach ($siblings->where('position', '>', $position)->get() as $following) {
-            $following->decrement('position');
-        }
     }
 }

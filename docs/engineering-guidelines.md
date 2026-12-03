@@ -46,7 +46,14 @@ Read and follow the [UI/UX guidelines and required acceptance checklist](04-ui-u
 - Add focused Pest coverage for behavior changes. Use feature tests for HTTP and Livewire behavior, factories for test records, and unit tests for calculations or rules that do not need the framework.
 - Keep the default suite isolated in SQLite memory with the database guard enabled. Use separate disposable infrastructure when checking behavior specific to MariaDB.
 - Test ownership with two unrelated users. Test authorized reads and writes, denied cross-user requests, list and export scoping, and that denied writes leave records intact. Cover historical behavior and both locale and timezone boundaries where they affect results.
-- Run relevant tests during development, then `composer ci:check` before review.
+
+## Verification depth
+
+- **Standard.** Read mandatory project instructions and the relevant documentation, follow the established architecture and UI/UX standards, and add focused coverage for behavior changes. Run the asset build, `composer ci:check`, and `git diff --check` before reporting results.
+- **Targeted.** Smoke-test new or significantly changed interfaces in a browser. Verify new database constraints, transaction behavior, and concurrency on the relevant disposable database engine. Check the accessibility, locale, and appearance behavior the change affects.
+- **Comprehensive.** Use phase closeouts and high-risk work for full workflows, broader locale and theme checks, cross-module regression, security and data-integrity review, outstanding limitations, and deployment readiness.
+
+Keep the verification depth proportional to the scope and risk. Apply the same authorization, security, and data integrity standards throughout.
 
 ## Dependencies and documentation
 

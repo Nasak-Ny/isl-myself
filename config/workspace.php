@@ -73,5 +73,15 @@ return [
             'route' => 'fitness.programs',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::WORKOUTS => [
+            'name' => 'Workouts',
+            'description' => 'Start, resume, and log your private workouts.',
+            'icon' => 'bolt',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.workouts',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];
