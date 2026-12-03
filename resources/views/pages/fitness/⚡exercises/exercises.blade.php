@@ -40,8 +40,9 @@
     <flux:modal name="exercise-details" wire:close="closeDetails" class="w-full max-w-2xl">
         @if ($this->selectedExercise !== null)
             <x-exercise-details :exercise="$this->selectedExercise" wire:key="exercise-details-{{ $detailsId }}" />
-            <div class="mt-4 flex justify-end">
+            <div class="mt-4 flex flex-wrap justify-end gap-2">
                 <flux:button :href="route('fitness.workouts.exercises.history', $this->selectedExercise)" icon="clock" wire:navigate>{{ __('Exercise history') }}</flux:button>
+                <flux:button :href="route('fitness.workouts.progression', ['exercise' => $this->selectedExercise->id])" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
             </div>
         @endif
     </flux:modal>

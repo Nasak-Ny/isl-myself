@@ -25,6 +25,9 @@
 <flux:modal name="workout-exercise-details" wire:close="closeExerciseDetails" class="w-full max-w-2xl">
     @if (! $pickerOpen && $this->detailExercise)
         <x-exercise-details :exercise="$this->detailExercise" />
+        <div class="mt-4 flex justify-end">
+            <flux:button :href="route('fitness.workouts.progression', ['exercise' => $this->detailExercise->id])" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
+        </div>
     @endif
 </flux:modal>
 

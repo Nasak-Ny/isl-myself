@@ -9,9 +9,12 @@
         <flux:breadcrumbs.item aria-current="page">{{ __('Exercise history') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
 
-    <header class="min-w-0 space-y-1">
-        <flux:heading level="1" size="xl">{{ __('Exercise history') }}</flux:heading>
-        <flux:text class="wrap-anywhere">{{ $this->exercise->displayName(app()->getLocale()) }}</flux:text>
+    <header class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+            <flux:heading level="1" size="xl">{{ __('Exercise history') }}</flux:heading>
+            <flux:text class="wrap-anywhere">{{ $this->exercise->displayName(app()->getLocale()) }}</flux:text>
+        </div>
+        <flux:button :href="route('fitness.workouts.progression', ['exercise' => $this->exercise->id])" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
     </header>
 
     <div class="space-y-2">

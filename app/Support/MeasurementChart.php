@@ -34,6 +34,74 @@ final class MeasurementChart
             }
         }
 
+        $axes = self::axes($period, $values);
+        ['x' => $x, 'y' => $y] = $axes;
+        $days = MeasurementAnalytics::days($period) - 1;
+        $displayReadings = array_map(fn (array $reading): array => ['date' => $reading['date'], 'value' => $display($reading['value'])], $readings);
+
+        $thresholds = [];
+        foreach ($segments as $segment) {
+            $target = $segment['target'];
+            $kind = $field === 'weight_kg' ? 'body_weight' : 'waist_circumference';
+            $start = $days === 0 ? 78.0 : $x($segment['start']);
+            $end = $days === 0 ? 502.0 : $x(min($period['end'], $segment['end']->addDay()));
+            $thresholds[] = [
+                'x' => $start, 'until' => max($start + 3, $end), 'lower' => $y((float) $display($target->target_value)),
+                'upper' => $target->target_upper_value === null ? null : $y((float) $display($target->target_upper_value)),
+                'revision' => $segment['start'] > $period['start'],
+                'label' => FitnessGoalMeasurement::describe($target, $kind, $units),
+            ];
+        }
+
+        return [
+            'points' => self::points($displayReadings, $x, $y), 'thresholds' => $thresholds,
+            'values' => $axes['values'], 'dates' => $axes['dates'],
+        ];
+    }
+
+    /**
+     * @param  Period  $period
+     * @param  list<Reading>  $readings  Readings converted to their display units.
+     * @return array{
+     *     points: list<array{x: float, y: float, date: CarbonImmutable, value: string}>,
+     *     values: list<array{y: float, label: string}>,
+     *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
+     * }
+     */
+    public static function series(array $period, array $readings): array
+    {
+        $axes = self::axes($period, array_map(fn (array $reading): float => (float) $reading['value'], $readings));
+
+        return [
+            'points' => self::points($readings, $axes['x'], $axes['y']),
+            'values' => $axes['values'], 'dates' => $axes['dates'],
+        ];
+    }
+
+    /**
+     * @param  list<Reading>  $readings
+     * @param  callable(CarbonImmutable): float  $x
+     * @param  callable(float): float  $y
+     * @return list<array{x: float, y: float, date: CarbonImmutable, value: string}>
+     */
+    private static function points(array $readings, callable $x, callable $y): array
+    {
+        return array_map(fn (array $reading): array => [
+            'x' => $x($reading['date']), 'y' => $y((float) $reading['value']), ...$reading,
+        ], $readings);
+    }
+
+    /**
+     * @param  Period  $period
+     * @param  list<float>  $values
+     * @return array{
+     *     x: callable(CarbonImmutable): float, y: callable(float): float,
+     *     values: list<array{y: float, label: string}>,
+     *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
+     * }
+     */
+    private static function axes(array $period, array $values): array
+    {
         $smallest = $values === [] ? 0 : min($values);
         $largest = $values === [] ? 1 : max($values);
         $padding = $smallest === $largest ? max(0.1, $largest * 0.04) : ($largest - $smallest) * 0.1;
@@ -63,28 +131,8 @@ final class MeasurementChart
             $labels[] = $period['end'];
         }
 
-        $points = [];
-        foreach ($readings as $reading) {
-            $value = $display($reading['value']);
-            $points[] = ['x' => $x($reading['date']), 'y' => $y((float) $value), 'date' => $reading['date'], 'value' => $value];
-        }
-
-        $thresholds = [];
-        foreach ($segments as $segment) {
-            $target = $segment['target'];
-            $kind = $field === 'weight_kg' ? 'body_weight' : 'waist_circumference';
-            $start = $days === 0 ? 78.0 : $x($segment['start']);
-            $end = $days === 0 ? 502.0 : $x(min($period['end'], $segment['end']->addDay()));
-            $thresholds[] = [
-                'x' => $start, 'until' => max($start + 3, $end), 'lower' => $y((float) $display($target->target_value)),
-                'upper' => $target->target_upper_value === null ? null : $y((float) $display($target->target_upper_value)),
-                'revision' => $segment['start'] > $period['start'],
-                'label' => FitnessGoalMeasurement::describe($target, $kind, $units),
-            ];
-        }
-
         return [
-            'points' => $points, 'thresholds' => $thresholds, 'values' => $ticks,
+            'x' => $x, 'y' => $y, 'values' => $ticks,
             'dates' => array_map(fn (CarbonImmutable $date): array => [
                 'x' => $x($date), 'date' => $date,
                 'anchor' => match (true) {

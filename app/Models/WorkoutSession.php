@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
+ * @property-read CarbonImmutable $workout_date
  * @property-read CarbonImmutable $started_at
  * @property-read CarbonImmutable|null $completed_at
  * @property-read CarbonImmutable|null $cancelled_at
