@@ -12,7 +12,6 @@ document.addEventListener('alpine:init', () => {
         setSaveInterrupted: false,
 
         init() {
-            this.interval = setInterval(() => this.advanceWorkoutClock(), 1000);
             this.unsubscribe = this.$wire.intercept('saveSet', ({onError, onFailure, onSuccess}) => {
                 onError(({preventDefault}) => {
                     preventDefault();
@@ -30,11 +29,22 @@ document.addEventListener('alpine:init', () => {
 
         syncWorkoutClock(serverNow) {
             this.serverAnchor = serverNow;
+            if (serverNow === 0) {
+                clearInterval(this.interval);
+                this.interval = null;
+                return;
+            }
+
+            if (this.interval === null) {
+                this.interval = setInterval(() => this.advanceWorkoutClock(), 1000);
+            }
             this.browserAnchor = Date.now();
             this.tick = Math.floor(serverNow / 1000);
         },
 
         advanceWorkoutClock() {
+            if (this.serverAnchor === 0) return;
+
             const elapsed = Math.max(0, Date.now() - this.browserAnchor);
             this.tick = Math.floor((this.serverAnchor + elapsed) / 1000);
         },

@@ -13,8 +13,8 @@
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
         <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-sm font-medium">{{ __('Set :number', ['number' => $set->position]) }}</span>
-            @if ($set->set_type === 'warmup')
-                <flux:badge size="sm">{{ __('Warm-up') }}</flux:badge>
+            @if ($set->set_type === 'warmup' || ! $active)
+                <flux:badge size="sm">{{ $set->set_type === 'warmup' ? __('Warm-up') : __('Working set') }}</flux:badge>
             @endif
             @if ($completedSet || $skippedSet || ! $canEdit)
                 <flux:badge size="sm" :color="$completedSet ? 'emerald' : 'zinc'">
@@ -40,6 +40,9 @@
                     <flux:menu.item icon="trash" wire:click="requestRemoveSet({{ $set->id }})">{{ __('Remove set') }}</flux:menu.item>
                 </flux:menu>
             </flux:dropdown>
+        @elseif ($canCorrect)
+            <flux:button size="sm" variant="ghost" icon="pencil-square" wire:click="openCorrection('set', {{ $set->id }})"
+                :aria-label="__('Correct set :number', ['number' => $set->position])">{{ __('Correct set') }}</flux:button>
         @endif
     </div>
 
@@ -68,7 +71,7 @@
         </div>
         <flux:error :name="$field" />
     @elseif ($completedSet)
-        <flux:text>{{ WorkoutSetValues::displayResult($set, $unitSystem) }}</flux:text>
+        <flux:text>{{ WorkoutSetValues::displayResult($set, $displayUnits) }}</flux:text>
     @endif
 
     @if ($set->notes !== null)

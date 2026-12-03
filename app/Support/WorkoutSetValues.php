@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\WorkoutSessionExercise;
 use App\Models\WorkoutSet;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 
 final class WorkoutSetValues
@@ -38,14 +39,16 @@ final class WorkoutSetValues
      * @param  array<string, mixed>  $input
      * @return array{load_kg: ?string, reps: ?int, duration_seconds: ?int}
      */
-    public static function validate(array $input, WorkoutSet $set, WorkoutSessionExercise $exercise, string $system): array
+    public static function validate(array $input, WorkoutSet $set, WorkoutSessionExercise $exercise, string $system, ?string $field = null): array
     {
         $mode = $exercise->tracking_mode;
-        $field = 'setDrafts.'.$set->id;
+        $field ??= 'setDrafts.'.$set->id;
+        $data = [];
+        Arr::set($data, $field, $input);
         $weighted = $mode === 'weight_reps';
         $timed = $mode === 'duration';
         $precision = $system === 'imperial' ? 3 : 2;
-        $validated = Validator::make(['setDrafts' => [$set->id => $input]], [
+        $validated = Validator::make($data, [
             $field => ['required', 'array:load,reps,duration'],
             $field.'.load' => $weighted ? ['required', 'numeric', 'decimal:0,'.$precision] : ['prohibited'],
             $field.'.reps' => $timed ? ['prohibited'] : ['required', 'integer', 'between:1,1000'],
@@ -54,14 +57,15 @@ final class WorkoutSetValues
             $field.'.load' => __('Weight'),
             $field.'.reps' => __('Reps'),
             $field.'.duration' => __('Duration (seconds)'),
-        ])->validate()['setDrafts'][$set->id];
+        ])->validate();
+        $values = Arr::get($validated, $field);
 
         return [
             'load_kg' => $weighted ? WorkoutPrescription::canonicalLoad(
-                (string) $validated['load'], $system, $set->status === 'completed' ? $set->load_kg : $exercise->planned_load_kg, $field.'.load',
+                (string) $values['load'], $system, $set->status === 'completed' ? $set->load_kg : $exercise->planned_load_kg, $field.'.load',
             ) : null,
-            'reps' => $timed ? null : (int) $validated['reps'],
-            'duration_seconds' => $timed ? (int) $validated['duration'] : null,
+            'reps' => $timed ? null : (int) $values['reps'],
+            'duration_seconds' => $timed ? (int) $values['duration'] : null,
         ];
     }
 }

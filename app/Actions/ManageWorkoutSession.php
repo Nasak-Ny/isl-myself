@@ -75,10 +75,7 @@ class ManageWorkoutSession
         return $this->change($user, $id, $revision, function (WorkoutSession $session) use ($user, $setId, $system, $draft, $correction): bool {
             $set = $session->sets()->with('workoutSessionExercise')->findOrFail($setId);
             $exercise = $set->workoutSessionExercise;
-            if ($exercise->tracking_mode === 'weight_reps' && $system !== ($user->preferences()->lockForUpdate()->first()->measurement_system ?? 'metric')) {
-                throw ValidationException::withMessages(['workout' => __('Your measurement units changed. Reload the workout before saving a weight.')]);
-            }
-
+            $this->ensureSetUnits($user, $exercise, $system);
             $values = WorkoutSetValues::validate($draft, $set, $exercise, $system);
             $set->forceFill($values);
             if ($set->status === 'completed' && ! $set->isDirty()) {
@@ -181,6 +178,70 @@ class ManageWorkoutSession
         return $this->end($user, $id, $revision, 'cancelled', false, null);
     }
 
+    /** @param array<string, mixed> $draft */
+    public function correct(User $user, int $id, int $revision, string $target, ?int $recordId, string $system, array $draft): int
+    {
+        return $this->change($user, $id, $revision, function (WorkoutSession $session) use ($user, $target, $recordId, $system, $draft): bool {
+            $record = match ($target) {
+                'session' => $session,
+                'exercise' => $session->exercises()->findOrFail($recordId),
+                'set' => $session->sets()->with('workoutSessionExercise')->findOrFail($recordId),
+                default => abort(404),
+            };
+            $actuals = $record instanceof WorkoutSet && $record->status === 'completed';
+            $dateRules = ['prohibited'];
+            if ($record instanceof WorkoutSession) {
+                $timezone = $user->preferences()->first()->timezone ?? config('app.timezone');
+                $dateRules = ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.now($timezone)->toDateString()];
+            }
+            $valid = Validator::make(['details' => $draft], [
+                'details' => ['required', 'array:name,workout_date,notes,set_type,load,reps,duration'],
+                'details.name' => $target === 'session' ? ['required', 'string', 'max:120'] : ['prohibited'],
+                'details.workout_date' => $dateRules,
+                'details.notes' => ['nullable', 'string', 'max:2000'],
+                'details.set_type' => $target === 'set' ? ['required', 'in:working,warmup'] : ['prohibited'],
+                'details.load' => $actuals ? [] : ['prohibited'],
+                'details.reps' => $actuals ? [] : ['prohibited'],
+                'details.duration' => $actuals ? [] : ['prohibited'],
+            ], [], [
+                'details.name' => __('Workout name'), 'details.workout_date' => __('Workout date'),
+                'details.notes' => __('Notes'), 'details.set_type' => __('Set type'),
+            ])->validate()['details'];
+
+            $record->notes = filled($valid['notes'] ?? null) ? trim($valid['notes']) : null;
+            if ($record instanceof WorkoutSession) {
+                $record->forceFill(['name' => trim($valid['name']), 'workout_date' => $valid['workout_date']]);
+            }
+            if ($record instanceof WorkoutSet) {
+                $record->set_type = $valid['set_type'];
+                if ($actuals) {
+                    $exercise = $record->workoutSessionExercise;
+                    $this->ensureSetUnits($user, $exercise, $system);
+                    $values = WorkoutSetValues::validate(array_intersect_key($draft, array_flip(['load', 'reps', 'duration'])), $record, $exercise, $system, 'details');
+                    $record->forceFill($values);
+                }
+            }
+
+            return $record->isDirty() && $record->save();
+        }, ability: 'correct');
+    }
+
+    public function delete(User $user, int $id, int $revision): void
+    {
+        DB::transaction(function () use ($user, $id, $revision): void {
+            $session = $this->lock($user, $id);
+            $this->authorizeChange($user, $session, $revision, 'delete');
+            $session->delete();
+        }, attempts: 3);
+    }
+
+    private function ensureSetUnits(User $user, WorkoutSessionExercise $exercise, string $system): void
+    {
+        if ($exercise->tracking_mode === 'weight_reps' && $system !== ($user->preferences()->lockForUpdate()->first()->measurement_system ?? 'metric')) {
+            throw ValidationException::withMessages(['workout' => __('Your measurement units changed. Reload the workout before saving a weight.')]);
+        }
+    }
+
     private function end(User $user, int $id, int $revision, string $status, bool $skipPending, ?string $notes): int
     {
         return DB::transaction(function () use ($user, $id, $revision, $status, $skipPending, $notes): int {
@@ -211,11 +272,11 @@ class ManageWorkoutSession
     }
 
     /** @param Closure(WorkoutSession): (bool|void) $write */
-    private function change(User $user, int $id, int $revision, Closure $write): int
+    private function change(User $user, int $id, int $revision, Closure $write, string $ability = 'update'): int
     {
-        return DB::transaction(function () use ($user, $id, $revision, $write): int {
+        return DB::transaction(function () use ($user, $id, $revision, $write, $ability): int {
             $session = $this->lock($user, $id);
-            $this->authorizeChange($user, $session, $revision);
+            $this->authorizeChange($user, $session, $revision, $ability);
             if ($write($session) !== false) {
                 $session->increment('revision');
             }
@@ -233,9 +294,9 @@ class ManageWorkoutSession
         return $session;
     }
 
-    private function authorizeChange(User $user, WorkoutSession $session, int $revision): void
+    private function authorizeChange(User $user, WorkoutSession $session, int $revision, string $ability = 'update'): void
     {
-        Gate::forUser($user)->authorize('update', $session);
+        Gate::forUser($user)->authorize($ability, $session);
         if ($session->revision !== $revision) {
             throw ValidationException::withMessages(['workout' => __('This workout changed elsewhere. Reload the workout before saving.')]);
         }

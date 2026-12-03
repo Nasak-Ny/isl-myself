@@ -7,9 +7,12 @@
 
     <header class="flex flex-wrap items-start justify-between gap-3">
         <flux:heading level="1" size="xl">{{ __('Workouts') }}</flux:heading>
-        @unless ($this->activeWorkout)
-            <flux:button variant="primary" icon="plus" wire:click="startEmpty" wire:loading.attr="disabled" wire:target="startEmpty,startProgramDay">{{ __('Start empty workout') }}</flux:button>
-        @endunless
+        <div class="flex flex-wrap gap-2">
+            <flux:button :href="route('fitness.workouts.history')" icon="clock" wire:navigate>{{ __('Workout history') }}</flux:button>
+            @unless ($this->activeWorkout)
+                <flux:button variant="primary" icon="plus" wire:click="startEmpty" wire:loading.attr="disabled" wire:target="startEmpty,startProgramDay">{{ __('Start empty workout') }}</flux:button>
+            @endunless
+        </div>
     </header>
     <flux:error name="startWorkout" />
 

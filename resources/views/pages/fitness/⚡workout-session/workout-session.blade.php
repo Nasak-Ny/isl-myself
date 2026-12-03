@@ -5,6 +5,8 @@
     $workout = $this->workout;
     $active = $workout->status === 'active';
     $stale = $workout->revision !== $revision || $this->currentUnits !== $unitSystem;
+    $canCorrect = $workout->status === 'completed' && $workout->revision === $revision;
+    $displayUnits = $active ? $unitSystem : $this->currentUnits;
     $sets = $workout->exercises->flatMap(fn ($exercise) => $exercise->sets);
     $completed = $sets->where('status', 'completed')->count();
     $completedExercises = $workout->exercises->filter(fn ($exercise) => $exercise->sets->contains('status', 'completed'))->count();
@@ -20,6 +22,9 @@
         <flux:breadcrumbs class="flex-wrap">
             <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
             <flux:breadcrumbs.item :href="route('fitness.workouts')" wire:navigate>{{ __('Workouts') }}</flux:breadcrumbs.item>
+            @unless ($active)
+                <flux:breadcrumbs.item :href="route('fitness.workouts.history')" wire:navigate>{{ __('Workout history') }}</flux:breadcrumbs.item>
+            @endunless
             <flux:breadcrumbs.item aria-current="page">{{ $active ? __('Workout in progress') : __('Workout summary') }}</flux:breadcrumbs.item>
         </flux:breadcrumbs>
 
@@ -47,6 +52,8 @@
                     </flux:dropdown>
                     <flux:button size="sm" variant="primary" icon="flag" wire:click="reviewWorkout('finish')">{{ __('Finish workout') }}</flux:button>
                 </div>
+            @elseif ($canCorrect)
+                <flux:button size="sm" icon="pencil-square" wire:click="openCorrection">{{ __('Correct workout') }}</flux:button>
             @endif
         </header>
 
@@ -73,10 +80,10 @@
             <flux:text class="whitespace-pre-line wrap-anywhere">{{ $workout->notes }}</flux:text>
         @endif
 
-        @if ($stale && $active)
+        @if ($stale && ($active || $workout->status === 'completed'))
             <div role="alert" class="flex flex-wrap items-center gap-2">
                 <flux:text>{{ __('This workout changed elsewhere. Reload the workout before saving.') }}</flux:text>
-                <flux:button size="sm" x-on:click="requestDraftAction('reloadWorkout')">{{ __('Reload workout') }}</flux:button>
+                <flux:button size="sm" x-on:click="{{ $active ? "requestDraftAction('reloadWorkout')" : "requestDiscard('reloadWorkout')" }}">{{ __('Reload workout') }}</flux:button>
             </div>
         @endif
         <flux:error name="workout" />
@@ -133,7 +140,7 @@
                 </div>
             </aside>
         @elseif (! $active)
-            <flux:button :href="route('fitness.workouts')" wire:navigate class="self-start">{{ __('Back to workouts') }}</flux:button>
+            <flux:button :href="route('fitness.workouts.history')" wire:navigate class="self-start">{{ __('Back to workout history') }}</flux:button>
         @endif
 
         @include('fitness.workout-session-dialogs')

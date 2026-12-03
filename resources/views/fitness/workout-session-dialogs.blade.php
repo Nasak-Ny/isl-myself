@@ -1,3 +1,5 @@
+@use('App\Support\FitnessMeasurementUnits')
+
 <flux:modal name="workout-picker" wire:close="closePicker" class="w-full max-w-3xl">
     @if ($pickerOpen)
         <div class="space-y-4">
@@ -35,16 +37,43 @@
             <div class="flex items-start justify-between gap-2">
                 <flux:heading level="2" size="lg" id="workout-details-heading" tabindex="-1" autofocus>
                     {{ match ($detailsTarget) {
-                        'session' => __('Edit workout details'),
+                        'session' => $correcting ? __('Correct workout') : __('Edit workout details'),
                         'exercise' => __('Edit exercise notes'),
-                        default => __('Edit set notes'),
+                        default => $correcting ? __('Correct set') : __('Edit set notes'),
                     } }}
                 </flux:heading>
                 <flux:button type="button" variant="ghost" size="sm" icon="x-mark" :aria-label="__('Close modal')" x-on:click="requestDiscard()" />
             </div>
             <flux:error name="workout" />
+            <flux:error name="details" />
+            @if ($correctionLabel !== null)
+                <flux:text class="wrap-anywhere">{{ $correctionLabel }}</flux:text>
+            @endif
             @if ($detailsTarget === 'session')
                 <flux:input wire:model="details.name" :label="__('Workout name')" maxlength="120" required />
+                @if ($correcting)
+                    <flux:input wire:model="details.workout_date" type="date" :label="__('Workout date')" required />
+                    <flux:text size="sm">{{ __('The workout date is the calendar day you trained. Changing it keeps the original elapsed time.') }}</flux:text>
+                @endif
+            @endif
+            @if ($correcting && $detailsTarget === 'set')
+                @if ($correctionMode !== null)
+                    <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+                        @if ($correctionMode === 'weight_reps')
+                            <flux:input wire:model="details.load" inputmode="decimal" maxlength="12"
+                                :label="__('Weight (:unit)', ['unit' => __(FitnessMeasurementUnits::unit('weight', $unitSystem))])" required />
+                        @endif
+                        @if ($correctionMode === 'duration')
+                            <flux:input wire:model="details.duration" inputmode="numeric" maxlength="4" :label="__('Duration (seconds)')" required />
+                        @else
+                            <flux:input wire:model="details.reps" inputmode="numeric" maxlength="4" :label="__('Reps')" required />
+                        @endif
+                    </div>
+                @endif
+                <flux:select wire:model="details.set_type" :label="__('Set type')">
+                    <flux:select.option value="working">{{ __('Working set') }}</flux:select.option>
+                    <flux:select.option value="warmup">{{ __('Warm-up') }}</flux:select.option>
+                </flux:select>
             @endif
             <flux:textarea wire:model="details.notes" :label="__('Notes')" rows="3" maxlength="2000" />
             @if ($editRest)
@@ -52,7 +81,7 @@
             @endif
             <div class="flex flex-wrap justify-end gap-2">
                 <flux:button type="button" variant="ghost" x-on:click="requestDiscard()">{{ __('Cancel') }}</flux:button>
-                <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveWorkoutDetails">{{ __('Save') }}</flux:button>
+                <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveWorkoutDetails">{{ $correcting ? __('Save correction') : __('Save') }}</flux:button>
             </div>
         </form>
         @include('fitness.workout-draft-confirmation', ['confirmationId' => 'workout-details-discard'])

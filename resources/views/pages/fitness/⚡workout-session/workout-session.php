@@ -92,6 +92,15 @@ new #[Title('Workouts')] class extends Component
     #[Locked]
     public bool $editRest = false;
 
+    #[Locked]
+    public bool $correcting = false;
+
+    #[Locked]
+    public ?string $correctionMode = null;
+
+    #[Locked]
+    public ?string $correctionLabel = null;
+
     /** @var array{property: string, values: array<string, mixed>}|null */
     #[Locked]
     public ?array $editorBaseline = null;
@@ -116,13 +125,16 @@ new #[Title('Workouts')] class extends Component
 
     public function dehydrate(): void
     {
-        $this->serverClock = now()->getTimestampMs();
+        $this->serverClock = $this->workout->status === 'active' ? now()->getTimestampMs() : 0;
     }
 
     #[Computed]
     public function workout(): WorkoutSession
     {
-        $workout = $this->owner()->workoutSessions()->with('exercises.sets')->findOrFail($this->sessionId);
+        $owner = $this->owner();
+        $workout = $owner->workoutSessions()->with([
+            'exercises.sets', 'exercises.exercise' => fn ($catalog) => $catalog->referenceableBy($owner),
+        ])->findOrFail($this->sessionId);
         Gate::authorize('view', $workout);
 
         return $workout;
@@ -343,10 +355,50 @@ new #[Title('Workouts')] class extends Component
         Flux::modal('workout-details')->show();
     }
 
+    public function openCorrection(string $target = 'session', ?int $id = null): void
+    {
+        $workout = $this->editable('correct');
+        abort_if($this->detailsTarget !== null, 409);
+        $record = match ($target) {
+            'session' => $workout,
+            'exercise' => $workout->exercises->findOrFail($id),
+            'set' => $workout->sets()->with('workoutSessionExercise')->findOrFail($id),
+            default => abort(404),
+        };
+
+        $this->correcting = true;
+        $this->detailsTarget = $target;
+        $this->detailsRecord = $id;
+        $this->unitSystem = $this->currentUnits;
+        $this->details = ['notes' => $record->notes];
+        if ($record instanceof WorkoutSession) {
+            $this->details += ['name' => $record->name, 'workout_date' => $record->workout_date->toDateString()];
+        } elseif ($record instanceof WorkoutSessionExercise) {
+            $this->correctionLabel = $record->displayName(app()->getLocale());
+        } else {
+            $entry = $record->workoutSessionExercise;
+            $this->correctionLabel = $entry->displayName(app()->getLocale()).' · '.__('Set :number', ['number' => $record->position]);
+            $this->details['set_type'] = $record->set_type;
+            if ($record->status === 'completed') {
+                $this->correctionMode = $entry->tracking_mode;
+                $this->details += WorkoutSetValues::draft($record, $entry, $this->unitSystem);
+            }
+        }
+        $this->editorBaseline = ['property' => 'details', 'values' => $this->details];
+        Flux::modal('workout-details')->show();
+    }
+
     public function saveWorkoutDetails(ManageWorkoutSession $action): void
     {
         abort_if($this->detailsTarget === null, 404);
-        $this->changed($action->saveDetails($this->owner(), $this->sessionId, $this->revision, $this->detailsTarget, $this->detailsRecord, $this->details));
+        $owner = $this->owner();
+        if ($this->correcting) {
+            $revision = $action->correct($owner, $this->sessionId, $this->revision, $this->detailsTarget, $this->detailsRecord, $this->unitSystem, $this->details);
+            Flux::toast(variant: 'success', text: $revision === $this->revision ? __('No corrections to save.') : __('Workout correction saved.'));
+        } else {
+            $revision = $action->saveDetails($owner, $this->sessionId, $this->revision, $this->detailsTarget, $this->detailsRecord, $this->details);
+        }
+        $this->changed($revision);
         $this->closeWorkoutDetails();
     }
 
@@ -355,6 +407,8 @@ new #[Title('Workouts')] class extends Component
         $this->editorBaseline = $this->detailsTarget = $this->detailsRecord = null;
         $this->details = [];
         $this->editRest = false;
+        $this->correcting = false;
+        $this->correctionMode = $this->correctionLabel = null;
         $this->resetValidation(['details', 'details.*']);
         Flux::modal('workout-details')->close();
     }
@@ -422,10 +476,10 @@ new #[Title('Workouts')] class extends Component
         $this->setBaselines = $baselines;
     }
 
-    private function editable(): WorkoutSession
+    private function editable(string $ability = 'update'): WorkoutSession
     {
         $workout = $this->workout;
-        Gate::authorize('update', $workout);
+        Gate::authorize($ability, $workout);
         if ($workout->revision !== $this->revision) {
             throw ValidationException::withMessages(['workout' => __('This workout changed elsewhere. Reload the workout before saving.')]);
         }

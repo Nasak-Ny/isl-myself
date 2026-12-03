@@ -25,6 +25,13 @@ class ExercisePolicy
         return $this->viewAny($user);
     }
 
+    public function viewHistory(User $user, Exercise $exercise): Response
+    {
+        return $this->viewAny($user) && ($exercise->isShared() || $exercise->user_id === $user->id)
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     public function update(User $user, Exercise $exercise): Response
     {
         $access = $this->own($user, $exercise);

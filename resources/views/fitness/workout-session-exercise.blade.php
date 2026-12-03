@@ -15,7 +15,10 @@
             @endif
             <div class="min-w-0 space-y-1">
                 <flux:heading level="2" size="lg" class="wrap-anywhere">{{ $exerciseName }}</flux:heading>
-                <flux:text size="sm" class="wrap-anywhere">{{ __(Classification::EQUIPMENT[$entry->equipment_type]) }}{{ $load ? ' · '.__($load['label']) : '' }}</flux:text>
+                <flux:text size="sm" class="wrap-anywhere">
+                    {{ __(Classification::EQUIPMENT[$entry->equipment_type]) }}{{ $load ? ' · '.__($load['label']) : '' }}
+                    @unless ($active) · {{ __(Classification::TRACKING[$entry->tracking_mode]) }} @endunless
+                </flux:text>
                 @if ($entry->planned_sets !== null)
                     <flux:text size="sm" class="wrap-anywhere">
                         {{ trans_choice(':count planned set|:count planned sets', $entry->planned_sets) }}
@@ -25,7 +28,7 @@
                             default => __(':min–:max reps', ['min' => $entry->planned_reps_min, 'max' => $entry->planned_reps_max]),
                         } }}
                         @if ($entry->planned_load_kg !== null)
-                            · {{ FitnessMeasurementUnits::forDisplay($entry->planned_load_kg, 'weight', $unitSystem, WorkoutPrescription::LOAD_BOUNDS) }} {{ __(FitnessMeasurementUnits::unit('weight', $unitSystem)) }}
+                            · {{ FitnessMeasurementUnits::forDisplay($entry->planned_load_kg, 'weight', $displayUnits, WorkoutPrescription::LOAD_BOUNDS) }} {{ __(FitnessMeasurementUnits::unit('weight', $displayUnits)) }}
                         @endif
                         @if ($entry->rest_seconds !== null)
                             · {{ __(':seconds s rest', ['seconds' => $entry->rest_seconds]) }}
@@ -35,20 +38,27 @@
             </div>
         </div>
         <div wire:sort:ignore class="flex flex-wrap items-center gap-1">
-            @if ($entry->exercise_id !== null)
+            @if ($entry->exercise !== null)
                 <flux:button size="sm" variant="ghost" wire:click="showSessionExerciseDetails({{ $entry->id }})">{{ __('View details') }}</flux:button>
             @endif
-            @if ($canEdit)
+            @if ($canEdit || $canCorrect || $entry->exercise !== null)
                 <flux:dropdown align="end">
                     <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" :aria-label="__('Actions for :item', ['item' => $exerciseName])" />
                     <flux:menu>
-                        <flux:menu.item icon="pencil-square" wire:click="openWorkoutDetails('exercise', {{ $entry->id }})">{{ __('Edit exercise notes') }}</flux:menu.item>
-                        <flux:menu.item icon="chevron-up" wire:click="moveExercise({{ $entry->id }}, 'up')" :disabled="$loop->first" x-bind:disabled="{{ $loop->first ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move up') }}</flux:menu.item>
-                        <flux:menu.item icon="chevron-down" wire:click="moveExercise({{ $entry->id }}, 'down')" :disabled="$loop->last" x-bind:disabled="{{ $loop->last ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move down') }}</flux:menu.item>
-                        <flux:menu.separator />
-                        <flux:menu.item variant="danger" icon="trash"
-                            x-on:click="$wire.requestRemoveExercise({{ $entry->id }}, hasSetDrafts([{{ implode(', ', $entry->sets->modelKeys()) }}]))"
-                            wire:loading.attr="disabled" wire:target="requestRemoveExercise">{{ __('Remove exercise') }}</flux:menu.item>
+                        @if ($entry->exercise !== null)
+                            <flux:menu.item icon="clock" :href="route('fitness.workouts.exercises.history', $entry->exercise)" wire:navigate>{{ __('Exercise history') }}</flux:menu.item>
+                        @endif
+                        @if ($canEdit)
+                            <flux:menu.item icon="pencil-square" wire:click="openWorkoutDetails('exercise', {{ $entry->id }})">{{ __('Edit exercise notes') }}</flux:menu.item>
+                            <flux:menu.item icon="chevron-up" wire:click="moveExercise({{ $entry->id }}, 'up')" :disabled="$loop->first" x-bind:disabled="{{ $loop->first ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move up') }}</flux:menu.item>
+                            <flux:menu.item icon="chevron-down" wire:click="moveExercise({{ $entry->id }}, 'down')" :disabled="$loop->last" x-bind:disabled="{{ $loop->last ? 'true' : 'false' }} || orderingBlocked()">{{ __('Move down') }}</flux:menu.item>
+                            <flux:menu.separator />
+                            <flux:menu.item variant="danger" icon="trash"
+                                x-on:click="$wire.requestRemoveExercise({{ $entry->id }}, hasSetDrafts([{{ implode(', ', $entry->sets->modelKeys()) }}]))"
+                                wire:loading.attr="disabled" wire:target="requestRemoveExercise">{{ __('Remove exercise') }}</flux:menu.item>
+                        @elseif ($canCorrect)
+                            <flux:menu.item icon="pencil-square" wire:click="openCorrection('exercise', {{ $entry->id }})">{{ __('Edit exercise notes') }}</flux:menu.item>
+                        @endif
                     </flux:menu>
                 </flux:dropdown>
             @endif
@@ -57,6 +67,9 @@
 
     @if ($load !== null && $canEdit)
         <flux:text size="sm">{{ __($load['description']) }}</flux:text>
+    @endif
+    @if (! $active && $entry->exercise === null)
+        <flux:text size="sm">{{ __('Catalog instructions are unavailable.') }}</flux:text>
     @endif
     @foreach ([$entry->prescription_notes, $entry->notes] as $note)
         @if ($note !== null)
