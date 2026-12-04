@@ -23,6 +23,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('fitness/body-progress/analytics', 'pages::fitness.progress-analytics')->name('fitness.body-progress.analytics');
         Route::livewire('fitness/exercises', 'pages::fitness.exercises')->name('fitness.exercises');
         Route::livewire('fitness/foods', 'pages::fitness.foods')->name('fitness.foods');
+        Route::livewire('fitness/foods/{food}/servings', 'pages::fitness.food-servings')->whereNumber('food')->name('fitness.foods.servings');
         Route::livewire('fitness/programs', 'pages::fitness.programs')->name('fitness.programs');
         Route::livewire('fitness/programs/{program}', 'pages::fitness.program-builder')->whereNumber('program')->name('fitness.programs.show');
         Route::livewire('fitness/workouts', 'pages::fitness.workouts')->name('fitness.workouts');

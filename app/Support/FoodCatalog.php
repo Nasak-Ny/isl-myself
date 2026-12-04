@@ -49,10 +49,24 @@ final class FoodCatalog
 
     public const MAX_MACRONUTRIENT = '10000';
 
-    public const DECIMAL = 'regex:/\A(?:[0-9]+(?:\.[0-9]{1,3})?|\.[0-9]{1,3})\z/';
+    public const DECIMAL_PATTERN = '/\A(?:[0-9]+(?:\.[0-9]{1,3})?|\.[0-9]{1,3})\z/';
+
+    public const DECIMAL = 'regex:'.self::DECIMAL_PATTERN;
 
     public static function format(string $value): string
     {
         return (string) BigDecimal::of($value)->strippedOfTrailingZeros();
+    }
+
+    public static function quantityLabel(string $value, string $unit): string
+    {
+        $amount = self::format($value);
+        $label = match ($unit) {
+            'serving' => $amount === '1' ? __('serving') : __('servings'),
+            'portion' => $amount === '1' ? __('portion') : __('portions'),
+            default => __($unit),
+        };
+
+        return $amount.' '.$label;
     }
 }

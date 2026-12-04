@@ -137,9 +137,14 @@
                         <flux:text size="sm">{{ __('Estimated values may vary by product or preparation.') }}</flux:text>
                     @endif
                 </div>
-                <flux:modal.close>
-                    <flux:button>{{ __('Close') }}</flux:button>
-                </flux:modal.close>
+                <div class="flex flex-wrap gap-2">
+                    <flux:button :href="route('fitness.foods.servings', $food)" icon-trailing="chevron-right" wire:navigate>
+                        {{ __('Servings and nutrition') }}
+                    </flux:button>
+                    <flux:modal.close>
+                        <flux:button>{{ __('Close') }}</flux:button>
+                    </flux:modal.close>
+                </div>
             </div>
         @endif
     </flux:modal>

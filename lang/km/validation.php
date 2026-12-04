@@ -33,6 +33,7 @@ return [
         'uncompromised' => 'វាល :attribute ត្រូវបានរកឃើញក្នុងទិន្នន័យលេចធ្លាយ។ សូមជ្រើសរើសពាក្យសម្ងាត់ផ្សេង។',
     ],
     'required' => 'សូមបំពេញវាល :attribute។',
+    'required_with' => 'សូមបំពេញវាល :attribute នៅពេលបានបំពេញ :values។',
     'size' => [
         'string' => 'វាល :attribute ត្រូវតែមាន :size តួអក្សរ។',
     ],

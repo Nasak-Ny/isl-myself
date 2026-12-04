@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -54,6 +55,12 @@ class Food extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<FoodServing, $this> */
+    public function servings(): HasMany
+    {
+        return $this->hasMany(FoodServing::class);
+    }
+
     /** @param Builder<Food> $query */
     #[Scope]
     protected function readableBy(Builder $query, User $user): void
@@ -87,21 +94,24 @@ class Food extends Model
 
     public function referenceQuantity(): string
     {
-        $amount = FoodCatalog::format($this->reference_amount);
-        $unit = $this->reference_unit === 'serving'
-            ? ($amount === '1' ? __('serving') : __('servings'))
-            : __($this->reference_unit);
+        return __('Per :quantity', ['quantity' => FoodCatalog::quantityLabel($this->reference_amount, $this->reference_unit)]);
+    }
 
-        return __('Per :quantity', ['quantity' => $amount.' '.$unit]);
+    /** @return array{reference_amount: string, reference_unit: string, reference_label: ?string} */
+    public function referenceBasis(): array
+    {
+        return [
+            'reference_amount' => $this->reference_amount,
+            'reference_unit' => $this->reference_unit,
+            'reference_label' => $this->reference_unit === 'serving' ? $this->reference_label : null,
+        ];
     }
 
     /** @return array<string, ?string> */
     public function nutritionReference(): array
     {
         return [
-            'reference_amount' => $this->reference_amount,
-            'reference_unit' => $this->reference_unit,
-            'reference_label' => $this->reference_unit === 'serving' ? $this->reference_label : null,
+            ...$this->referenceBasis(),
             'calories_kcal' => $this->calories_kcal,
             'protein_g' => $this->protein_g,
             'carbohydrates_g' => $this->carbohydrates_g,
