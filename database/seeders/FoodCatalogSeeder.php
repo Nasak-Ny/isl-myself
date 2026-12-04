@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class FoodCatalogSeeder extends Seeder
 {
+    private const KEY_PREFIX = 'usda-sr-';
+
     /** USDA FoodData Central SR Legacy, April 2018. FDC ID => name, category, kcal, protein, carbs, fat per 100 g. */
     private const FOODS = [
         169757 => ['White long-grain rice, cooked without salt', 'grains_starches', '130', '2.69', '28.17', '0.28'],
@@ -40,11 +42,17 @@ class FoodCatalogSeeder extends Seeder
         171412 => ['Coconut oil', 'oils_fats', '892', '0', '0', '99.06'],
     ];
 
+    /** @return list<string> */
+    public static function catalogKeys(): array
+    {
+        return array_map(static fn (int $id): string => self::KEY_PREFIX.$id, array_keys(self::FOODS));
+    }
+
     public function run(): void
     {
         DB::transaction(function (): void {
             foreach (self::FOODS as $id => [$name, $category, $calories, $protein, $carbohydrates, $fat]) {
-                $key = 'usda-sr-'.$id;
+                $key = self::KEY_PREFIX.$id;
                 $food = Food::query()->whereNull('user_id')->where('catalog_key', $key)->first() ?? new Food;
                 $food->forceFill([
                     'catalog_key' => $key,

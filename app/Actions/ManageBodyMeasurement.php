@@ -20,6 +20,7 @@ class ManageBodyMeasurement
             ['correctedDate' => BodyMeasurement::dateRules()],
             attributes: ['correctedDate' => __('Corrected date')],
         )->validate();
+
         $date = $validated['correctedDate'];
 
         try {

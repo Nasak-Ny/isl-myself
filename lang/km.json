@@ -1055,5 +1055,6 @@
     "Enter at least one known nutritional value.": "បញ្ចូលតម្លៃអាហារូបត្ថម្ភដែលស្គាល់យ៉ាងហោចណាស់មួយ។",
     "Describe what the serving contains.": "ពិពណ៌នាអំពីអ្វីដែលមាននៅក្នុងចំណែកអាហារនេះ។",
     "Add the database record ID, product label details, or other reference.": "បញ្ចូលលេខសម្គាល់កំណត់ត្រា ព័ត៌មានស្លាកផលិតផល ឬប្រភពយោងផ្សេងទៀត។",
-    "Enter a decimal number with up to three decimal places.": "បញ្ចូលលេខទសភាគដែលមានខ្ទង់ទសភាគមិនលើសពីបី។"
+    "Enter a decimal number with up to three decimal places.": "បញ្ចូលលេខទសភាគដែលមានខ្ទង់ទសភាគមិនលើសពីបី។",
+    "Illustration of :food": "រូបភាពតំណាងឱ្យ :food"
 }

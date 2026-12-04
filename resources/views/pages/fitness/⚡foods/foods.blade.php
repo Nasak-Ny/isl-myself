@@ -43,11 +43,14 @@
             @php($name = $food->displayName(app()->getLocale()))
             <flux:card wire:key="food-{{ $food->id }}" data-food-id="{{ $food->id }}" class="flex min-w-0 flex-col gap-3 p-4!">
                 <header class="flex min-w-0 items-start justify-between gap-2">
-                    <div class="min-w-0 space-y-1">
-                        <flux:heading level="2" class="wrap-anywhere">{{ $name }}</flux:heading>
-                        <flux:text size="sm" class="wrap-anywhere">
-                            {{ __(FoodCatalog::CATEGORIES[$food->category]) }} @if (filled($food->brand)) · {{ $food->brand }} @endif
-                        </flux:text>
+                    <div class="flex min-w-0 flex-1 items-center gap-3">
+                        <x-food-image :$food />
+                        <div class="min-w-0 space-y-1">
+                            <flux:heading level="2" class="wrap-anywhere">{{ $name }}</flux:heading>
+                            <flux:text size="sm" class="wrap-anywhere">
+                                {{ __(FoodCatalog::CATEGORIES[$food->category]) }} @if (filled($food->brand)) · {{ $food->brand }} @endif
+                            </flux:text>
+                        </div>
                     </div>
                     <flux:dropdown align="end">
                         <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" :aria-label="__('Actions for :item', ['item' => $name])" />
@@ -107,13 +110,16 @@
         @if ($this->selectedFood !== null)
             @php($food = $this->selectedFood)
             <div class="min-w-0 space-y-4">
-                <div class="space-y-1">
-                    <flux:heading id="food-details-heading" level="2" size="lg" class="wrap-anywhere">{{ $food->displayName(app()->getLocale()) }}</flux:heading>
-                    <flux:text class="wrap-anywhere">{{ __(FoodCatalog::CATEGORIES[$food->category]) }} @if (filled($food->brand)) · {{ $food->brand }} @endif</flux:text>
+                <div class="flex min-w-0 flex-col gap-4 sm:flex-row-reverse sm:items-start">
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <flux:heading id="food-details-heading" level="2" size="lg" class="wrap-anywhere">{{ $food->displayName(app()->getLocale()) }}</flux:heading>
+                        <flux:text class="wrap-anywhere">{{ __(FoodCatalog::CATEGORIES[$food->category]) }} @if (filled($food->brand)) · {{ $food->brand }} @endif</flux:text>
+                        @if (filled($food->description))
+                            <flux:text class="wrap-anywhere whitespace-pre-line">{{ $food->description }}</flux:text>
+                        @endif
+                    </div>
+                    <x-food-image :$food size="detail" class="self-center sm:self-start" />
                 </div>
-                @if (filled($food->description))
-                    <flux:text class="wrap-anywhere whitespace-pre-line">{{ $food->description }}</flux:text>
-                @endif
                 @include('fitness.food-nutrients', ['food' => $food])
                 <div class="space-y-2 border-t border-zinc-200 pt-3 dark:border-white/10">
                     <flux:heading level="3">{{ __('Nutrition source') }}</flux:heading>

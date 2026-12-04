@@ -147,7 +147,7 @@ new #[Title('Food Library')] class extends Component
 
         return $query->orderBy('id')->paginate(15, [
             'id', 'user_id', 'name', 'name_km', 'brand', 'category', 'reference_amount', 'reference_unit', 'reference_label',
-            'calories_kcal', 'protein_g', 'carbohydrates_g', 'fat_g', 'is_estimated', 'archived_at',
+            'calories_kcal', 'protein_g', 'carbohydrates_g', 'fat_g', 'is_estimated', 'archived_at', 'image_path',
         ]);
     }
 

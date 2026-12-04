@@ -24,6 +24,9 @@ Public deployment requirements remain open, including production authentication 
 4. Confirm that the connection belongs to your development environment, then run `php artisan migrate --no-interaction`. Run `npm run build` to generate the frontend assets.
 5. To populate or refresh the shared Exercise Library explicitly, run `php artisan db:seed --class=ExerciseCatalogSeeder --no-interaction` against the intended development database. The seeder can be rerun and preserves personal exercises.
 6. To populate or refresh the Food Library explicitly, run `php artisan db:seed --class=FoodCatalogSeeder --no-interaction` after migrating. The starter catalog contains 28 USDA references. The seeder can be rerun and preserves private foods. [USDA FoodData Central SR Legacy download](https://fdc.nal.usda.gov/download-datasets/)
+7. To install starter Food Library illustrations on a fresh database, run `php artisan storage:link --no-interaction` if the public storage link is absent, then run `php artisan db:seed --class=FoodCatalogImageSeeder --no-interaction`. On an existing database with the starter foods, apply the migration in step 4 and run the image seeder directly. It preserves existing runtime files and image associations.
+
+The 28 starter PNGs in `database/seeders/assets/foods` are developer-supplied AI-generated food illustrations. Use them for visual identification. Nutritional values and reference quantities come from the catalog records. Runtime files under `storage/app/public/foods` and the `public/storage` link are ignored by Git.
 
 Keep credentials and generated keys in local or deployment configuration. Commit only example settings and placeholders.
 

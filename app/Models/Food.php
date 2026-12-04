@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property string $reference_amount
@@ -70,6 +71,18 @@ class Food extends Model
     public function displayName(string $locale): string
     {
         return $locale === 'km' && filled($this->name_km) ? $this->name_km : $this->name;
+    }
+
+    public function imageUrl(): ?string
+    {
+        $path = $this->image_path;
+        if (! $this->isShared() || $path === null || ! preg_match('~\Afoods/[a-z0-9][a-z0-9_-]{0,149}\.png\z~', $path)) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+
+        return $disk->fileExists($path) ? $disk->url($path) : null;
     }
 
     public function referenceQuantity(): string
