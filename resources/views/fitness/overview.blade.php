@@ -1,7 +1,7 @@
 @use('App\Models\FitnessPhase')
 @use('App\Support\DateDisplay')
 
-@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']))
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']) && ! isset($fitness['foodLibrary']))
     <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
         <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
         <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
@@ -85,6 +85,19 @@
                     <flux:text>{{ __('Build and manage private, reusable workout routines.') }}</flux:text>
                 @endif
                 <flux:button :href="$workoutPrograms['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($workoutPrograms['name'])]) }}</flux:button>
+            </flux:card>
+        @endif
+        @if ($fitness['foodLibrary'] !== null && ($workspace || ! ($fitness['measurements'] || $fitness['goals'] || $fitness['phase'] || $fitness['profile'])))
+            @php($foodLibrary = $fitness['foodLibrary'])
+            <flux:card data-fitness-module="foods" class="flex min-w-0 flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex items-center gap-2">
+                    <flux:icon :name="$foodLibrary['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                    <flux:heading :level="$workspace ? '2' : '3'">{{ __($foodLibrary['name']) }}</flux:heading>
+                </div>
+                @if ($workspace)
+                    <flux:text>{{ __('Browse shared foods and manage your private food catalog.') }}</flux:text>
+                @endif
+                <flux:button :href="$foodLibrary['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($foodLibrary['name'])]) }}</flux:button>
             </flux:card>
         @endif
     </div>

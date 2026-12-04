@@ -26,6 +26,8 @@ final class FeatureRegistry
 
     public const WORKOUTS = 'workouts';
 
+    public const FOOD_LIBRARY = 'food_library';
+
     /** @return array<string, Feature> */
     public function all(): array
     {

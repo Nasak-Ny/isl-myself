@@ -23,6 +23,7 @@ new #[Title('My Modules')] class extends Component {
     public mixed $showExerciseLibrary = false;
     public mixed $showWorkoutPrograms = false;
     public mixed $showWorkouts = false;
+    public mixed $showFoodLibrary = false;
 
     public function mount(FeatureRegistry $registry): void
     {
@@ -39,6 +40,7 @@ new #[Title('My Modules')] class extends Component {
         $this->showExerciseLibrary = isset($selected[FeatureRegistry::EXERCISE_LIBRARY]);
         $this->showWorkoutPrograms = isset($selected[FeatureRegistry::WORKOUT_PROGRAMS]);
         $this->showWorkouts = isset($selected[FeatureRegistry::WORKOUTS]);
+        $this->showFoodLibrary = isset($selected[FeatureRegistry::FOOD_LIBRARY]);
     }
 
     #[Computed]
@@ -98,6 +100,7 @@ new #[Title('My Modules')] class extends Component {
                 'showExerciseLibrary' => ['required', 'boolean:strict'],
                 'showWorkoutPrograms' => ['required', 'boolean:strict'],
                 'showWorkouts' => ['required', 'boolean:strict'],
+                'showFoodLibrary' => ['required', 'boolean:strict'],
             ],
             attributes: [
                 'showHealthFitness' => __('Workspace visibility'),
@@ -108,6 +111,7 @@ new #[Title('My Modules')] class extends Component {
                 'showExerciseLibrary' => __('Exercise Library visibility'),
                 'showWorkoutPrograms' => __('Workout Programs visibility'),
                 'showWorkouts' => __('Workouts visibility'),
+                'showFoodLibrary' => __('Food Library visibility'),
             ],
         );
 
@@ -122,6 +126,7 @@ new #[Title('My Modules')] class extends Component {
             $registry->setVisibility($user, FeatureRegistry::EXERCISE_LIBRARY, $validated['showExerciseLibrary']);
             $registry->setVisibility($user, FeatureRegistry::WORKOUT_PROGRAMS, $validated['showWorkoutPrograms']);
             $registry->setVisibility($user, FeatureRegistry::WORKOUTS, $validated['showWorkouts']);
+            $registry->setVisibility($user, FeatureRegistry::FOOD_LIBRARY, $validated['showFoodLibrary']);
         });
 
         Flux::toast(variant: 'success', text: __('Module preferences saved.'));
@@ -185,6 +190,11 @@ new #[Title('My Modules')] class extends Component {
                     wire:model="showWorkouts"
                     :label="__('Show :domain in my workspace', ['domain' => __('Workouts')])"
                     :description="__('The workout link appears when both Workouts and Health & Fitness are shown.')"
+                />
+                <flux:switch
+                    wire:model="showFoodLibrary"
+                    :label="__('Show :domain in my workspace', ['domain' => __('Food Library')])"
+                    :description="__('The food link appears when both Food Library and Health & Fitness are shown.')"
                 />
             </flux:card>
 

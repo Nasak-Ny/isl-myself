@@ -17,9 +17,11 @@ return [
     'integer' => 'វាល :attribute ត្រូវតែជាចំនួនគត់។',
     'lowercase' => 'វាល :attribute ត្រូវតែជាអក្សរតូច។',
     'max' => [
+        'numeric' => 'វាល :attribute មិនអាចធំជាង :max បានទេ។',
         'string' => 'វាល :attribute មិនអាចវែងលើសពី :max តួអក្សរទេ។',
     ],
     'min' => [
+        'numeric' => 'វាល :attribute ត្រូវតែមានតម្លៃយ៉ាងតិច :min។',
         'string' => 'វាល :attribute ត្រូវតែមានយ៉ាងតិច :min តួអក្សរ។',
     ],
     'numeric' => 'វាល :attribute ត្រូវតែជាលេខ។',

@@ -83,5 +83,15 @@ return [
             'route' => 'fitness.workouts',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::FOOD_LIBRARY => [
+            'name' => 'Food Library',
+            'description' => 'Browse shared foods and manage your private food catalog.',
+            'icon' => 'shopping-bag',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.foods',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];

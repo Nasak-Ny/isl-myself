@@ -11,7 +11,7 @@ test('existing accounts see the workspace default without saving preference rows
 
     $visible = app(FeatureRegistry::class)->visibleTo($user);
 
-    expect(array_keys($visible))->toBe([FeatureRegistry::HEALTH_FITNESS, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS]);
+    expect(array_keys($visible))->toBe([FeatureRegistry::HEALTH_FITNESS, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY]);
     expect($visible[FeatureRegistry::HEALTH_FITNESS])
         ->toHaveKey('route', 'fitness.index')
         ->toHaveKey('ability', 'access-fitness');
@@ -58,7 +58,7 @@ test('released modules follow defaults and saved overrides when their parent dom
     $registry->setVisibility($user, 'test_opt_in', true);
     $registry->setVisibility($user, 'test_opt_out', false);
 
-    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, 'test_default_visible', 'test_opt_in']);
+    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, 'test_default_visible', 'test_opt_in']);
 });
 
 test('hiding and restoring a domain preserves individual module choices', function () {
@@ -79,7 +79,7 @@ test('hiding and restoring a domain preserves individual module choices', functi
 
     $registry->setVisibility($user, $domain, true);
 
-    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, 'test_enabled']);
+    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, 'test_enabled']);
     expect($enabled->refresh()->is_enabled)->toBeTrue();
     expect($hidden->refresh()->is_enabled)->toBeFalse();
     $this->assertDatabaseCount('user_feature_preferences', 2);

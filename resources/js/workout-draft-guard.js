@@ -1,9 +1,11 @@
-function normalize(field, value) {
+const editorSelector = ':is([data-program-form], [data-food-form])';
+
+function normalize(field, value, decimalFields) {
     if (value == null) return '';
     if (typeof value !== 'string' && typeof value !== 'number') return value;
 
     const text = String(value).replace(/\r\n?/g, '\n').trim();
-    if (field !== 'planned_load' && field !== 'load') return text;
+    if (!decimalFields.includes(field)) return text;
 
     const decimal = text.match(/^([+-]?)(\d*)(?:\.(\d+))?$/);
     if (!decimal || (!decimal[2] && !decimal[3])) return text;
@@ -15,14 +17,14 @@ function normalize(field, value) {
     return sign + whole + (fraction ? '.' + fraction : '');
 }
 
-export function draftValuesChanged(baseline, draft) {
+export function draftValuesChanged(baseline, draft, decimalFields = ['planned_load', 'load']) {
     return Object.entries(baseline).some(([field, original]) => {
-        return normalize(field, draft?.[field]) !== normalize(field, original);
+        return normalize(field, draft?.[field], decimalFields) !== normalize(field, original, decimalFields);
     });
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('workoutDraftGuard', (closeAction) => ({
+    window.Alpine.data('workoutDraftGuard', (closeAction, decimalFields) => ({
         confirmation: null,
         closing: false,
         returnFocus: null,
@@ -37,7 +39,7 @@ document.addEventListener('alpine:init', () => {
             if (!baseline) return false;
 
             const draft = this.$wire.$get(baseline.property);
-            const fieldsChanged = draftValuesChanged(baseline.values, draft);
+            const fieldsChanged = draftValuesChanged(baseline.values, draft, decimalFields);
 
             if (fieldsChanged || baseline.property !== 'prescription') return fieldsChanged;
 
@@ -50,7 +52,7 @@ document.addEventListener('alpine:init', () => {
             if (this.closing || this.confirmation) return;
             if (!this.isDirty()) return this.finishClose(action, destination);
 
-            const dialog = this.editorScope.querySelector('[data-program-form] > dialog[open]');
+            const dialog = this.editorScope.querySelector(`${editorSelector} > dialog[open]`);
             if (!dialog) return;
 
             this.confirmation = {
@@ -69,7 +71,7 @@ document.addEventListener('alpine:init', () => {
         continueEditing() {
             const {focus, label} = this.confirmation;
             this.confirmation = null;
-            const dialog = this.editorScope.querySelector('[data-program-form] > dialog[open]');
+            const dialog = this.editorScope.querySelector(`${editorSelector} > dialog[open]`);
             if (!dialog) return;
 
             dialog.setAttribute('aria-labelledby', label);
@@ -97,7 +99,7 @@ document.addEventListener('alpine:init', () => {
 
         handleEditorClose(event) {
             const dialog = event.target;
-            if (!dialog.matches('dialog') || !dialog.parentElement?.hasAttribute('data-program-form')) return;
+            if (!dialog.matches('dialog') || !dialog.parentElement?.matches(editorSelector)) return;
 
             if (this.confirmation?.label) dialog.setAttribute('aria-labelledby', this.confirmation.label);
             this.confirmation = null;
