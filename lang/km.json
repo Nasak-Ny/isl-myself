@@ -968,5 +968,9 @@
     "Added external load-volume": "បរិមាណទម្ងន់បន្ថែមពីខាងក្រៅ",
     "Load-volume adds recorded load × repetitions for each eligible set using its saved convention.": "បរិមាណទម្ងន់ហាត់គឺផលបូកនៃទម្ងន់ដែលបានកត់ត្រា × ចំនួនដងសម្រាប់សិតនីមួយៗ តាមរបៀបកត់ត្រាដែលបានរក្សាទុក។",
     "Workload per workout": "បរិមាណហាត់ក្នុងការហាត់នីមួយៗ",
-    "Load-volume period comparison": "ការប្រៀបធៀបបរិមាណទម្ងន់ហាត់តាមរយៈពេល"
+    "Load-volume period comparison": "ការប្រៀបធៀបបរិមាណទម្ងន់ហាត់តាមរយៈពេល",
+    "Recent completed workouts": "ការហាត់ដែលបានបញ្ចប់ថ្មីៗ",
+    "Latest completed workout": "ការហាត់ដែលបានបញ្ចប់ចុងក្រោយ",
+    "Finish a workout to see it here.": "បញ្ចប់ការហាត់មួយ ដើម្បីឃើញវានៅទីនេះ។",
+    "Workout shortcuts": "ផ្លូវកាត់សម្រាប់ការហាត់ប្រាណ"
 }

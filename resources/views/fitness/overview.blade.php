@@ -1,7 +1,7 @@
 @use('App\Models\FitnessPhase')
 @use('App\Support\DateDisplay')
 
-@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']))
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']))
     <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
         <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
         <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
@@ -9,6 +9,9 @@
     </flux:card>
 @else
     <div class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+        @if ($fitness['workouts'] !== null)
+            @include('fitness.overview-workouts', ['workouts' => $fitness['workouts']])
+        @endif
         @if ($fitness['measurements'] !== null)
             @include('fitness.overview-measurements', ['measurements' => $fitness['measurements'], 'units' => $fitness['units']])
         @endif

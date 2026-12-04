@@ -6,6 +6,7 @@ use App\Models\BodyMeasurement;
 use App\Models\FitnessPhase;
 use App\Models\Goal;
 use App\Models\User;
+use App\Models\WorkoutSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-import-type Period from MeasurementAnalytics
  * @phpstan-import-type Reading from MeasurementAnalytics
  * @phpstan-import-type Statistics from MeasurementAnalytics
+ * @phpstan-import-type ActivitySummary from WorkoutAnalytics
+ * @phpstan-import-type ActivityWeek from WorkoutAnalytics
  *
  * @phpstan-type GoalSummary array{link: ModuleLink, count: int, items: list<Goal>, progress: array<int, Current>}
  * @phpstan-type RecentRecord array{date: CarbonImmutable, primary: array<string, string>, additional: int}
@@ -23,10 +26,15 @@ use Illuminate\Support\Facades\Gate;
  *     link: ModuleLink, latest: array<string, Reading|null>, recent: list<RecentRecord>,
  *     latestDate: ?CarbonImmutable, period: ?Period, trends: array<string, Statistics|null>
  * }
+ * @phpstan-type WorkoutSummary array{
+ *     link: ModuleLink, active: ?WorkoutSession, canStart: bool, recent: list<WorkoutSession>,
+ *     period: Period, count: int, statistics: ?ActivitySummary, weeks: array<string, ActivityWeek>
+ * }
  * @phpstan-type Summary array{
  *     profile: array{link: ModuleLink, hasDetails: bool}|null, goals: GoalSummary|null,
  *     phase: array{link: ModuleLink, current: ?FitnessPhase, elapsedDays: ?int}|null,
- *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null, units: string,
+ *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null,
+ *     workouts: WorkoutSummary|null, units: string,
  *     shortcuts: array{log: bool, createGoal: bool, startPhase: bool}
  * }
  */
@@ -49,6 +57,7 @@ final class FitnessDashboard
         $goalsLink = $modules['fitness.goals'] ?? null;
         $phaseLink = $modules['fitness.phases'] ?? null;
         $bodyLink = $modules['fitness.body-progress'] ?? null;
+        $workoutsLink = $modules['fitness.workouts'] ?? null;
         $localDate ??= $user->preferences->localDate();
         $today = $localDate->toDateString();
         $phase = $phaseLink === null ? null : $user->fitnessPhases()->active()
@@ -62,12 +71,49 @@ final class FitnessDashboard
             'measurements' => $bodyLink === null ? null : $this->measurements($user, $bodyLink, $localDate, $workspace),
             'exerciseLibrary' => $modules['fitness.exercises'] ?? null,
             'workoutPrograms' => $modules['fitness.programs'] ?? null,
+            'workouts' => $workoutsLink !== null && $gate->allows('viewAny', WorkoutSession::class)
+                ? $this->workouts($user, $workoutsLink, $localDate, $workspace)
+                : null,
             'units' => $user->preferences->measurement_system,
             'shortcuts' => [
                 'log' => ! $workspace && $bodyLink !== null && $gate->allows('create', BodyMeasurement::class),
                 'createGoal' => ! $workspace && $goalsLink !== null && $gate->allows('create', Goal::class),
                 'startPhase' => ! $workspace && $phaseLink !== null && $phase === null && $gate->allows('create', FitnessPhase::class),
             ],
+        ];
+    }
+
+    /**
+     * @param  ModuleLink  $link
+     * @return WorkoutSummary
+     */
+    private function workouts(User $user, array $link, CarbonImmutable $localDate, bool $workspace): array
+    {
+        $period = MeasurementAnalytics::preset($localDate, $workspace ? 30 : 7);
+        $activity = $workspace ? WorkoutAnalytics::activity($user, $period) : null;
+        $active = $user->workoutSessions()->where('active_slot', 1)
+            ->select(['id', 'user_id', 'status', 'name', 'workout_date'])
+            ->withCount([
+                'sets as completed_sets' => fn ($sets) => $sets->where('workout_sets.status', 'completed'),
+                'sets as pending_sets' => fn ($sets) => $sets->where('workout_sets.status', 'pending'),
+                'sets as skipped_sets' => fn ($sets) => $sets->where('workout_sets.status', 'skipped'),
+            ])->first();
+        $recent = $user->workoutSessions()->where('status', 'completed')
+            ->select(['id', 'name', 'workout_date', 'started_at', 'completed_at'])
+            ->withCount(['sets as working_sets' => fn ($sets) => $sets->where('workout_sets.status', 'completed')
+                ->where('workout_sets.set_type', 'working')])
+            ->latest('workout_date')->latest('completed_at')->latest('id')
+            ->limit($workspace ? self::SUMMARY_LIMIT : 1)->get();
+
+        return [
+            'link' => $link,
+            'active' => $active !== null && Gate::forUser($user)->allows('update', $active) ? $active : null,
+            'canStart' => $active === null,
+            'recent' => array_values($recent->all()),
+            'period' => $period,
+            'count' => $activity['summary']['workouts'] ?? WorkoutAnalytics::completedCount($user, $period),
+            'statistics' => $activity['summary'] ?? null,
+            'weeks' => $activity['weeks'] ?? [],
         ];
     }
 

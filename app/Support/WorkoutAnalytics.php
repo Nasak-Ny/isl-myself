@@ -46,6 +46,12 @@ final class WorkoutAnalytics
 
     private const EMPTY_WORKLOAD = ['volume_cents' => 0, 'reps' => 0, 'seconds' => 0, 'sets' => 0];
 
+    /** @param Period $period */
+    public static function completedCount(User $owner, array $period): int
+    {
+        return self::inPeriod(self::completedSessions($owner), $period)->count();
+    }
+
     /**
      * @param  Period  $period
      * @return array{
@@ -56,8 +62,7 @@ final class WorkoutAnalytics
      */
     public static function activity(User $owner, array $period): array
     {
-        $sessions = self::inPeriod(WorkoutSession::query()->where('workout_sessions.user_id', $owner->id)
-            ->where('workout_sessions.status', 'completed'), $period);
+        $sessions = self::inPeriod(self::completedSessions($owner), $period);
         $date = self::DATE;
         $elapsed = match ($sessions->getModel()->getConnection()->getDriverName()) {
             'sqlite' => "CAST(strftime('%s', completed_at) AS INTEGER) - CAST(strftime('%s', started_at) AS INTEGER)",
@@ -277,6 +282,13 @@ final class WorkoutAnalytics
         $reps = $metric === 'seconds' ? '0' : 'SUM(actuals.reps)';
 
         return $query->selectRaw("$volume AS volume_cents, $seconds AS seconds, $reps AS reps, COUNT(*) AS sets");
+    }
+
+    /** @return Builder<WorkoutSession> */
+    private static function completedSessions(User $owner): Builder
+    {
+        return WorkoutSession::query()->where('workout_sessions.user_id', $owner->id)
+            ->where('workout_sessions.status', 'completed');
     }
 
     /**
