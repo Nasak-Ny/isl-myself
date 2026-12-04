@@ -79,8 +79,11 @@ class WorkoutSession extends Model
 
     public function elapsedLabel(): string
     {
-        $seconds = $this->elapsedSeconds();
+        return self::durationLabel($this->elapsedSeconds());
+    }
 
+    public static function durationLabel(int $seconds): string
+    {
         return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
     }
 }

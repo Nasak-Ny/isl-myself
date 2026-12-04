@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('fitness/workouts/history', 'pages::fitness.workout-history')->name('fitness.workouts.history');
         Route::livewire('fitness/workouts/progression', 'pages::fitness.workout-progression')->name('fitness.workouts.progression');
         Route::livewire('fitness/workouts/records', 'pages::fitness.personal-records')->name('fitness.workouts.records');
+        Route::livewire('fitness/workouts/analytics', 'pages::fitness.workout-analytics')->name('fitness.workouts.analytics');
         Route::livewire('fitness/workouts/exercises/{exercise}/history', 'pages::fitness.exercise-history')->whereNumber('exercise')->name('fitness.workouts.exercises.history');
         Route::livewire('fitness/workouts/{session}', 'pages::fitness.workout-session')->whereNumber('session')->name('fitness.workouts.show');
     });

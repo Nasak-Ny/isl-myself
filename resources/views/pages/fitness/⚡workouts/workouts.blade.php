@@ -11,6 +11,7 @@
             <flux:button :href="route('fitness.workouts.history')" icon="clock" wire:navigate>{{ __('Workout history') }}</flux:button>
             <flux:button :href="route('fitness.workouts.progression')" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>
             <flux:button :href="route('fitness.workouts.records')" icon="trophy" wire:navigate>{{ __('Personal records') }}</flux:button>
+            <flux:button :href="route('fitness.workouts.analytics')" icon="chart-bar-square" wire:navigate>{{ __('Workout analytics') }}</flux:button>
             @unless ($this->activeWorkout)
                 <flux:button variant="primary" icon="plus" wire:click="startEmpty" wire:loading.attr="disabled" wire:target="startEmpty,startProgramDay">{{ __('Start empty workout') }}</flux:button>
             @endunless
