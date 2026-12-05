@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ManageFoodDiaryEntry;
+use App\Livewire\FoodDiaryPage;
 use App\Models\Food;
 use App\Models\FoodDiaryEntry;
 use App\Models\FoodServing;
@@ -9,27 +10,23 @@ use App\Support\FoodCatalog;
 use App\Support\FoodDiaryTotals;
 use App\Support\FoodNutritionCalculator;
 use Carbon\CarbonImmutable;
-use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
-use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 
-new #[Title('Food Diary')] class extends Component
+new #[Title('Food Diary')] class extends FoodDiaryPage
 {
     use WithoutUrlPagination, WithPagination;
 
     private const FILTERS = ['search' => '', 'category' => '', 'source' => 'all'];
-
-    #[Locked]
-    public int $ownerId;
 
     #[Locked]
     public string $diaryDate;
@@ -44,12 +41,7 @@ new #[Title('Food Diary')] class extends Component
 
     private bool $checkedFilters = false;
 
-    public array $draft = [];
-
     public mixed $quantityUnit = '';
-
-    #[Locked]
-    public ?array $editorBaseline = null;
 
     #[Locked]
     public bool $choosingFood = false;
@@ -57,25 +49,28 @@ new #[Title('Food Diary')] class extends Component
     #[Locked]
     public ?array $selection = null;
 
-    #[Locked]
-    public ?array $pendingRemoval = null;
-
     public function mount(): void
     {
-        Gate::authorize('viewAny', FoodDiaryEntry::class);
-        $this->ownerId = Auth::id();
+        parent::mount();
         $this->diaryDate = $this->today;
-    }
+        $requestedDate = request()->query('date');
+        if ($requestedDate === null) {
+            return;
+        }
 
-    public function hydrate(): void
-    {
-        $this->owner();
-    }
+        $owner = $this->owner();
+        try {
+            $date = app(ManageFoodDiaryEntry::class)->validateDate($owner, $requestedDate, allowExistingDate: true);
+            if ($date > $this->today && ! $owner->foodDiaryEntries()->where('diary_date', $date)->exists()) {
+                $this->addError('diaryDate', __('Choose today or an earlier date.'));
 
-    #[Computed]
-    public function today(): string
-    {
-        return $this->owner()->preferences->localDate()->toDateString();
+                return;
+            }
+
+            $this->diaryDate = $date;
+        } catch (ValidationException $exception) {
+            $this->setErrorBag($exception->errors());
+        }
     }
 
     public function chooseDate(mixed $date, ManageFoodDiaryEntry $action): void
@@ -116,7 +111,7 @@ new #[Title('Food Diary')] class extends Component
         foreach (array_keys(FoodDiaryEntry::MEALS) as $meal) {
             $meals[$meal] = $owner->foodDiaryEntries()
                 ->where('diary_date', $this->diaryDate)->where('meal_type', $meal)
-                ->with(['food' => fn ($foods) => $foods->whereNull('user_id')->whereNull('archived_at')])
+                ->withSharedImage()
                 ->orderBy('id')->paginate(10, pageName: $meal.'Page');
         }
 
@@ -134,7 +129,8 @@ new #[Title('Food Diary')] class extends Component
         $this->quantityUnit = '';
         $this->choosingFood = true;
         $this->draft = ['quantity' => '', 'meal_type' => $meal, 'notes' => null];
-        $this->openEditor(['token' => (string) Str::uuid()]);
+        $this->refreshPreview();
+        $this->openEditor(['token' => (string) Str::uuid()], $this->diaryDate);
     }
 
     public function updatedFilterInput(): void
@@ -325,19 +321,16 @@ new #[Title('Food Diary')] class extends Component
     #[Computed]
     public function preview(): ?array
     {
+        if (isset($this->editorBaseline['id'])) {
+            return parent::preview();
+        }
+
         $quantity = $this->draft['quantity'] ?? null;
         if (! is_string($quantity)) {
             return null;
         }
 
         try {
-            if (isset($this->editorBaseline['id'])) {
-                $entry = $this->editingEntry;
-
-                return $entry === null ? null : FoodNutritionCalculator::calculateFromSnapshot(
-                    $entry->food_snapshot, $quantity, $entry->quantity_unit, $entry->serving_snapshot,
-                );
-            }
             if ($this->sourceChanged || ! is_string($this->quantityUnit)) {
                 return null;
             }
@@ -348,89 +341,28 @@ new #[Title('Food Diary')] class extends Component
         }
     }
 
-    public function editEntry(int $id): void
-    {
-        $entry = $this->findEntry($id, 'update');
-        $this->selection = null;
-        $this->choosingFood = false;
-        $this->draft = ['quantity' => FoodCatalog::format($entry->quantity), 'meal_type' => $entry->meal_type, 'notes' => $entry->notes];
-        $this->openEditor(['id' => $entry->id, 'snapshot' => $entry->snapshot()]);
-    }
-
-    #[Computed]
-    public function editingEntry(): ?FoodDiaryEntry
-    {
-        if (! isset($this->editorBaseline['id'])) {
-            return null;
-        }
-        $entry = $this->owner()->foodDiaryEntries()->where('diary_date', $this->editorBaseline['date'])->find($this->editorBaseline['id']);
-        if ($entry !== null) {
-            Gate::authorize('update', $entry);
-        }
-
-        return $entry;
-    }
-
     public function saveEntry(ManageFoodDiaryEntry $action): void
     {
+        if (isset($this->editorBaseline['id'])) {
+            parent::saveEntry($action);
+
+            return;
+        }
+
         $owner = $this->owner();
         $baseline = $this->editorBaseline;
         abort_if($baseline === null || $this->choosingFood, 404);
-        if (isset($baseline['id'])) {
-            $action->update($owner, $baseline['date'], $baseline['id'], $baseline['snapshot'], $this->draft);
-        } else {
-            abort_unless($this->selection !== null && is_string($this->quantityUnit), 422);
-            $action->create($owner, $baseline['date'], $baseline['token'], $this->selection, $this->quantityUnit, $this->draft);
-        }
-        $this->closeForm();
-        $this->refreshMeals();
-        Flux::toast(variant: 'success', text: __('Diary entry saved.'));
+        abort_unless($this->selection !== null && is_string($this->quantityUnit), 422);
+        $action->create($owner, $baseline['date'], $baseline['token'], $this->selection, $this->quantityUnit, $this->draft);
+        $this->finishSave();
     }
 
     public function closeForm(): void
     {
-        $this->owner();
-        $this->editorBaseline = $this->selection = null;
+        parent::closeForm();
+        $this->selection = null;
         $this->choosingFood = false;
-        $this->resetValidation();
         $this->refreshPreview();
-        unset($this->editingEntry);
-        Flux::modal('diary-entry')->close();
-    }
-
-    public function confirmRemoval(int $id): void
-    {
-        $entry = $this->findEntry($id, 'delete');
-        $this->resetValidation();
-        $this->pendingRemoval = ['id' => $id, 'date' => $this->diaryDate, 'snapshot' => $entry->snapshot(), 'name' => $entry->displayName(app()->getLocale())];
-        Flux::modal('remove-diary-entry')->show();
-    }
-
-    public function removeEntry(ManageFoodDiaryEntry $action): void
-    {
-        $owner = $this->owner();
-        $pending = $this->pendingRemoval;
-        abort_if($pending === null, 404);
-        $action->remove($owner, $pending['date'], $pending['id'], $pending['snapshot']);
-        $this->pendingRemoval = null;
-        $this->refreshMeals();
-        Flux::modal('remove-diary-entry')->close();
-        Flux::toast(variant: 'success', text: __('Diary entry removed.'));
-    }
-
-    public function cancelRemoval(): void
-    {
-        $this->owner();
-        $this->pendingRemoval = null;
-    }
-
-    private function openEditor(array $identity): void
-    {
-        $this->resetValidation();
-        $this->editorBaseline = [...$identity, 'date' => $this->diaryDate, 'property' => 'draft', 'values' => $this->draft];
-        $this->refreshPreview();
-        unset($this->editingEntry);
-        Flux::modal('diary-entry')->show();
     }
 
     private function refreshPreview(): void
@@ -438,7 +370,7 @@ new #[Title('Food Diary')] class extends Component
         unset($this->selectedFood, $this->selectedServing, $this->sourceChanged, $this->preview, $this->portionOptions, $this->quantityUnits);
     }
 
-    private function refreshMeals(): void
+    protected function refreshEntries(): void
     {
         unset($this->meals, $this->totals);
         foreach ($this->meals as $meal => $entries) {
@@ -449,20 +381,9 @@ new #[Title('Food Diary')] class extends Component
         }
     }
 
-    private function findEntry(int $id, string $ability): FoodDiaryEntry
+    /** @return Builder<FoodDiaryEntry> */
+    protected function entryQuery(User $owner): Builder
     {
-        $entry = $this->owner()->foodDiaryEntries()->where('diary_date', $this->diaryDate)->findOrFail($id);
-        Gate::authorize($ability, $entry);
-
-        return $entry;
-    }
-
-    private function owner(): User
-    {
-        Gate::authorize('viewAny', FoodDiaryEntry::class);
-        $user = Auth::user();
-        abort_unless($user->id === $this->ownerId, 403);
-
-        return $user;
+        return parent::entryQuery($owner)->where('diary_date', $this->diaryDate);
     }
 };

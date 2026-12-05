@@ -8,6 +8,7 @@ use App\Models\FoodServing;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodNutritionCalculator;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -69,22 +70,32 @@ class ManageFoodDiaryEntry
     }
 
     /** @param array<string, mixed> $draft */
-    public function update(User $user, string $date, int $id, string $snapshot, array $draft): void
+    public function update(User $user, string $date, int $id, string $snapshot, array $draft, bool $correctDate = false): void
     {
-        DB::transaction(function () use ($user, $date, $id, $snapshot, $draft): void {
+        DB::transaction(function () use ($user, $date, $id, $snapshot, $draft, $correctDate): void {
             $entry = $this->lockedEntry($user, $date, $id, $snapshot, 'update');
-            $values = $this->validateDraft($draft);
+            $values = $this->validateDraft($draft, $correctDate ? $user : null);
 
-            try {
-                $calculation = FoodNutritionCalculator::calculateFromSnapshot(
-                    $entry->food_snapshot, $values['quantity'], $entry->quantity_unit, $entry->serving_snapshot,
-                );
-            } catch (InvalidArgumentException) {
-                $this->invalidQuantity();
+            $entry->forceFill([
+                'diary_date' => $values['diary_date'] ?? $date,
+                'meal_type' => $values['meal_type'],
+                'notes' => $values['notes'],
+            ]);
+            if ($entry->quantity !== (string) BigDecimal::of($values['quantity'])->toScale(3)) {
+                try {
+                    $calculation = FoodNutritionCalculator::calculateFromSnapshot(
+                        $entry->food_snapshot, $values['quantity'], $entry->quantity_unit, $entry->serving_snapshot,
+                    );
+                } catch (InvalidArgumentException) {
+                    $this->invalidQuantity();
+                }
+                $entry->forceFill($this->calculatedValues($calculation));
             }
 
-            $correction = $entry->quantity === $calculation['quantity'] ? [] : $this->calculatedValues($calculation);
-            $entry->forceFill([...$correction, 'meal_type' => $values['meal_type'], 'notes' => $values['notes']])->save();
+            if ($entry->isDirty()) {
+                $entry->revision++;
+                $entry->save();
+            }
         }, attempts: 3);
     }
 
@@ -119,42 +130,55 @@ class ManageFoodDiaryEntry
         return $serving;
     }
 
-    public function validateDate(User $user, mixed $date): string
+    public function validateDate(User $user, mixed $date, bool $allowExistingDate = false): string
     {
         return Validator::make(['diaryDate' => $date], [
-            'diaryDate' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.FoodDiaryEntry::EARLIEST_DATE,
-                'before_or_equal:'.$user->preferences->localDate()->toDateString()],
+            'diaryDate' => $this->dateRules($allowExistingDate ? null : $user),
         ], [
             'diaryDate.before_or_equal' => __('Choose today or an earlier date.'),
         ], ['diaryDate' => __('Diary date')])->validate()['diaryDate'];
     }
 
+    /** @return list<string> */
+    private function dateRules(?User $user): array
+    {
+        return ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.FoodDiaryEntry::EARLIEST_DATE,
+            ...($user === null ? [] : ['before_or_equal:'.$user->preferences->localDate()->toDateString()])];
+    }
+
     /**
      * @param  array<string, mixed>  $draft
-     * @return array{quantity: string, meal_type: string, notes: ?string}
+     * @return array{quantity: string, meal_type: string, notes: ?string, diary_date?: string}
      */
-    private function validateDraft(array $draft): array
+    private function validateDraft(array $draft, ?User $dateOwner = null): array
     {
         $draft = array_map(fn (mixed $value): mixed => is_string($value) ? trim($value) : $value, $draft);
         $values = Validator::make(['draft' => $draft], [
-            'draft' => ['required', 'array:quantity,meal_type,notes'],
+            'draft' => ['required', 'array:quantity,meal_type,notes'.($dateOwner === null ? '' : ',diary_date')],
             'draft.quantity' => ['bail', 'required', 'string', FoodCatalog::DECIMAL, 'numeric', 'min:0.001', 'max:'.FoodCatalog::MAX_REFERENCE],
             'draft.meal_type' => ['required', 'string', Rule::in(array_keys(FoodDiaryEntry::MEALS))],
             'draft.notes' => ['nullable', 'string', 'max:2000'],
+            ...($dateOwner === null ? [] : ['draft.diary_date' => $this->dateRules($dateOwner)]),
         ], [
             'draft.quantity.regex' => __('Enter a decimal number with up to three decimal places.'),
+            'draft.diary_date.before_or_equal' => __('Choose today or an earlier date.'),
         ], [
             'draft' => __('Diary entry'), 'draft.quantity' => __('Quantity'), 'draft.meal_type' => __('Meal'), 'draft.notes' => __('Notes'),
+            'draft.diary_date' => __('Diary date'),
         ])->validate()['draft'];
 
-        return ['quantity' => $values['quantity'], 'meal_type' => $values['meal_type'], 'notes' => ($values['notes'] ?? '') === '' ? null : $values['notes']];
+        return [
+            'quantity' => $values['quantity'], 'meal_type' => $values['meal_type'],
+            'notes' => ($values['notes'] ?? '') === '' ? null : $values['notes'],
+            ...($dateOwner === null ? [] : ['diary_date' => $values['diary_date']]),
+        ];
     }
 
     private function lockedEntry(User $user, string $date, int $id, string $snapshot, string $ability): FoodDiaryEntry
     {
-        $entry = $user->foodDiaryEntries()->where('diary_date', $date)->lockForUpdate()->findOrFail($id);
+        $entry = $user->foodDiaryEntries()->lockForUpdate()->findOrFail($id);
         Gate::forUser($user)->authorize($ability, $entry);
-        if ($entry->snapshot() !== $snapshot) {
+        if ($entry->diary_date->toDateString() !== $date || $entry->snapshot() !== $snapshot) {
             throw ValidationException::withMessages(['entry' => __('This entry changed elsewhere. Close the dialog and reopen the entry.')]);
         }
 

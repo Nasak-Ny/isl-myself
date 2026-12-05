@@ -6,6 +6,8 @@ use App\Support\FoodNutritionCalculator;
 use Carbon\CarbonImmutable;
 use Database\Factories\FoodDiaryEntryFactory;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,7 +36,9 @@ class FoodDiaryEntry extends Model
         'snacks' => 'Snacks',
     ];
 
-    protected $hidden = ['creation_token'];
+    protected $attributes = ['revision' => 0];
+
+    protected $hidden = ['creation_token', 'revision'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -50,6 +54,7 @@ class FoodDiaryEntry extends Model
             'carbohydrates_g' => 'decimal:3',
             'fat_g' => 'decimal:3',
             'is_estimated' => 'boolean',
+            'revision' => 'integer',
         ];
     }
 
@@ -76,6 +81,13 @@ class FoodDiaryEntry extends Model
         return $this->belongsTo(FoodServing::class);
     }
 
+    /** @param  Builder<FoodDiaryEntry>  $query */
+    #[Scope]
+    protected function withSharedImage(Builder $query): void
+    {
+        $query->with(['food' => fn ($foods) => $foods->whereNull('user_id')->whereNull('archived_at')]);
+    }
+
     public function displayName(string $locale): string
     {
         return $locale === 'km' && filled($this->food_snapshot['name_km'])
@@ -85,7 +97,7 @@ class FoodDiaryEntry extends Model
     public function snapshot(): string
     {
         return hash('sha256', serialize($this->only([
-            'quantity', 'meal_type', 'notes', 'food_snapshot', 'serving_snapshot',
+            'revision', 'diary_date', 'quantity', 'meal_type', 'notes', 'food_snapshot', 'serving_snapshot',
         ])));
     }
 }

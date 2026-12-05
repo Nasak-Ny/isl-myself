@@ -102,11 +102,17 @@
                     <flux:text>{{ $canPreview ? __('Enter a positive quantity up to 10,000 within the supported equivalent range.') : __('Nutrition preview is unavailable.') }}</flux:text>
                 @endif
             </div>
-            <flux:select wire:model="draft.meal_type" :label="__('Meal')" required>
-                @foreach (FoodDiaryEntry::MEALS as $key => $label)
-                    <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <div class="grid min-w-0 items-start gap-3 {{ $allowsDateCorrection ? 'sm:grid-cols-2' : '' }}">
+                @if ($allowsDateCorrection)
+                    <flux:input wire:model="draft.diary_date" type="date" :label="__('Diary date')"
+                        :min="FoodDiaryEntry::EARLIEST_DATE" :max="$this->today" required />
+                @endif
+                <flux:select wire:model="draft.meal_type" :label="__('Meal')" required>
+                    @foreach (FoodDiaryEntry::MEALS as $key => $label)
+                        <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </div>
             <flux:textarea wire:model="draft.notes" :label="__('Notes')" :badge="__('Optional')" rows="2" maxlength="2000" />
             <div class="flex flex-wrap justify-end gap-2">
                 <flux:button variant="ghost" type="button" x-on:click="requestDiscard()" x-bind:disabled="closing">{{ __('Cancel') }}</flux:button>

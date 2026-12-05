@@ -24,6 +24,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('fitness/exercises', 'pages::fitness.exercises')->name('fitness.exercises');
         Route::livewire('fitness/foods', 'pages::fitness.foods')->name('fitness.foods');
         Route::livewire('fitness/nutrition', 'pages::fitness.nutrition')->name('fitness.nutrition');
+        Route::livewire('fitness/nutrition/history', 'pages::fitness.food-history')->name('fitness.nutrition.history');
         Route::livewire('fitness/foods/{food}/servings', 'pages::fitness.food-servings')->whereNumber('food')->name('fitness.foods.servings');
         Route::livewire('fitness/programs', 'pages::fitness.programs')->name('fitness.programs');
         Route::livewire('fitness/programs/{program}', 'pages::fitness.program-builder')->whereNumber('program')->name('fitness.programs.show');

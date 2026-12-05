@@ -1157,5 +1157,22 @@
     "The food or serving changed. Review the current selection before saving.": "អាហារ ឬចំណែកអាហារបានផ្លាស់ប្តូរ។ សូមពិនិត្យជម្រើសបច្ចុប្បន្នមុនពេលរក្សាទុក។",
     "This entry changed elsewhere. Close the dialog and reopen the entry.": "កំណត់ត្រានេះត្រូវបានកែប្រែនៅកន្លែងផ្សេង។ សូមបិទប្រអប់ រួចបើកកំណត់ត្រានេះម្ដងទៀត។",
     "This entry is no longer available.": "កំណត់ត្រានេះលែងមានទៀតហើយ។",
-    "Nutrition preview is unavailable.": "មិនអាចបង្ហាញលទ្ធផលអាហារូបត្ថម្ភជាមុនបានទេ។"
+    "Nutrition preview is unavailable.": "មិនអាចបង្ហាញលទ្ធផលអាហារូបត្ថម្ភជាមុនបានទេ។",
+    "Food History": "ប្រវត្តិអាហារ",
+    "All meals": "គ្រប់ពេលអាហារ",
+    "More filters": "តម្រងបន្ថែម",
+    "Estimate status": "ស្ថានភាពប៉ាន់ស្មាន",
+    "Any estimate status": "គ្រប់ស្ថានភាព",
+    "Not marked estimated": "មិនបានសម្គាល់ថាប៉ាន់ស្មាន",
+    "Open diary": "បើកកំណត់ហេតុ",
+    "Open diary for :date": "បើកកំណត់ហេតុសម្រាប់ :date",
+    ":count entry|:count entries": "កំណត់ត្រា :count",
+    "No matching diary entries": "រកមិនឃើញកំណត់ត្រាដែលត្រូវគ្នា",
+    "Foods you log in the diary will appear here.": "អាហារដែលអ្នកកត់ត្រានឹងបង្ហាញនៅទីនេះ។",
+    "Try changing or clearing the filters.": "សាកល្បងប្ដូរ ឬសម្អាតតម្រង។",
+    "Logged nutrition": "អាហារូបត្ថម្ភដែលបានកត់ត្រា",
+    "Saved food reference": "ទិន្នន័យយោងអាហារដែលបានរក្សាទុក",
+    "Food reference #:id": "លេខយោងអាហារ :id",
+    "Saved serving": "ចំណែកអាហារដែលបានរក្សាទុក",
+    "Later catalog changes do not change this entry.": "ការកែប្រែក្នុងបណ្ណាល័យអាហារពេលក្រោយមិនប្ដូរកំណត់ត្រានេះទេ។"
 }

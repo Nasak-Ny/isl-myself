@@ -521,10 +521,10 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | P4-001 | Food Catalog. Establish shared and private foods with explicit reference quantities, reported nutrients, and provenance. |
 | P4-002 | Serving Units and Nutritional Calculations. Define named portions and preview nutrition using food-specific equivalents. |
 | P4-003 | Daily Food Diary. Log foods by meal and calculate daily totals from saved entries (FT-06). |
-| P4-004 | Dedicated food history and cross-date review. |
+| P4-004 | Food History and Historical Corrections. Search saved entries across dates, inspect their references and correct the diary date. |
 | Later | Effective-dated nutrition targets (FT-07), followed by Phase 4 review. |
 
-This section specifies P4-001 through P4-003. Subsequent tasks require separate implementation approval.
+This section specifies P4-001 through P4-004. Subsequent tasks require separate implementation approval.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -568,6 +568,14 @@ This section specifies P4-001 through P4-003. Subsequent tasks require separate 
 
 **Totals and presentation.** Meal and daily totals sum the saved nutrients with exact decimal arithmetic. If a nutrient has some known values and some unknown values, the page labels the sum as a known subtotal. A wholly unknown nutrient reads Unknown. A recorded zero remains zero, and a day without entries has an empty state. Totals identify when estimates contributed. Rows use saved food names, an authorized active shared image when available and a category fallback otherwise.
 
-**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. Today and the selected date are the diary's only views. Dedicated history, targets, nutrition analytics and reusable meals remain separate work.
+**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. The diary shows one selected date at a time and links to P4-004 for cross-date history. Targets, nutrition analytics and reusable meals remain separate work.
 
 **Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The diary uses the existing shared foods and optional portions. Private entries require no seed data.
+
+### P4-004 — Food History and Historical Corrections
+
+**History.** Open Food History from Food Diary at `/fitness/nutrition/history`. Entries remain under the existing module and use its route eligibility and owner boundaries. Results load 15 entries at a time, ordered by diary date descending and entry ID descending, and are grouped by date within each page. Reactive filters cover saved English and Khmer names and brands, optional inclusive date bounds, meal, saved category and estimate status. Search treats wildcard characters literally. A catalog rename, archive or deletion leaves saved search fields intact. Rows link to the daily diary for full totals.
+
+**Details and corrections.** Entry details show logged and reference nutrients, the original reference and optional serving, attribution, estimate status and notes. Unknown amounts remain unknown. The existing diary editor and removal confirmation power history corrections. Change quantity, meal, notes or the diary date. New dates must be valid civil dates up to the account's local today. A date-only change preserves the entry ID, creation token, creation timestamp, source snapshots, quantity and nutrients. A quantity change uses the original conversion factors and exact snapshot calculator. Both affected daily views calculate fresh totals when opened. If a timezone change makes an existing entry's civil date temporarily later than local today, the owner can still follow its history link and review it.
+
+**Concurrency and setup.** The additive migration initializes `food_diary_entries.revision` to zero for existing entries. Successful mutations that change the entry increment the revision under its owner-scoped row lock. The date and revision are checked with the edit or removal snapshot. This rejects stale requests even when an entry moves away and back within one timestamp second. The existing owner/date index supports history reads. Apply `php artisan migrate --no-interaction` to the intended database. Khmer interface copy awaits native-speaker review.

@@ -18,11 +18,16 @@ class FoodDiaryEntryPolicy
         return $this->viewAny($user);
     }
 
-    public function update(User $user, FoodDiaryEntry $entry): Response
+    public function view(User $user, FoodDiaryEntry $entry): Response
     {
         return $this->viewAny($user) && $entry->user_id === $user->id
             ? Response::allow()
             : Response::denyAsNotFound();
+    }
+
+    public function update(User $user, FoodDiaryEntry $entry): Response
+    {
+        return $this->view($user, $entry);
     }
 
     public function delete(User $user, FoodDiaryEntry $entry): Response
