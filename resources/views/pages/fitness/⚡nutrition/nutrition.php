@@ -5,10 +5,12 @@ use App\Livewire\FoodDiaryPage;
 use App\Models\Food;
 use App\Models\FoodDiaryEntry;
 use App\Models\FoodServing;
+use App\Models\NutritionTarget;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodDiaryTotals;
 use App\Support\FoodNutritionCalculator;
+use App\Support\NutritionTargetComparison;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -82,7 +84,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         foreach (array_keys(FoodDiaryEntry::MEALS) as $meal) {
             $this->resetPage($meal.'Page');
         }
-        unset($this->totals, $this->meals);
+        unset($this->totals, $this->meals, $this->applicableTarget, $this->targetComparisons);
     }
 
     public function moveDay(int $direction, ManageFoodDiaryEntry $action): void
@@ -101,6 +103,18 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
     public function totals(): array
     {
         return FoodDiaryTotals::forDay($this->owner()->foodDiaryEntries()->where('diary_date', $this->diaryDate)->getQuery());
+    }
+
+    #[Computed]
+    public function applicableTarget(): ?NutritionTarget
+    {
+        return $this->owner()->nutritionTargets()->getQuery()->effectiveOn($this->diaryDate)->first();
+    }
+
+    #[Computed]
+    public function targetComparisons(): array
+    {
+        return NutritionTargetComparison::forDay($this->totals['day'], $this->applicableTarget);
     }
 
     #[Computed]
@@ -372,7 +386,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
 
     protected function refreshEntries(): void
     {
-        unset($this->meals, $this->totals);
+        unset($this->meals, $this->totals, $this->targetComparisons);
         foreach ($this->meals as $meal => $entries) {
             if ($entries->currentPage() > $entries->lastPage()) {
                 $this->setPage($entries->lastPage(), $meal.'Page');

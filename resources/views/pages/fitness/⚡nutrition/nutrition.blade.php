@@ -32,16 +32,29 @@
     </header>
 
     <flux:card class="min-w-0 space-y-4" data-diary-total="day">
-        <div class="flex flex-wrap items-center gap-2">
-            <flux:heading level="2" size="lg">{{ __('Daily nutrition') }}</flux:heading>
-            @if ($this->totals['day']['estimated'])
-                <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
-            @endif
+        @php($day = $this->totals['day'])
+        @php($dayComparisons = $this->targetComparisons)
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+                <flux:heading level="2" size="lg">{{ __('Daily nutrition') }}</flux:heading>
+                @if ($day['estimated'])
+                    <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
+                @endif
+            </div>
+            <flux:button :href="route('fitness.nutrition.targets')" size="sm" variant="ghost" icon-trailing="chevron-right" wire:navigate>
+                {{ __('Nutrition Targets') }}
+            </flux:button>
         </div>
-        @if ($this->totals['day']['count'] === 0)
+        @if ($dayComparisons !== [])
+            <flux:text size="sm">
+                {{ __('Logged intake vs. target') }} · {{ __('Targets effective :date', ['date' => DateDisplay::general($this->applicableTarget->effective_from)]) }}
+            </flux:text>
+        @endif
+        @if ($day['count'] === 0)
             <flux:text>{{ __('No food logged for this date.') }}</flux:text>
-        @else
-            @include('fitness.food-diary-totals', ['totals' => $this->totals['day']['nutrients'], 'compact' => false])
+        @endif
+        @if ($day['count'] > 0 || $dayComparisons !== [])
+            @include('fitness.food-diary-totals', ['totals' => $day['nutrients'], 'compact' => false, 'comparisons' => $dayComparisons, 'showLogged' => $day['count'] > 0])
         @endif
     </flux:card>
 

@@ -522,9 +522,11 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | P4-002 | Serving Units and Nutritional Calculations. Define named portions and preview nutrition using food-specific equivalents. |
 | P4-003 | Daily Food Diary. Log foods by meal and calculate daily totals from saved entries (FT-06). |
 | P4-004 | Food History and Historical Corrections. Search saved entries across dates, inspect their references and correct the diary date. |
-| Later | Effective-dated nutrition targets (FT-07), followed by Phase 4 review. |
+| P4-005 | Nutrition Targets. Manage effective-dated manual calorie and macronutrient targets and compare them with logged daily intake (manual FT-07 scope). |
+| P4-006 | Nutrition Analytics. Requires separate implementation approval. |
+| Later | Phase 4 review. |
 
-This section specifies P4-001 through P4-004. Subsequent tasks require separate implementation approval.
+This section specifies P4-001 through P4-005. Subsequent tasks require separate implementation approval.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -568,7 +570,7 @@ This section specifies P4-001 through P4-004. Subsequent tasks require separate 
 
 **Totals and presentation.** Meal and daily totals sum the saved nutrients with exact decimal arithmetic. If a nutrient has some known values and some unknown values, the page labels the sum as a known subtotal. A wholly unknown nutrient reads Unknown. A recorded zero remains zero, and a day without entries has an empty state. Totals identify when estimates contributed. Rows use saved food names, an authorized active shared image when available and a category fallback otherwise.
 
-**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. The diary shows one selected date at a time and links to P4-004 for cross-date history. Targets, nutrition analytics and reusable meals remain separate work.
+**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. The diary shows one selected date at a time and links to P4-004 for history and P4-005 for manual nutrition targets. Nutrition analytics and reusable meals remain separate work.
 
 **Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The diary uses the existing shared foods and optional portions. Private entries require no seed data.
 
@@ -579,3 +581,15 @@ This section specifies P4-001 through P4-004. Subsequent tasks require separate 
 **Details and corrections.** Entry details show logged and reference nutrients, the original reference and optional serving, attribution, estimate status and notes. Unknown amounts remain unknown. The existing diary editor and removal confirmation power history corrections. Change quantity, meal, notes or the diary date. New dates must be valid civil dates up to the account's local today. A date-only change preserves the entry ID, creation token, creation timestamp, source snapshots, quantity and nutrients. A quantity change uses the original conversion factors and exact snapshot calculator. Both affected daily views calculate fresh totals when opened. If a timezone change makes an existing entry's civil date temporarily later than local today, the owner can still follow its history link and review it.
 
 **Concurrency and setup.** The additive migration initializes `food_diary_entries.revision` to zero for existing entries. Successful mutations that change the entry increment the revision under its owner-scoped row lock. The date and revision are checked with the edit or removal snapshot. This rejects stale requests even when an entry moves away and back within one timestamp second. The existing owner/date index supports history reads. Apply `php artisan migrate --no-interaction` to the intended database. Khmer interface copy awaits native-speaker review.
+
+### P4-005 — Nutrition Targets (FT-07 manual scope)
+
+**Storage and effective dates.** `nutrition_targets` stores one immutable, complete revision per row. Each row has an owner, effective civil date, four nullable `DECIMAL(8,3)` target fields, optional notes, per-account unique creation token, and creation timestamp. Account deletion cascades through revisions. The owner/effective-date/ID index supports day lookup and history. For a requested diary date, the resolver chooses the greatest effective date at or before that day, then the greatest ID on that date. Timezone preferences determine today and leave saved effective dates intact.
+
+**Manual configuration.** Enter calorie targets in kcal and macro targets in grams. Each configured value accepts 0.001 through 10,000 with up to three decimal places. These bounds validate input. Each ordinary revision requires one or more targets. Blank fields mean that the new configuration leaves those nutrients unspecified. Stop tracking targets is an explicit workflow that appends an all-null revision. That revision applies until superseded and preserves earlier history. The form defaults to local today and shows the configuration applicable on the chosen date. Earlier dates require explicit confirmation and can change comparisons from that date until the next revision. Future dates are rejected. Fitness phases leave target revisions untouched.
+
+**Workflow and concurrency.** Nutrition Targets is linked from the Food Diary summary at `/fitness/nutrition/targets`. It uses the same module visibility and route authorization, with current targets, a protected editor and history paginated at ten revisions. Saves lock the account row, replay an existing creation token safely, and require the newest revision ID to match the reviewed configuration. A concurrent change prompts the user to review the latest configuration while keeping their draft.
+
+**Diary comparison.** The selected diary day uses its effective targets and existing saved daily totals. Brick Math computes the signed difference exactly and rounds percentages half up to one decimal place. The visual progress stops at 100%, while the displayed percentage and amount above target remain accurate. A known zero can compare to a positive target. Empty days retain the empty logging state. Unknown or incomplete nutrient totals show no progress percentage, target attainment or definitive remaining amount. Known subtotals and estimate indicators remain visible. Comparisons represent logged intake, which can omit food consumed. They are calculated on request. Target writes leave diary entries and snapshots untouched.
+
+**Remaining FT-07 work.** Automatic nutrition estimates for eligible adults, their eligibility requirements, and their presentation remain open. P4-005 stores values entered by the account owner. Apply `php artisan migrate --no-interaction` to the intended database. Khmer copy awaits native-speaker review.
