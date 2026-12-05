@@ -21,20 +21,21 @@ final class NutritionTargetComparison
     public static function forDay(array $day, ?NutritionTarget $target): array
     {
         $comparisons = [];
-        foreach ($target?->values() ?? [] as $nutrient => $value) {
-            if ($value === null || ! BigDecimal::of($value)->isPositive()) {
-                continue;
-            }
-
-            $total = $day['nutrients'][$nutrient];
+        foreach (self::configuredValues($target) as $nutrient => $value) {
+            $amount = FoodDiaryTotals::completeAmount($day, $nutrient);
             $comparisons[$nutrient] = [
                 'target' => $value,
-                'progress' => $day['count'] === 0 || $total['incomplete'] || $total['amount'] === null
-                    ? null : self::progress($total['amount'], $value),
+                'progress' => $amount === null ? null : self::progress($amount, $value),
             ];
         }
 
         return $comparisons;
+    }
+
+    /** @return array<string, string> */
+    public static function configuredValues(?NutritionTarget $target): array
+    {
+        return array_filter($target?->values() ?? [], fn (?string $value): bool => $value !== null && BigDecimal::of($value)->isPositive());
     }
 
     /** @return Progress */

@@ -523,10 +523,11 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | P4-003 | Daily Food Diary. Log foods by meal and calculate daily totals from saved entries (FT-06). |
 | P4-004 | Food History and Historical Corrections. Search saved entries across dates, inspect their references and correct the diary date. |
 | P4-005 | Nutrition Targets. Manage effective-dated manual calorie and macronutrient targets and compare them with logged daily intake (manual FT-07 scope). |
-| P4-006 | Nutrition Analytics. Requires separate implementation approval. |
+| P4-006 | Nutrition Analytics. Review averages, historical target comparisons, logging coverage and changes from the preceding period (FT-10). |
+| P4-007 | Dashboard Integration. Requires separate implementation approval. |
 | Later | Phase 4 review. |
 
-This section specifies P4-001 through P4-005. Subsequent tasks require separate implementation approval.
+This section specifies P4-001 through P4-006. Subsequent tasks require separate implementation approval.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -570,7 +571,7 @@ This section specifies P4-001 through P4-005. Subsequent tasks require separate 
 
 **Totals and presentation.** Meal and daily totals sum the saved nutrients with exact decimal arithmetic. If a nutrient has some known values and some unknown values, the page labels the sum as a known subtotal. A wholly unknown nutrient reads Unknown. A recorded zero remains zero, and a day without entries has an empty state. Totals identify when estimates contributed. Rows use saved food names, an authorized active shared image when available and a category fallback otherwise.
 
-**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. The diary shows one selected date at a time and links to P4-004 for history and P4-005 for manual nutrition targets. Nutrition analytics and reusable meals remain separate work.
+**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. The diary shows one selected date at a time and links to food history, manual nutrition targets and analytics.
 
 **Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The diary uses the existing shared foods and optional portions. Private entries require no seed data.
 
@@ -593,3 +594,15 @@ This section specifies P4-001 through P4-005. Subsequent tasks require separate 
 **Diary comparison.** The selected diary day uses its effective targets and existing saved daily totals. Brick Math computes the signed difference exactly and rounds percentages half up to one decimal place. The visual progress stops at 100%, while the displayed percentage and amount above target remain accurate. A known zero can compare to a positive target. Empty days retain the empty logging state. Unknown or incomplete nutrient totals show no progress percentage, target attainment or definitive remaining amount. Known subtotals and estimate indicators remain visible. Comparisons represent logged intake, which can omit food consumed. They are calculated on request. Target writes leave diary entries and snapshots untouched.
 
 **Remaining FT-07 work.** Automatic nutrition estimates for eligible adults, their eligibility requirements, and their presentation remain open. P4-005 stores values entered by the account owner. Apply `php artisan migrate --no-interaction` to the intended database. Khmer copy awaits native-speaker review.
+
+### P4-006 — Nutrition Analytics (FT-10)
+
+**Range and access.** Open Nutrition Analytics from Food Diary at `/fitness/nutrition/analytics`. The page shares Food Diary's visibility, authentication, onboarding and owner scope. Presets cover 7, 14, 30, 90 and 365 calendar days and default to 30. Custom dates are inclusive, end by the user's local today, and span at most 366 days. An incomplete or invalid draft retains the last applied valid range. The immediately preceding range has equal length and ends the day before the selected range begins.
+
+**Daily totals and averages.** The diary and analytics share the same exact decimal accumulation. Each calendar date retains entry count, known subtotals, missing nutrient flags, estimates and effective targets. Each nutrient average divides its complete logged sum by its own eligible day count. Valid recorded zeros contribute. Days without entries and days with incomplete values for that nutrient are excluded. An empty denominator renders unavailable. Differences and relative changes use unrounded means. A zero or unavailable previous mean has no relative change.
+
+**Trend and coverage.** Chart the selected calorie or gram series daily through 30 days and as Monday–Sunday weekly averages above 30 days. Partial weeks use only dates inside the selection. Missing or incomplete values leave gaps. The accessible table gives dates, complete-day counts, estimates, known daily subtotals where available, and applicable daily targets or matched weekly averages. The calendar marks each date with at least one diary entry. Coverage divides that count by calendar days. It measures logging activity and cannot establish how completely someone recorded their intake.
+
+**Historical targets.** The most recent effective revision on or before each date provides that day's targets. The highest ID wins on the same date. Stopped and individually unspecified targets contribute no comparison. A matched day needs both a positive target and a complete logged nutrient total. Matched average intake and average target use the same days, and the target-weighted percentage divides the matched logged sum by the matched target sum before multiplying by 100. Target revisions and diary corrections affect reports on the next read.
+
+**Query and presentation.** Analytics stream owner-scoped nutrient columns in batches across the selected and preceding periods, without retrieving food and serving snapshots. The target query retrieves one preceding revision and up to one revision per selected date. The diary restores the declared decimal scale for numeric SQLite reads before Brick Math sums the saved values. Ratios stay exact until presentation, and chart coordinates use display-scale numbers. No migration or persisted analytics totals are required. Dashboard integration and native-speaker Khmer review remain open.

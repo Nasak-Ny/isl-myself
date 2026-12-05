@@ -63,6 +63,19 @@ class FoodDiaryEntry extends Model
         $this->attributes['diary_date'] = $date instanceof DateTimeInterface ? $date->format('Y-m-d') : $date;
     }
 
+    /**
+     * Restore the column scale for numeric SQLite reads before PHP's default float-to-string conversion can shorten them.
+     *
+     * @param  float|string  $value
+     * @param  int  $decimals
+     */
+    protected function asDecimal(mixed $value, mixed $decimals): string
+    {
+        return is_float($value) && is_finite($value)
+            ? number_format($value, $decimals, '.', '')
+            : parent::asDecimal($value, $decimals);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

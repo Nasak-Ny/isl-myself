@@ -19,10 +19,9 @@ final class FoodDiaryTotals
     public static function forDay(Builder $entries): array
     {
         $groups = ['day', ...array_keys(FoodDiaryEntry::MEALS)];
-        $fields = array_keys(FoodCatalog::NUTRIENTS);
-        $summary = array_fill_keys($groups, self::emptySummary($fields));
+        $summary = array_fill_keys($groups, self::emptySummary());
 
-        $rows = (clone $entries)->select(['id', 'meal_type', 'is_estimated', ...$fields])->lazyById(200);
+        $rows = (clone $entries)->select(['id', 'meal_type', 'is_estimated', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
         foreach ($rows as $entry) {
             foreach (['day', $entry->meal_type] as $group) {
                 $summary[$group] = self::addEntry($summary[$group], $entry);
@@ -33,14 +32,37 @@ final class FoodDiaryTotals
     }
 
     /**
-     * @param  list<string>  $fields
+     * @param  Builder<FoodDiaryEntry>  $entries  Entries scoped to an owner and a bounded date range.
+     * @return array<string, Summary>
+     */
+    public static function forDates(Builder $entries): array
+    {
+        $totals = [];
+        $rows = (clone $entries)->select(['id', 'diary_date', 'is_estimated', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
+        foreach ($rows as $entry) {
+            $date = $entry->diary_date->toDateString();
+            $totals[$date] = self::addEntry($totals[$date] ?? self::emptySummary(), $entry);
+        }
+
+        return $totals;
+    }
+
+    /** @param  Summary  $summary */
+    public static function completeAmount(array $summary, string $field): ?string
+    {
+        $total = $summary['nutrients'][$field];
+
+        return $summary['count'] === 0 || $total['incomplete'] ? null : $total['amount'];
+    }
+
+    /**
      * @return Summary
      */
-    private static function emptySummary(array $fields): array
+    public static function emptySummary(): array
     {
         return [
             'count' => 0, 'estimated' => false,
-            'nutrients' => array_fill_keys($fields, ['amount' => null, 'incomplete' => false]),
+            'nutrients' => array_fill_keys(array_keys(FoodCatalog::NUTRIENTS), ['amount' => null, 'incomplete' => false]),
         ];
     }
 

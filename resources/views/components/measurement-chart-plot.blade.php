@@ -32,14 +32,16 @@
             <line x1="{{ $threshold['x'] }}" x2="{{ $threshold['until'] }}" y1="{{ $threshold['lower'] }}" y2="{{ $threshold['lower'] }}" stroke-width="1.5" stroke-dasharray="5 4" />
         </g>
     @endforeach
-    @if (count($chart['points']) > 1)
-        <polyline points="{{ implode(' ', array_map(fn ($point) => $point['x'].','.$point['y'], $chart['points'])) }}"
-            class="fill-none stroke-emerald-700 dark:stroke-emerald-300" stroke-width="2.25" />
-    @endif
+    @foreach ($pointSequences ?? [$chart['points']] as $sequence)
+        @if (count($sequence) > 1)
+            <polyline wire:key="{{ $chartId }}-line-{{ $loop->index }}" points="{{ implode(' ', array_map(fn ($point) => $point['x'].','.$point['y'], $sequence)) }}"
+                class="fill-none stroke-emerald-700 dark:stroke-emerald-300" stroke-width="2.25" />
+        @endif
+    @endforeach
     @foreach ($chart['points'] as $point)
         <circle wire:key="{{ $chartId }}-reading-{{ $pointKeys[$loop->index] ?? $point['date']->toDateString() }}" cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="4"
             class="fill-emerald-700 stroke-white dark:fill-emerald-300 dark:stroke-zinc-900" stroke-width="1.5">
-            <title>{{ isset($pointNames[$loop->index]) ? $pointNames[$loop->index].' · ' : '' }}{{ DateDisplay::general($point['date']) }} · {{ $point['value'] }} {{ $unit }}</title>
+            <title>{{ filled($pointNames[$loop->index] ?? null) ? $pointNames[$loop->index].' · ' : '' }}{{ DateDisplay::general($point['date']) }} · {{ $point['value'] }} {{ $unit }}</title>
         </circle>
     @endforeach
 </svg>

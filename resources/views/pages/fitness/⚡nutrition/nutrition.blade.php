@@ -41,9 +41,14 @@
                     <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
                 @endif
             </div>
-            <flux:button :href="route('fitness.nutrition.targets')" size="sm" variant="ghost" icon-trailing="chevron-right" wire:navigate>
-                {{ __('Nutrition Targets') }}
-            </flux:button>
+            <div class="flex min-w-0 flex-wrap items-center gap-1">
+                <flux:button :href="route('fitness.nutrition.targets')" size="sm" variant="ghost" icon-trailing="chevron-right" wire:navigate>
+                    {{ __('Nutrition Targets') }}
+                </flux:button>
+                <flux:button :href="route('fitness.nutrition.analytics')" size="sm" variant="ghost" icon-trailing="chevron-right" wire:navigate>
+                    {{ __('Nutrition Analytics') }}
+                </flux:button>
+            </div>
         </div>
         @if ($dayComparisons !== [])
             <flux:text size="sm">
