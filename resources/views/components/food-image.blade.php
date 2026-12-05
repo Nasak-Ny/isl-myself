@@ -1,13 +1,13 @@
-@props(['food', 'size' => 'thumbnail'])
+@props(['food', 'size' => 'thumbnail', 'category' => null])
 
 @php
-    $url = $food->imageUrl();
+    $url = $food?->imageUrl();
     [$pixels, $dimensions, $iconSize] = match ($size) {
         'detail' => [192, 'size-40 sm:size-48', 'size-10'],
         'compact' => [40, 'size-10', 'size-5'],
         default => [72, 'size-14 sm:size-[4.5rem]', 'size-6'],
     };
-    $icon = match ($food->category) {
+    $icon = match ($category ?? $food?->category) {
         'grains_starches' => 'square-3-stack-3d',
         'meat_poultry' => 'fire',
         'fish_seafood' => 'globe-alt',

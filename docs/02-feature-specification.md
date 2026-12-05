@@ -520,9 +520,11 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | --- | --- |
 | P4-001 | Food Catalog. Establish shared and private foods with explicit reference quantities, reported nutrients, and provenance. |
 | P4-002 | Serving Units and Nutritional Calculations. Define named portions and preview nutrition using food-specific equivalents. |
-| Later | Food diary and daily totals (FT-06), then effective-dated nutrition targets (FT-07) and Phase 4 review. |
+| P4-003 | Daily Food Diary. Log foods by meal and calculate daily totals from saved entries (FT-06). |
+| P4-004 | Dedicated food history and cross-date review. |
+| Later | Effective-dated nutrition targets (FT-07), followed by Phase 4 review. |
 
-This section specifies P4-001 and P4-002. Subsequent tasks require separate implementation approval.
+This section specifies P4-001 through P4-003. Subsequent tasks require separate implementation approval.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -553,3 +555,19 @@ This section specifies P4-001 and P4-002. Subsequent tasks require separate impl
 **Interface and privacy.** Food Details links to the focused Servings and nutrition page, where the active shared and personal choices are paginated. The page keeps the Food Library's route protections and hidden-module behavior. Server-side lookups apply food and serving access scopes before selecting records. Explicit saves, draft protection, transactions, reference checks and record snapshots protect private edits. The preview updates as the quantity or unit changes and makes no database writes. It shows equivalent quantity, independent nutrient values, estimate status and any selected portion attribution. The calculator and serving editor use English and Khmer.
 
 **Future diary snapshots.** P4-003 must capture the food identity and displayed name, original quantity and unit, the food's basis and source, and the selected serving's identity, label, basis, equivalent, optional measured mapping, source and estimate flag. Store the resolved equivalent plus the calculated nutrients and final estimate status. Preserve these values across catalog edits, corrections and archival. Persist diary snapshots only as part of future diary writes. The catalog stores definitions and the preview calculates from the current source.
+
+### P4-003 — Daily Food Diary (FT-06)
+
+**Storage and lifecycle.** `food_diary_entries` belongs to an account and stores one food per entry, with a civil `diary_date`, a stable meal key, optional notes and a per-account unique creation token. The owner/date/meal index supports the diary's bounded lists. Account deletion cascades through entries. The nullable food and serving foreign keys clear on source deletion while the entry and its JSON snapshots persist. Entries store the entered quantity at three decimals, the resolved equivalent at six, and the four nullable nutrients as `DECIMAL(15,3)`. This accommodates the calculator's maximum energy result of 999,999,990,000.000 kcal. No separate meal or total records are needed.
+
+**Dates and meal groups.** The page opens on the account's local today from `UserPreference` and supports Previous, Next, Today and an explicit date picker. The four groups are breakfast, lunch, dinner and snacks. Dates from 1000-01-01 through local today are accepted. Timezone changes affect the definition of today and leave stored diary dates intact.
+
+**Preview and saving.** Choose an active authorized food using the Food Library's search, category, ownership filters and compact thumbnails. The quantity step supports direct grams, millilitres or declared servings according to the reference, named portions and explicit food-specific mappings. It retains the picker filters when going back and protects unsaved changes. Server-side saving locks the owner for replay protection, then the food and any selected serving. It reauthorizes both sources, checks that their versions match the reviewed selection and recalculates nutrition. A stale source prompts for review and retains the draft. A new form gets a fresh token so intentionally repeated foods remain possible.
+
+**Snapshots and corrections.** The food snapshot retains identity, English and optional Khmer names, brand, category, basis, original nutrient values, current source and prior attribution if present. The serving snapshot keeps identity, names, basis, equivalent, optional measured mapping, source and estimate flag. Entries keep the original input unit, current entered quantity, resolved equivalent, calculated values and final estimate status. An owner may change meal group, notes or quantity and remove an entry after confirmation. Quantity corrections reuse the snapshots with exact Brick Math arithmetic and half-up nutrient rounding. A correction uses the entered quantity and the original conversion factors. The rounded six-decimal equivalent is display data. Changing the food or serving for an entry requires removing it and logging the intended choice.
+
+**Totals and presentation.** Meal and daily totals sum the saved nutrients with exact decimal arithmetic. If a nutrient has some known values and some unknown values, the page labels the sum as a known subtotal. A wholly unknown nutrient reads Unknown. A recorded zero remains zero, and a day without entries has an empty state. Totals identify when estimates contributed. Rows use saved food names, an authorized active shared image when available and a category fallback otherwise.
+
+**Access and scope.** Food Diary is visible by default under Health & Fitness and can be hidden independently of Food Library. Authorized direct access remains available. The route uses existing authentication, verification, onboarding and fitness authorization, and entry actions verify ownership under lock. Today and the selected date are the diary's only views. Dedicated history, targets, nutrition analytics and reusable meals remain separate work.
+
+**Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The diary uses the existing shared foods and optional portions. Private entries require no seed data.

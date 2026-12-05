@@ -93,5 +93,15 @@ return [
             'route' => 'fitness.foods',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::FOOD_DIARY => [
+            'name' => 'Food Diary',
+            'description' => 'Log meals and review daily nutrition totals.',
+            'icon' => 'book-open',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'fitness.nutrition',
+            'ability' => 'access-fitness',
+        ],
     ],
 ];

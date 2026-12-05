@@ -14,6 +14,12 @@ use InvalidArgumentException;
  *     id: int, name: string, name_km: ?string, equivalent_amount: string,
  *     measure_amount: ?string, measure_unit: ?string, source_reference: ?string, is_estimated: bool, reference_basis: Basis
  * }
+ * @phpstan-type FoodSnapshot array{
+ *     id: int, name: string, name_km: ?string, brand: ?string, category: string,
+ *     reference_basis: Basis, nutrients: array<string, ?string>,
+ *     source: array{type: string, reference: ?string, is_estimated: bool},
+ *     original_source: array{type: string, reference: ?string, nutrition: array<string, ?string>}|null
+ * }
  * @phpstan-type Calculation array{
  *     quantity: string, quantity_unit: string, equivalent_amount: string, reference_basis: Basis,
  *     serving: ?Portion, nutrients: array<string, ?string>,
@@ -27,15 +33,56 @@ final class FoodNutritionCalculator
     /** @return Calculation */
     public static function calculate(Food $food, string $quantity, string $unit, ?FoodServing $serving = null): array
     {
+        if ($serving !== null && ($serving->archived_at !== null || ! $serving->isCompatibleWith($food)
+            || ($serving->user_id !== null && ! $food->isShared() && $serving->user_id !== $food->user_id)
+            || ($serving->user_id === null && ! $food->isShared()))) {
+            throw new InvalidArgumentException('The serving is incompatible with this food.');
+        }
+
+        return self::calculateFromSnapshot(
+            self::foodSnapshot($food), $quantity, $unit, $serving === null ? null : self::servingSnapshot($serving),
+        );
+    }
+
+    /** @return FoodSnapshot */
+    public static function foodSnapshot(Food $food): array
+    {
+        return [
+            'id' => $food->id, 'name' => $food->name, 'name_km' => $food->name_km, 'brand' => $food->brand, 'category' => $food->category,
+            'reference_basis' => $food->referenceBasis(),
+            'nutrients' => array_intersect_key($food->nutritionReference(), FoodCatalog::NUTRIENTS),
+            'source' => ['type' => $food->source_type, 'reference' => $food->source_reference, 'is_estimated' => $food->is_estimated],
+            'original_source' => $food->source_snapshot,
+        ];
+    }
+
+    /** @return Portion */
+    public static function servingSnapshot(FoodServing $serving): array
+    {
+        return [
+            'id' => $serving->id, 'name' => $serving->name, 'name_km' => $serving->name_km,
+            'equivalent_amount' => $serving->equivalent_amount, 'measure_amount' => $serving->measure_amount,
+            'measure_unit' => $serving->measure_unit, 'source_reference' => $serving->source_reference,
+            'is_estimated' => $serving->is_estimated, 'reference_basis' => $serving->referenceBasis(),
+        ];
+    }
+
+    /**
+     * @param  FoodSnapshot  $food
+     * @param  Portion|null  $serving
+     * @return Calculation
+     */
+    public static function calculateFromSnapshot(array $food, string $quantity, string $unit, ?array $serving = null): array
+    {
         $count = self::amount($quantity);
-        $basis = $food->referenceBasis();
+        $basis = $food['reference_basis'];
         $basisAmount = self::amount($basis['reference_amount']);
         $basisUnit = $basis['reference_unit'];
         if (! isset(FoodCatalog::UNITS[$basisUnit])) {
             throw new InvalidArgumentException('Unsupported nutrition reference unit.');
         }
 
-        $equivalent = self::equivalent($food, $count, $unit, $serving);
+        $equivalent = self::equivalent($basisUnit, $count, $unit, $serving);
         if ($equivalent->isLessThan(self::MIN_EQUIVALENT) || $equivalent->isGreaterThan(FoodCatalog::MAX_REFERENCE)) {
             throw new InvalidArgumentException('Equivalent amount is outside the supported range.');
         }
@@ -43,7 +90,7 @@ final class FoodNutritionCalculator
         $factor = $equivalent->dividedBy($basisAmount);
         $nutrients = [];
         foreach (array_keys(FoodCatalog::NUTRIENTS) as $field) {
-            $value = $food->getAttribute($field);
+            $value = $food['nutrients'][$field];
             $nutrients[$field] = $value === null ? null : (string) $factor->multipliedBy($value)->toScale(3, RoundingMode::HalfUp);
         }
 
@@ -52,44 +99,34 @@ final class FoodNutritionCalculator
             'quantity_unit' => $unit,
             'equivalent_amount' => (string) $equivalent->toScale(6, RoundingMode::HalfUp),
             'reference_basis' => $basis,
-            'serving' => $serving === null ? null : [
-                'id' => $serving->id, 'name' => $serving->name, 'name_km' => $serving->name_km,
-                'equivalent_amount' => $serving->equivalent_amount, 'measure_amount' => $serving->measure_amount,
-                'measure_unit' => $serving->measure_unit, 'source_reference' => $serving->source_reference,
-                'is_estimated' => $serving->is_estimated, 'reference_basis' => $serving->referenceBasis(),
-            ],
+            'serving' => $serving,
             'nutrients' => $nutrients,
-            'food_source' => ['type' => $food->source_type, 'reference' => $food->source_reference, 'is_estimated' => $food->is_estimated],
-            'is_estimated' => $food->is_estimated || $serving?->is_estimated === true,
+            'food_source' => $food['source'],
+            'is_estimated' => $food['source']['is_estimated'] || ($serving['is_estimated'] ?? false),
         ];
     }
 
-    private static function equivalent(Food $food, BigRational $count, string $unit, ?FoodServing $serving): BigRational
+    /** @param Portion|null $serving */
+    private static function equivalent(string $basisUnit, BigRational $count, string $unit, ?array $serving): BigRational
     {
         if ($serving === null) {
-            if ($unit !== $food->reference_unit) {
+            if ($unit !== $basisUnit) {
                 throw new InvalidArgumentException('A food-specific equivalent is required for this unit.');
             }
 
             return $count;
         }
 
-        if ($serving->archived_at !== null || ! $serving->isCompatibleWith($food)
-            || ($serving->user_id !== null && ! $food->isShared() && $serving->user_id !== $food->user_id)
-            || ($serving->user_id === null && ! $food->isShared())) {
-            throw new InvalidArgumentException('The serving is incompatible with this food.');
-        }
-
-        $portion = self::amount($serving->equivalent_amount);
+        $portion = self::amount($serving['equivalent_amount']);
         if ($unit === 'portion') {
             return $count->multipliedBy($portion);
         }
-        if ($unit !== $serving->measure_unit || $serving->measure_amount === null
-            || ! in_array($unit, FoodServing::measureUnits($food->reference_unit), true)) {
+        if ($unit !== $serving['measure_unit'] || $serving['measure_amount'] === null
+            || ! in_array($unit, FoodServing::measureUnits($basisUnit), true)) {
             throw new InvalidArgumentException('A food-specific equivalent is required for this unit.');
         }
 
-        return $count->multipliedBy($portion)->dividedBy(self::amount($serving->measure_amount));
+        return $count->multipliedBy($portion)->dividedBy(self::amount($serving['measure_amount']));
     }
 
     private static function amount(string $value): BigRational

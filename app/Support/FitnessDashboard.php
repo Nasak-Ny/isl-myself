@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Gate;
  *     profile: array{link: ModuleLink, hasDetails: bool}|null, goals: GoalSummary|null,
  *     phase: array{link: ModuleLink, current: ?FitnessPhase, elapsedDays: ?int}|null,
  *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null,
- *     workouts: WorkoutSummary|null, foodLibrary: ModuleLink|null, units: string,
+ *     workouts: WorkoutSummary|null, foodLibrary: ModuleLink|null, foodDiary: ModuleLink|null, units: string,
  *     shortcuts: array{log: bool, createGoal: bool, startPhase: bool}
  * }
  */
@@ -72,6 +72,7 @@ final class FitnessDashboard
             'exerciseLibrary' => $modules['fitness.exercises'] ?? null,
             'workoutPrograms' => $modules['fitness.programs'] ?? null,
             'foodLibrary' => $modules['fitness.foods'] ?? null,
+            'foodDiary' => $modules['fitness.nutrition'] ?? null,
             'workouts' => $workoutsLink !== null && $gate->allows('viewAny', WorkoutSession::class)
                 ? $this->workouts($user, $workoutsLink, $localDate, $workspace)
                 : null,

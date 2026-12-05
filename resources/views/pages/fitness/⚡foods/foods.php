@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\FoodCatalog;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -20,10 +19,7 @@ new #[Title('Food Library')] class extends Component
 {
     use WithPagination;
 
-    public const SOURCES = [
-        'all' => 'All active foods', 'shared' => 'Shared foods',
-        'personal' => 'My active foods', 'archived' => 'My archived foods',
-    ];
+    public const SOURCES = [...FoodCatalog::ACTIVE_SOURCES, 'archived' => 'My archived foods'];
 
     private const FILTERS = ['search' => '', 'category' => '', 'source' => 'all'];
 
@@ -121,34 +117,8 @@ new #[Title('Food Library')] class extends Component
     #[Computed]
     public function results(): LengthAwarePaginator
     {
-        $user = $this->owner();
-        $query = Food::query()->readableBy($user);
-        match ($this->filters['source']) {
-            'shared' => $query->whereNull('user_id')->whereNull('archived_at'),
-            'personal' => $query->where('user_id', $user->id)->whereNull('archived_at'),
-            'archived' => $query->where('user_id', $user->id)->whereNotNull('archived_at'),
-            default => $query->whereNull('archived_at'),
-        };
-
-        if ($this->filters['search'] !== '') {
-            $needle = '%'.strtr($this->filters['search'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $query->where(fn (Builder $names) => $names->whereRaw("name LIKE ? ESCAPE '!'", [$needle])
-                ->orWhereRaw("name_km LIKE ? ESCAPE '!'", [$needle])
-                ->orWhereRaw("brand LIKE ? ESCAPE '!'", [$needle]));
-        }
-        if ($this->filters['category'] !== '') {
-            $query->where('category', $this->filters['category']);
-        }
-        if (app()->isLocale('km')) {
-            $query->orderByRaw("COALESCE(NULLIF(name_km, ''), name)");
-        } else {
-            $query->orderBy('name');
-        }
-
-        return $query->orderBy('id')->paginate(15, [
-            'id', 'user_id', 'name', 'name_km', 'brand', 'category', 'reference_amount', 'reference_unit', 'reference_label',
-            'calories_kcal', 'protein_g', 'carbohydrates_g', 'fat_g', 'is_estimated', 'archived_at', 'image_path',
-        ]);
+        return FoodCatalog::browse($this->owner(), $this->filters, app()->getLocale())
+            ->paginate(15, FoodCatalog::BROWSE_COLUMNS);
     }
 
     public function showDetails(int $id): void

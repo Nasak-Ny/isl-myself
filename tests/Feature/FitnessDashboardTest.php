@@ -282,8 +282,10 @@ test('hiding the domain removes the fitness section and all hidden children show
     $this->get(route('fitness.body-progress.analytics'))->assertOk();
 
     $registry->setVisibility($owner, FeatureRegistry::HEALTH_FITNESS, true);
-    foreach ([FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY] as $key) {
-        $registry->setVisibility($owner, $key, false);
+    foreach ($registry->all() as $key => $feature) {
+        if (($feature['parent'] ?? null) === FeatureRegistry::HEALTH_FITNESS) {
+            $registry->setVisibility($owner, $key, false);
+        }
     }
     foreach (['dashboard', 'fitness.index'] as $overview) {
         $this->get(route($overview))->assertOk()
