@@ -525,9 +525,9 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | P4-005 | Nutrition Targets. Manage effective-dated manual calorie and macronutrient targets and compare them with logged daily intake (manual FT-07 scope). |
 | P4-006 | Nutrition Analytics. Review averages, historical target comparisons, logging coverage and changes from the preceding period (FT-10). |
 | P4-007 | Dashboard Integration. Show today's nutrition on both dashboards and seven-day trends in the Health & Fitness workspace. |
-| P4-008 | Phase 4 closeout. Requires separate implementation approval. |
+| P4-008 | Review and exit criteria. Verify the integrated nutrition workflows, database, starter catalog, and outstanding release requirements. |
 
-This section specifies P4-001 through P4-007.
+This section specifies P4-001 through P4-008.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -616,3 +616,35 @@ This section specifies P4-001 through P4-007.
 **Access and queries.** A visible Health & Fitness domain and Food Diary destination plus the diary read policy are required for dashboard nutrition. The target read policy controls target data. Hiding either the domain or the diary skips both database reads, and Food Library visibility is independent. The main dashboard reads today's nutrient columns and effective revision. The workspace reads seven days once, reuses today's totals and resolves effective targets in at most two queries. Both reflect saved corrections on the next request. The summaries require no stored totals or schema changes.
 
 **Quick logging.** Authorized users can use Log food to open today's existing diary picker. The diary recognizes the `action=log` shortcut without a date override, checks visibility and creation permission, and requires an explicit meal in the portion form. The existing draft and save safeguards apply. Direct access to the diary and its regular logging controls follows the existing policies, including when the module is hidden. Khmer copy awaits native-speaker review.
+
+### P4-008 — Review and exit criteria
+
+**Development acceptance passed.** P4-001 through P4-007 satisfy the approved Phase 4 scope on implementation baseline `e3a021b`. Phase 4 is complete for local development.
+
+| PRD requirement | Verified Phase 4 scope |
+| --- | --- |
+| FT-05 — Food Library | Shared and private foods, source and estimate labels, reference units, named servings, and food-specific conversions. Shared catalog administration remains pending. |
+| FT-06 — Food Diary | Private meal logging, daily totals, searchable history, and authorized quantity, meal, note, date and removal corrections. Saved references preserve historical nutrition. |
+| FT-07 — Nutrition Targets, manual scope | Optional manual calorie and macro targets, immutable effective-dated revisions, explicit stopping, and comparisons for the applicable date. Automatic estimation for eligible adults remains open. |
+| FT-10 — Basic Analytics, nutrition scope | Nutrient-specific averages, daily and weekly trends, historical target comparisons, logging coverage, and equal-length preceding periods. |
+| PL-05 — Dashboard, nutrition scope | Today's logged intake, applicable targets, and quick logging on both dashboards. The Health & Fitness workspace adds seven days of trends and coverage. |
+
+**Integrated acceptance.** In disposable Chromium and MariaDB, a user browsed shared food illustrations, created a private food with an 80 kcal per 100 ml reference and defined a named serving of 150 ml mapped to 90 g. Half a serving and 45 measured grams both resolved to 75 ml and 60 kcal. Direct entry of 37.5 ml previewed 30 kcal. The user logged the half-serving at breakfast on one day and a 130 kcal rice serving at lunch the following day using the dashboard shortcut. The two days averaged 95 kcal, and intake was 42.2% of the combined 200 and 250 kcal targets. The second revision preserved the first day's 30% comparison.
+
+Editing the private reference to 160 kcal left its recorded 60 kcal entry intact. Changing the entry quantity to 0.75 servings and moving it to dinner on the next date with a new note used the original snapshot and produced 90 kcal. The diary and both dashboards agreed on 220 kcal, and analytics showed 88% of the current target. Removing the rice entry reduced the daily and workspace totals to 90 kcal and target attainment to 36%. The previous date returned to its empty state. Zero carbohydrates stayed distinct from unknown fat, and the mixed day identified its known fat subtotal.
+
+**Calculations and performance.** Diary, analytics and dashboards use exact saved decimal values. A known zero contributes, a missing day stays empty, and an incomplete day can display its known subtotal. Averages use each nutrient's complete logged days, and target attainment divides summed intake by summed targets across the same matched days. Stopped revisions remove targets from their effective date. Estimate markers preserve provenance. Catalog, picker, serving, diary and history lists are paginated. Analytics accepts up to 366 civil dates plus the equal preceding period, streams selected nutrient columns in batches of 200, and resolves target history in two queries. Dashboard reads select only the aggregate inputs for local today or seven inclusive dates and calculate totals on demand.
+
+**Security and data integrity.** Route middleware and policies preserve sign-in, verification with its local-only bypass, onboarding and fitness access. Scoped lookups and locked Livewire account identities protect private foods, servings, diary entries and targets. Shared foods and servings are read-only through user-facing actions. Transactional source and owner locks, owner-scoped tokens and revision checks protect duplicate and stale writes. History reads saved snapshots, while account deletion cascades through owned records. Shared PNG rendering accepts allowlisted public-disk paths and uses a fallback for invalid or missing files. Food Library and Food Diary visibility remain independent. Hiding Food Diary or Health & Fitness suppresses nutrition queries on both dashboards while authorized direct access remains available.
+
+**Disposable MariaDB and catalog verification.** Fresh MariaDB `10.4.32-MariaDB` applied all 26 migrations. The four Phase 4 tables use the documented decimal scales, lookup indexes and seven foreign keys. Checks verified uniqueness for a catalog key, an active serving name within its ownership scope, and owner-scoped diary and target tokens. Deleting a source food removed its servings, cleared nullable diary links and preserved both snapshots. Deleting the fixture account removed its owned nutrition records and preserved shared data. Fresh catalog, image and serving seeds produced 28 USDA foods, 28 supplied PNGs matching the tracked assets and nine optional shared servings. Repeat seeding preserved private records, the existing runtime image replacement, the assigned image association and a previously saved shared serving definition. Git tracks the supplied assets and ignores the runtime images and public storage link.
+
+**Read-only development database inspection.** MariaDB `10.4.32-MariaDB` has the same 26 migration names as the repository, all four Phase 4 tables use InnoDB, and the app session is `+07:00`. Aggregate checks found 28 starter foods, 28 image associations and nine starter servings. The checked diary and serving ownership links, diary quantities and snapshot validity, and manual target ranges had zero anomalies. The existing Phase 3 timestamp findings remain open.
+
+**Browser verification.** English desktop and 360 px English and Khmer checks covered the integrated workflow, light and dark settings, system appearance, confirmation and draft retention, keyboard access to chart data, and an empty second account. No horizontal overflow or unexpected browser errors appeared in the checked views. Saving My Modules takes effect on the next navigation. Hiding Food Diary removed its cards and shortcuts, direct access still showed the saved entry, and restoring the setting brought the summaries back.
+
+**Automated verification.** `npm.cmd run build` passed with the existing optional `fontaine` advisory. `composer ci:check` passed Pint, PHPStan and 744 Pest tests with 7,078 assertions on the guarded SQLite in-memory suite. `git diff --check` passed. [Hosted CI for implementation baseline `e3a021b`](https://github.com/Nasak-Ny/isl-myself/actions/runs/47728421246)
+
+**Remaining requirements.** Automatic nutrition estimation for eligible adults, native-speaker Khmer review, authorized administration and food catalog management, and physical-device testing remain open. Public deployment still requires maintained hosting and database infrastructure, production authentication and email verification, abuse protection and security hardening, privacy and adult eligibility decisions, export and full account lifecycle, documented backups and a restore rehearsal. Phase 3's reviewed demonstrations, physical-device workout testing and timestamp investigation remain open.
+
+**Phase 5 readiness.** The local platform is ready for detailed Initial Fitness Release planning. Journal, broader dashboard and analytics work, administration, export and deletion, privacy, and release testing remain subject to separate approval and the public deployment requirements above.
