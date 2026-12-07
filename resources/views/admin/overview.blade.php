@@ -8,8 +8,19 @@
                     <flux:heading level="2" size="lg">{{ __('Manage users') }}</flux:heading>
                     <dl>
                         <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Registered accounts') }}</dt>
-                        <dd data-admin-count="accounts" class="text-2xl font-semibold tabular-nums">{{ number_format($accounts) }}</dd>
+                        <dd data-admin-count="accounts" class="text-2xl font-semibold tabular-nums">{{ number_format($accounts->aggregate) }}</dd>
                     </dl>
+                    <dl class="grid min-w-0 grid-cols-2 gap-3">
+                        <div class="min-w-0">
+                            <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Active accounts') }}</dt>
+                            <dd class="font-semibold tabular-nums" data-admin-count="active">{{ number_format($accounts->aggregate - $accounts->suspended_count) }}</dd>
+                        </div>
+                        <div class="min-w-0">
+                            <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Suspended accounts') }}</dt>
+                            <dd class="font-semibold tabular-nums" data-admin-count="suspended">{{ number_format($accounts->suspended_count) }}</dd>
+                        </div>
+                    </dl>
+                    <flux:button :href="route('admin.users.index')" variant="subtle" icon-trailing="chevron-right" size="sm" class="min-h-10">{{ __('User Management') }}</flux:button>
                 </flux:card>
             @endif
 

@@ -27,6 +27,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int $onboarding_step
  * @property Carbon|null $onboarding_completed_at
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $suspended_at
+ * @property int $auth_version
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -39,7 +41,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read FitnessProfile|null $fitnessProfile
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'auth_version'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -51,11 +53,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     protected $attributes = [
         'onboarding_step' => self::FIRST_ONBOARDING_STEP,
+        'auth_version' => 0,
     ];
 
     public function hasCompletedOnboarding(): bool
     {
         return $this->onboarding_completed_at !== null;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 
     public function currentOnboardingStep(): int
@@ -80,7 +88,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function adminCapabilities(): array
     {
         $capabilities = [];
-        foreach ($this->adminPermissions()->orderBy('capability')->pluck('capability') as $value) {
+        foreach ($this->adminPermissions()->useWritePdo()->orderBy('capability')->pluck('capability') as $value) {
             if (is_string($value) && ($capability = AdminCapability::tryFrom($value)) !== null) {
                 $capabilities[] = $capability;
             }
@@ -198,6 +206,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'auth_version' => 'integer',
             'onboarding_step' => 'integer',
             'onboarding_completed_at' => 'datetime',
             'password' => 'hashed',
@@ -208,9 +218,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Get the user's initials
      */
-    public function initials(): string
+    public function initials(?string $name = null): string
     {
-        $initials = Str::initials($this->displayName(), true);
+        $initials = Str::initials($name ?? $this->displayName(), true);
 
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)

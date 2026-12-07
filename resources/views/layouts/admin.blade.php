@@ -11,15 +11,29 @@
             {{ __('Skip to content') }}
         </a>
 
-        <flux:header class="block! min-w-0 border-b border-zinc-200 bg-white px-0! dark:border-white/10 dark:bg-zinc-900">
-            <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-                <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                    <x-app-logo :href="route('admin.index')" />
-                    <span class="text-sm font-medium text-zinc-600 dark:text-zinc-300">{{ __('Administration') }}</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
+        <flux:sidebar sticky collapsible="mobile" class="max-w-[calc(100vw-3rem)] border-e border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
+            <flux:sidebar.header>
+                <x-app-logo :sidebar="true" :href="route('admin.index')" />
+                <flux:sidebar.collapse class="lg:hidden" />
+            </flux:sidebar.header>
+
+            <flux:sidebar.nav :aria-label="__('Administration navigation')"
+                class="gap-5 pt-3 [&_[data-flux-sidebar-item]]:h-auto! [&_[data-flux-sidebar-item]]:min-h-10 [&_[data-flux-sidebar-item]]:py-2! [&_[data-content]]:whitespace-normal [&_[data-content]]:wrap-anywhere">
+                <flux:sidebar.group :heading="__('Administration')">
+                    <flux:sidebar.item icon="home" :href="route('admin.index')" :current="request()->routeIs('admin.index')"
+                        :aria-current="request()->routeIs('admin.index') ? 'page' : null">{{ __('Overview') }}</flux:sidebar.item>
+                    @can('manage-users')
+                        <flux:sidebar.item icon="users" :href="route('admin.users.index')" :current="request()->routeIs('admin.users.*')"
+                            :aria-current="request()->routeIs('admin.users.index') ? 'page' : null">{{ __('Users') }}</flux:sidebar.item>
+                    @endcan
+                </flux:sidebar.group>
+                <flux:sidebar.item icon="arrow-left" :href="route('dashboard')">{{ __('Return to personal workspace') }}</flux:sidebar.item>
+            </flux:sidebar.nav>
+
+            <div class="mt-auto min-w-0 space-y-3 border-t border-zinc-200 pt-4 dark:border-white/10">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <x-language-switcher />
-                    <flux:dropdown position="bottom" align="end">
+                    <flux:dropdown position="top" align="end">
                         <flux:button size="sm" variant="ghost" icon="swatch" :aria-label="__('Appearance')" class="min-h-10" />
                         <flux:menu>
                             <flux:menu.radio.group x-data x-model="$flux.appearance">
@@ -29,21 +43,23 @@
                             </flux:menu.radio.group>
                         </flux:menu>
                     </flux:dropdown>
-                    <x-desktop-user-menu compact administration class="shrink-0" />
                 </div>
+                <x-desktop-user-menu administration class="hidden lg:block" />
             </div>
-            <nav aria-label="{{ __('Administration navigation') }}" class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-1 px-4 pb-2 sm:px-6">
-                <flux:button :href="route('admin.index')" icon="home" size="sm" variant="subtle"
-                    :aria-current="request()->routeIs('admin.index') ? 'page' : null" class="min-h-10">{{ __('Overview') }}</flux:button>
-                <flux:button :href="route('dashboard')" icon="arrow-left" size="sm" variant="ghost"
-                    class="min-h-10">{{ __('Return to personal workspace') }}</flux:button>
-            </nav>
+        </flux:sidebar>
+
+        <flux:header class="min-w-0 flex-wrap gap-2 border-b border-zinc-200 bg-white px-3! lg:hidden! dark:border-white/10 dark:bg-zinc-900">
+            <flux:sidebar.toggle icon="bars-2" :aria-label="__('Administration navigation')" />
+            <x-app-logo :href="route('admin.index')" class="min-w-0 wrap-anywhere text-base!" />
+            <span class="text-xs font-medium text-zinc-600 dark:text-zinc-300">{{ __('Administration') }}</span>
+            <x-desktop-user-menu administration compact class="ms-auto shrink-0" />
         </flux:header>
 
-        <flux:main id="admin-content" role="main" tabindex="-1" class="mx-auto w-full max-w-5xl min-w-0 px-4! py-6! sm:px-6!">
-            {{ $slot }}
+        <flux:main id="admin-content" role="main" tabindex="-1" class="min-w-0 max-sm:p-4!">
+            <div class="mx-auto min-w-0 max-w-6xl">{{ $slot }}</div>
         </flux:main>
 
+        <flux:toast.group><flux:toast /></flux:toast.group>
         @fluxScripts
     </body>
 </html>

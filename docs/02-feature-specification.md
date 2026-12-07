@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.19 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, and the Administration Foundation.
+Version: 0.20 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, and User Management.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-004 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-005 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -721,3 +721,17 @@ P5-001 through P5-004 are the approved Phase 5 implementation scope of this spec
 **Deferred decisions.** User Management and Shared Catalog Management require separate approval. Account deletion and audit retention or anonymization remain for P5-008 and P5-009 review. Mandatory administrator MFA and production authentication hardening remain for P5-011. Native-speaker Khmer and physical-device review are pending.
 
 **Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 838 Pest tests with 7,772 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 30 migrations, verified capability uniqueness and both foreign-key behaviors, and produced one permission change and one audit event in each concurrent grant and revoke pair. Chromium verified ordinary account denial, the one- and two-capability overviews, Fortify password confirmation, keyboard access, workspace switching, onboarding on return, sign-out, and appearance controls in desktop English light and 360 px Khmer dark.
+
+### P5-005 — User Management (PL-09)
+
+**Administration navigation.** Desktop Administration uses a dedicated sidebar and mobile uses its drawer. Verified users with `manage_users` and recent password confirmation can open `/admin/users`. The Users destination and total, active, and suspended overview counts are available only to that capability. Livewire replays the route's authorization and password middleware and checks the current account and capability on component requests and actions. The personal workspace keeps its own navigation and permissions.
+
+**Directory and details.** The list shows 15 accounts per page, newest registration first with descending IDs to break ties. Search uses literal name and email matching and accepts an exact numeric ID. Filters combine account status, email verification, onboarding completion, and recognized privileges. Search waits about 400 ms after typing, selection filters apply immediately, and a changed filter returns to page one. Invalid inputs retain the last valid filters. Details show registration, verification, onboarding, suspension, and recognized capabilities. Timestamps use the viewing administrator's timezone and clock preference. The directory queries only operational fields and capability records.
+
+**Account status.** The additive migration adds nullable `suspended_at` and unsigned `auth_version`, initialized to zero for existing accounts. Confirm each suspension or reactivation separately. The mutation locks actor and target account rows in ID order and rechecks the actor's current capability, reviewed status, and version. An account with any administrative permission record and the operator's own account are protected from web status changes. Console grants share the account lock and reject suspended targets. Reactivation clears the suspension and requires new authentication. Both transitions preserve personal records and credentials.
+
+**Authentication.** The existing web guard records the authentication version on successful login or remember-me recall. The web middleware rejects suspended accounts and mismatched or missing versions in authenticated sessions before protected actions, including Livewire updates. Active browser sessions from before the migration need to sign in again if they lack a version. Remembered tokens are cleared on each status change. The existing Fortify password validator still hashes and verifies credentials, and it rejects suspended users with the generic login failure. Fortify two-factor challenges carry the account version from password verification. A discoverable passkey challenge carries its server issuance time because the account is unknown at that step. WebAuthn verification stays in the installed package, and the authorization callback checks that the account is active and the challenge follows its most recent status change. Application clocks must be synchronized across workers. Missing pre-upgrade challenge state requires starting sign-in again. Password recovery can update the password but does not sign in or lift a suspension. The boundary applies to subsequent requests. A request already executing when a suspension commits can finish.
+
+**Audit and release decisions.** Successful changes append `account_suspended` or `account_reactivated` in the same transaction, attributed to the web operator and the subject account. Status events carry no metadata. Repeat, stale, cancelled, or failed attempts do not produce a successful event. Suspension preserves data export and deletion rights. Define the workflow for suspended-account requests in P5-007 through P5-009. Production authentication hardening, retention and anonymization decisions, native-speaker Khmer review, and physical-device verification remain open.
+
+**Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 856 Pest tests with 7,944 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 31 migrations, preserved a pre-existing active account, and confirmed that competing suspension and capability-grant requests committed exactly one state change and one audit event. Chromium verified the sidebar and workspace switching, filters, details, confirmation, and session denial in a second browser. A virtual WebAuthn authenticator verified suspended sign-in denial, rejection of an assertion prepared before reactivation, and successful sign-in with a fresh challenge. Desktop English light and 360 px Khmer dark layouts passed.

@@ -26,6 +26,8 @@ php artisan admin:revoke ACCOUNT_ID manage_users
 
 Grant and revoke prompt for confirmation and audit successful changes. Run these commands only from a trusted operator console.
 
+[User Management](docs/02-feature-specification.md#p5-005--user-management-pl-09) is available from the Administration sidebar to accounts with `manage_users`. Search and filter registered accounts, view operational account details, and suspend or reactivate eligible accounts. Apply the migration with `php artisan migrate --no-interaction` on the intended database. Browser sessions created before this change require a fresh sign-in if they lack an authentication version.
+
 The [release roadmap](docs/01-product-requirements.md#11-release-roadmap) continues with **Phase 6 — Fitness Extensions**, **Phase 7 — Additional Life Domains**, and **Phase 8 — Social Sharing**. This sequence expands the platform beyond fitness before introducing social features. Specific domains and sharing capabilities require separate planning and approval.
 
 Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)

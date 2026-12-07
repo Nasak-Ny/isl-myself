@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\UserPreference;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
@@ -18,5 +19,12 @@ class DateDisplay
         $localizedDate->locale($locale);
 
         return $localizedDate->translatedFormat('d M, Y');
+    }
+
+    public static function accountTimestamp(DateTimeInterface $date, UserPreference $preferences): string
+    {
+        $local = CarbonImmutable::instance($date)->setTimezone($preferences->timezone);
+
+        return self::general($local).' '.$local->format($preferences->time_format === '24h' ? 'H:i:s' : 'g:i:s A');
     }
 }

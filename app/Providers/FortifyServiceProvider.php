@@ -5,13 +5,22 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Support\AccountAuthentication;
+use App\Support\ActiveAccountUserProvider;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -21,7 +30,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Auth::provider('active-accounts', fn (Application $app, array $config): ActiveAccountUserProvider => (new ActiveAccountUserProvider(
+            $app->make(Hasher::class), $config['model'],
+        ))->withQuery(fn ($query) => $query->useWritePdo()));
     }
 
     /**
@@ -33,6 +44,9 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configurePersistentMiddleware();
+        Event::listen(Login::class, AccountAuthentication::bindLogin(...));
+        Event::listen(TwoFactorAuthenticationChallenged::class, AccountAuthentication::bindTwoFactorChallenge(...));
+        Passkeys::authorizeLoginUsing(AccountAuthentication::authorizePasskey(...));
     }
 
     /**

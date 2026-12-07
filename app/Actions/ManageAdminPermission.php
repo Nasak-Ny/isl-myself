@@ -16,12 +16,19 @@ final class ManageAdminPermission
     public function change(int $userId, AdminCapability $capability, AdminAuditAction $action): bool
     {
         return DB::transaction(function () use ($userId, $capability, $action): bool {
-            $user = User::query()->lockForUpdate()->find($userId, ['id', 'email_verified_at']);
+            $user = User::query()->lockForUpdate()->find($userId, ['id', 'email_verified_at', 'suspended_at']);
             if ($user === null) {
                 throw new DomainException('That account no longer exists.');
             }
 
-            $granting = $action === AdminAuditAction::CapabilityGranted;
+            $granting = match ($action) {
+                AdminAuditAction::CapabilityGranted => true,
+                AdminAuditAction::CapabilityRevoked => false,
+                default => throw new DomainException('Unsupported administrative permission operation.'),
+            };
+            if ($granting && $user->isSuspended()) {
+                throw new DomainException('Reactivate this account before granting an administrative capability.');
+            }
             if ($granting && ! $user->hasVerifiedEmail()) {
                 throw new DomainException('The account must have a verified email address before it can receive a capability.');
             }

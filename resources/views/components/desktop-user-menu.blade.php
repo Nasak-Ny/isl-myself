@@ -1,12 +1,18 @@
 @props(['compact' => false, 'administration' => false])
 
+@php
+    $account = auth()->user();
+    $accountName = $administration ? $account->name : $account->displayName();
+    $initials = $account->initials($accountName);
+@endphp
+
 <flux:dropdown :position="$compact ? 'bottom' : 'top'" :align="$compact ? 'end' : 'start'" {{ $attributes }}>
     @if ($compact)
-        <flux:profile :initials="auth()->user()->initials()" :chevron="false" :aria-label="__('Account menu')" />
+        <flux:profile :$initials :chevron="false" :aria-label="__('Account menu')" />
     @else
         <flux:sidebar.profile
-            :name="auth()->user()->displayName()"
-            :initials="auth()->user()->initials()"
+            :name="$accountName"
+            :$initials
             :aria-label="__('Account menu')"
             icon:trailing="chevrons-up-down"
             data-test="sidebar-menu-button"
@@ -15,10 +21,10 @@
 
     <flux:menu class="w-60 max-w-[calc(100vw-1.5rem)]">
         <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-            <flux:avatar :name="auth()->user()->displayName()" :initials="auth()->user()->initials()" />
+            <flux:avatar :name="$accountName" :$initials />
             <div class="grid min-w-0 flex-1 text-start text-sm leading-tight">
-                <flux:heading class="truncate">{{ auth()->user()->displayName() }}</flux:heading>
-                <flux:text class="truncate">{{ auth()->user()->email }}</flux:text>
+                <flux:heading class="truncate">{{ $accountName }}</flux:heading>
+                <flux:text class="truncate">{{ $account->email }}</flux:text>
             </div>
         </div>
 

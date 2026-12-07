@@ -83,7 +83,8 @@ test('each administrative capability independently controls visibility and count
         ->and(str_contains($queries, 'from "exercises"'))->toBe($catalogs)
         ->and(str_contains($queries, 'from "foods"'))->toBe($catalogs)
         ->and(str_contains($queries, 'from "food_servings"'))->toBe($catalogs);
-    $response->assertDontSee('/admin/users')->assertDontSee('/admin/catalogs');
+    expect(str_contains($response->getContent(), '/admin/users'))->toBe($users);
+    $response->assertDontSee('/admin/catalogs');
 })->with([
     'accounts only' => [[AdminCapability::ManageUsers], true, false],
     'catalogs only' => [[AdminCapability::ManageSharedCatalogs], false, true],

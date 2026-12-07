@@ -30,15 +30,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Gate::define('manage-personal-settings', fn (User $user): bool => $user->hasVerifiedEmail() || app()->isLocal());
+        Gate::define('manage-personal-settings', fn (User $user): bool => ! $user->isSuspended() && ($user->hasVerifiedEmail() || app()->isLocal()));
         Gate::define('access-fitness', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
         Gate::define('access-journal', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
 
-        Gate::define('access-admin', fn (User $user): Response => $user->hasVerifiedEmail() && $user->adminCapabilities() !== []
+        Gate::define('access-admin', fn (User $user): Response => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->adminCapabilities() !== []
             ? Response::allow()
             : Response::deny(__('You do not have access to the administration workspace.')));
-        Gate::define('manage-users', fn (User $user): bool => $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageUsers));
-        Gate::define('manage-shared-catalogs', fn (User $user): bool => $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageSharedCatalogs));
+        Gate::define('manage-users', fn (User $user): bool => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageUsers));
+        Gate::define('manage-shared-catalogs', fn (User $user): bool => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageSharedCatalogs));
     }
 
     /**

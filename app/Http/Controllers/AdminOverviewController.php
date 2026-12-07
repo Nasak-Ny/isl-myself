@@ -14,7 +14,8 @@ class AdminOverviewController extends Controller
 {
     public function __invoke(): View
     {
-        $accounts = Gate::allows('manage-users') ? User::query()->count() : null;
+        $accounts = Gate::allows('manage-users') ? User::query()
+            ->selectRaw('count(*) as aggregate, count(suspended_at) as suspended_count')->toBase()->first() : null;
         $catalogs = Gate::allows('manage-shared-catalogs') ? [
             'exercises' => Exercise::query()->whereNull('user_id')->whereNull('archived_at')->count(),
             'foods' => Food::query()->whereNull('user_id')->whereNull('archived_at')->count(),
