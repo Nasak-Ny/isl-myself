@@ -3,11 +3,15 @@
 use App\Actions\ManageJournalEntry;
 use App\Livewire\JournalPage;
 use App\Models\JournalEntry;
+use App\Support\DailyOverview;
+use App\Support\FeatureRegistry;
+use App\Support\WorkspaceNavigation;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -57,6 +61,30 @@ new #[Title('Daily Journal')] class extends JournalPage
     public function day(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->journalDate);
+    }
+
+    public function render(): View
+    {
+        $view = $this->getProvidedView();
+        if (request()->routeIs('journal.index')) {
+            $view->layoutData(['domains' => $this->workspaceDomains]);
+        }
+
+        return $view;
+    }
+
+    #[Computed]
+    public function workspaceDomains(): array
+    {
+        return app(WorkspaceNavigation::class)->domainsFor($this->owner());
+    }
+
+    #[Computed]
+    public function dailyActivity(): array
+    {
+        return app(DailyOverview::class)->summarize(
+            $this->owner(), $this->workspaceDomains[FeatureRegistry::HEALTH_FITNESS] ?? null, $this->day,
+        );
     }
 
     #[Computed]

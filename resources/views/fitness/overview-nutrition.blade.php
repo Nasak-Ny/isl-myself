@@ -1,10 +1,5 @@
 @use('App\Support\DateDisplay')
 
-@php
-    $day = $nutrition['totals'];
-    $comparisons = $nutrition['comparisons'];
-@endphp
-
 <flux:card data-fitness-module="nutrition" class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
     <header class="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
@@ -16,27 +11,7 @@
         </time>
     </header>
 
-    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <flux:text size="sm">{{ trans_choice(':count food entry|:count food entries', $day['count']) }}</flux:text>
-        @if ($day['estimated'])
-            <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
-        @endif
-    </div>
-    @if ($day['count'] === 0)
-        <flux:text>{{ __('No food logged for this date.') }}</flux:text>
-    @endif
-    @if ($day['count'] > 0 || $comparisons !== [])
-        @include('fitness.food-diary-totals', [
-            'totals' => $day['nutrients'], 'compact' => false, 'comparisons' => $comparisons,
-            'showLogged' => $day['count'] > 0, 'columnClasses' => 'gap-y-4',
-        ])
-    @endif
-    @if ($day['count'] > 0 || $comparisons === [])
-        <flux:text size="sm">
-            @if ($day['count'] > 0){{ __('Logged so far today.') }}@endif
-            @if ($comparisons === []){{ __('No targets apply to this date.') }}@endif
-        </flux:text>
-    @endif
+    @include('fitness.daily-nutrition-totals', ['day' => $nutrition['totals'], 'comparisons' => $nutrition['comparisons'], 'showIntakeNote' => true])
 
     <div class="flex min-w-0 flex-wrap gap-2">
         @if ($nutrition['canLog'])

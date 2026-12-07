@@ -1275,5 +1275,20 @@
     "This journal entry changed elsewhere. Reopen it to review the latest version.": "កំណត់ហេតុនេះត្រូវបានកែប្រែនៅកន្លែងផ្សេង។ បើកវាម្តងទៀតដើម្បីមើលកំណែចុងក្រោយ។",
     "The journal entry could not be saved. Try again.": "មិនអាចរក្សាទុកកំណត់ហេតុបានទេ។ សូមព្យាយាមម្តងទៀត។",
     "Journal entry saved.": "បានរក្សាទុកកំណត់ហេតុ។",
-    "Journal entry deleted.": "បានលុបកំណត់ហេតុ។"
+    "Journal entry deleted.": "បានលុបកំណត់ហេតុ។",
+    "Daily Activity": "សកម្មភាពប្រចាំថ្ងៃ",
+    "Nutrition": "អាហារូបត្ថម្ភ",
+    "No activity modules are visible.": "មិនមានម៉ូឌុលសកម្មភាពដែលកំពុងបង្ហាញទេ។",
+    ":count completed workout|:count completed workouts": "ការហាត់ដែលបានបញ្ចប់ :count|ការហាត់ដែលបានបញ្ចប់ :count",
+    "No completed workouts for this date.": "មិនមានការហាត់ដែលបានបញ្ចប់សម្រាប់កាលបរិច្ឆេទនេះទេ។",
+    "Showing :shown of :count completed workouts.": "បង្ហាញការហាត់ដែលបានបញ្ចប់ :shown ក្នុងចំណោម :count។",
+    "No measurements for this date.": "មិនមានរង្វាស់សម្រាប់កាលបរិច្ឆេទនេះទេ។",
+    "No recorded goal starts or completions for this date.": "មិនមានកំណត់ត្រានៃការចាប់ផ្តើម ឬការសម្រេចគោលដៅសម្រាប់កាលបរិច្ឆេទនេះទេ។",
+    "Recorded starts": "គោលដៅដែលបានចាប់ផ្តើម",
+    "Recorded completions": "គោលដៅដែលបានសម្រេច",
+    "Today's journal entry is saved.": "បានរក្សាទុកកំណត់ហេតុថ្ងៃនេះហើយ។",
+    "No journal entry for today.": "មិនទាន់មានកំណត់ហេតុសម្រាប់ថ្ងៃនេះទេ។",
+    "Write journal": "សរសេរកំណត់ហេតុ",
+    "Open journal": "បើកកំណត់ហេតុ",
+    "Today's activity": "សកម្មភាពថ្ងៃនេះ"
 }

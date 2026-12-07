@@ -52,6 +52,12 @@ final class WorkoutAnalytics
         return self::inPeriod(self::completedSessions($owner), $period)->count();
     }
 
+    /** @return Builder<WorkoutSession> */
+    public static function completedOn(User $owner, string $date): Builder
+    {
+        return self::completedSessions($owner)->whereDate('workout_sessions.workout_date', $date);
+    }
+
     /**
      * @param  Period  $period
      * @return array{

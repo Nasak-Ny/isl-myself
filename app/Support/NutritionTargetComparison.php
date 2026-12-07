@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Models\NutritionTarget;
+use App\Models\User;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * @phpstan-import-type Summary from FoodDiaryTotals
@@ -14,6 +16,18 @@ use Brick\Math\RoundingMode;
  */
 final class NutritionTargetComparison
 {
+    /** @return array{totals: Summary, comparisons: array<string, Comparison>} */
+    public static function summaryOn(User $owner, string $date): array
+    {
+        $entries = $owner->foodDiaryEntries()->getQuery()->where('diary_date', $date);
+        $totals = FoodDiaryTotals::forDates($entries)[$date] ?? FoodDiaryTotals::emptySummary();
+        $target = Gate::forUser($owner)->allows('viewAny', NutritionTarget::class)
+            ? $owner->nutritionTargets()->getQuery()->effectiveOn($date)->first(array_keys(FoodCatalog::NUTRIENTS))
+            : null;
+
+        return ['totals' => $totals, 'comparisons' => self::forDay($totals, $target)];
+    }
+
     /**
      * @param  Summary  $day
      * @return array<string, Comparison>

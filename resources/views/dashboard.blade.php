@@ -87,6 +87,9 @@
                         </div>
                     @endforeach
                 </flux:card>
+                @if ($journal !== null)
+                    @include('pages.journal.dashboard-status')
+                @endif
             </section>
         </div>
 

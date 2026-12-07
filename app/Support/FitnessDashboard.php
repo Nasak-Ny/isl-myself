@@ -105,18 +105,16 @@ final class FitnessDashboard
     {
         $today = $localDate->toDateString();
         $gate = Gate::forUser($user);
-        $showTargets = $gate->allows('viewAny', NutritionTarget::class);
-        $week = $workspace ? NutritionAnalytics::summarize($user, MeasurementAnalytics::preset($localDate, 7), $showTargets) : null;
+        $week = $workspace
+            ? NutritionAnalytics::summarize($user, MeasurementAnalytics::preset($localDate, 7), $gate->allows('viewAny', NutritionTarget::class))
+            : null;
 
         if ($week !== null) {
             $day = $week['days'][$today];
             $totals = $day['totals'];
             $comparisons = NutritionTargetComparison::forValues($totals, $day['targets']);
         } else {
-            $totals = FoodDiaryTotals::forDates($user->foodDiaryEntries()->getQuery()->where('diary_date', $today))[$today]
-                ?? FoodDiaryTotals::emptySummary();
-            $target = $showTargets ? $user->nutritionTargets()->getQuery()->effectiveOn($today)->first(array_keys(FoodCatalog::NUTRIENTS)) : null;
-            $comparisons = NutritionTargetComparison::forDay($totals, $target);
+            ['totals' => $totals, 'comparisons' => $comparisons] = NutritionTargetComparison::summaryOn($user, $today);
         }
 
         return [
@@ -142,8 +140,7 @@ final class FitnessDashboard
             ])->first();
         $recent = $user->workoutSessions()->where('status', 'completed')
             ->select(['id', 'name', 'workout_date', 'started_at', 'completed_at'])
-            ->withCount(['sets as working_sets' => fn ($sets) => $sets->where('workout_sets.status', 'completed')
-                ->where('workout_sets.set_type', 'working')])
+            ->withWorkingSetCount()
             ->latest('workout_date')->latest('completed_at')->latest('id')
             ->limit($workspace ? self::SUMMARY_LIMIT : 1)->get();
 

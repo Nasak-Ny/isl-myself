@@ -10,6 +10,8 @@ ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a
 
 **Phase 5 — Initial Fitness Release** includes the private [Daily Journal](docs/02-feature-specification.md#p5-001--daily-journal-pl-07) at `/journal`. Save one plain-text entry per local date and search, edit, or delete past entries through Journal History. My Modules controls journal visibility independently of Health & Fitness. Existing installations need to apply the journal migration with `php artisan migrate --no-interaction` on the intended database. Later Phase 5 tasks require separate approval.
 
+The [Daily Overview](docs/02-feature-specification.md#p5-002--daily-overview-pl-05-and-pl-07) shows activity for the date selected in Daily Journal, including workouts, nutrition, measurements, and recorded goal milestones from visible modules. The main dashboard shows today's journal status and links to writing and activity.
+
 The [release roadmap](docs/01-product-requirements.md#11-release-roadmap) continues with **Phase 6 — Fitness Extensions**, **Phase 7 — Additional Life Domains**, and **Phase 8 — Social Sharing**. This sequence expands the platform beyond fitness before introducing social features. Specific domains and sharing capabilities require separate planning and approval.
 
 Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)

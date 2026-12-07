@@ -59,7 +59,13 @@
         @if ($journalDate > $today && $entry !== null)
             <flux:text size="sm">{{ __('This saved entry is after your current local date.') }}</flux:text>
         @endif
+    </flux:card>
 
+    @island('daily-activity')
+        @include('pages.journal.daily-activity', ['activity' => $this->dailyActivity, 'date' => $this->day])
+    @endisland
+
+    <flux:card id="journal-entry" class="min-w-0 scroll-mt-20 space-y-4 p-4! sm:p-6!">
         @if ($editorBaseline !== null)
             <form wire:submit="saveEntry" data-journal-editor wire:ignore.self x-bind:hidden="confirmation !== null" class="min-w-0 space-y-3">
                 @if ($entry === null)
@@ -67,7 +73,7 @@
                 @endif
                 <flux:error name="journal" />
                 <flux:textarea id="journal-content" wire:model="journalDraft.content" :label="__('Journal entry')"
-                    rows="9" aria-describedby="journal-character-count" class="min-w-0" />
+                    rows="9" aria-describedby="journal-character-count" class="min-w-0 scroll-mt-20" />
                 <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
                     <flux:text id="journal-character-count" size="sm" class="tabular-nums">
                         <span x-text="Array.from($wire.journalDraft.content ?? '').length">{{ mb_strlen(is_string($journalDraft['content'] ?? null) ? $journalDraft['content'] : '') }}</span>
@@ -82,6 +88,7 @@
             </form>
             @include('fitness.workout-draft-confirmation', ['confirmationId' => 'discard-journal-entry'])
         @else
+            <flux:heading level="2" size="lg">{{ __('Journal entry') }}</flux:heading>
             @if ($entry === null)
                 <flux:text>{{ __('No journal entry for this date.') }}</flux:text>
             @else

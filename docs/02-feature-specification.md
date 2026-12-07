@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.17 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes the Daily Journal.
+Version: 0.17 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes the Daily Journal and Daily Overview.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 is the approved implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 and P5-002 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -678,4 +678,16 @@ P5-001 is the approved implementation scope of this specification. Later tasks r
 
 **Access and integrity.** Verified, onboarded accounts can open the journal, with the established local verification bypass. The independent `daily_journal` feature defaults to visible under Workspace and has its own My Modules toggle. Authorized direct access remains available when the feature is hidden. Locked Livewire identities and revision baselines keep records private. Mutations use transactions and locks. A first save acquires the account lock, and the unique owner/date constraint protects the final insert. A competing save prompts review without overwriting the draft. Edits and confirmed deletions check the reviewed revision. An unchanged save preserves both the revision and timestamps.
 
-**Setup and limitations.** Apply `php artisan migrate --no-interaction` on the intended database for the additive `journal_entries` table. It stores a civil date, text, revision, and application timestamps, and cascades on account deletion. This task delivers private journaling and history. Cross-module activity summaries are planned separately under P5-002. Native-speaker Khmer and physical-device verification remain pending.
+**Setup and limitations.** Apply `php artisan migrate --no-interaction` on the intended database for the additive `journal_entries` table. It stores a civil date, text, revision, and application timestamps, and cascades on account deletion. This task delivers private journaling and history. P5-002 covers the read-only activity summaries. Native-speaker Khmer and physical-device verification remain pending.
+
+### P5-002 — Daily Overview (PL-05 and PL-07)
+
+**One date per view.** Daily Activity appears above the journal editor at `/journal`, including on dates with no saved journal entry. It uses the journal's selected civil date and follows Previous, Next, Today, the date picker, and history links. Existing journal dates remain accessible after timezone changes. Each date navigation reads current source data, including corrections and deletions. The activity region is isolated from journal editor updates, and its links respect the existing unsaved draft guard.
+
+**Fitness activity.** Workouts use the saved workout date and the existing elapsed and working-set calculations. The card shows an exact completed-session count and up to three newest completed workouts, with exercise and completed working-set counts for each. It links to the workout details and history. Nutrition uses the same saved totals, estimate and completeness indicators, and effective target comparisons as Food Diary. The link uses the diary's existing validated date parameter. Body Progress reads primary measurements from the exact selected date, converts them using the account's units, and counts any additional measurements.
+
+**Goal milestones.** Goal starts use the recorded civil date. Completion timestamps are filtered from the account's local midnight through the next midnight, with the end excluded and both bounds converted to the application timezone before querying. Each group shows up to three goals and links to Fitness Goals. The goal model stores the available start and completion fields, so the overview cannot reconstruct prior titles or a full history of status changes. The goal card does not infer activity from update timestamps or read body measurements.
+
+**Visibility and privacy.** The overview resolves authorized workspace navigation and module policies before querying. Hiding Health & Fitness suppresses all fitness cards and their queries. Individual fitness modules control their own cards, including Food Diary independently of Food Library. Hiding Daily Journal removes the sidebar link and main dashboard status card. Direct journal access remains available to the owner and respects each fitness module's visibility. The dashboard checks only whether today's journal entry exists, with no content or previews, and links to the editor and activity. The summaries are calculated on read without additional schema or storage.
+
+**Verification.** The asset build and `composer ci:check` passed, with 768 tests and 7,329 assertions on isolated SQLite. A disposable MariaDB 10.4.32 database applied all 27 existing migrations and confirmed goal completion at local-day boundaries across a daylight-saving change. Chromium smoke tests covered desktop English light and 360 px Khmer dark, populated and empty dates, date navigation, source links, journal draft protection, dashboard journal status, and hidden modules. Native-speaker Khmer and physical-device review remain pending.

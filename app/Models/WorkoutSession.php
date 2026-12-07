@@ -5,6 +5,8 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use Database\Factories\WorkoutSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -68,6 +70,14 @@ class WorkoutSession extends Model
     public function sets(): HasManyThrough
     {
         return $this->hasManyThrough(WorkoutSet::class, WorkoutSessionExercise::class);
+    }
+
+    /** @param Builder<WorkoutSession> $query */
+    #[Scope]
+    protected function withWorkingSetCount(Builder $query): void
+    {
+        $query->withCount(['sets as working_sets' => fn ($sets) => $sets->where('workout_sets.status', 'completed')
+            ->where('workout_sets.set_type', 'working')]);
     }
 
     public function elapsedSeconds(): int
