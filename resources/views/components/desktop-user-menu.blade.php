@@ -1,4 +1,4 @@
-@props(['compact' => false])
+@props(['compact' => false, 'administration' => false])
 
 <flux:dropdown :position="$compact ? 'bottom' : 'top'" :align="$compact ? 'end' : 'start'" {{ $attributes }}>
     @if ($compact)
@@ -24,15 +24,27 @@
 
         <flux:menu.separator />
 
-        <flux:menu.item :href="route('profile.edit')" icon="user-circle" wire:navigate>
-            {{ __('Account') }}
-        </flux:menu.item>
-
-        @can('manage-personal-settings')
-            <flux:menu.item :href="route('appearance.edit')" icon="swatch" wire:navigate>
-                {{ __('Appearance') }}
+        @if ($administration)
+            <flux:menu.item :href="route('profile.edit')" icon="user-circle">
+                {{ __('Account') }}
             </flux:menu.item>
-        @endcan
+        @else
+            <flux:menu.item :href="route('profile.edit')" icon="user-circle" wire:navigate>
+                {{ __('Account') }}
+            </flux:menu.item>
+
+            @can('manage-personal-settings')
+                <flux:menu.item :href="route('appearance.edit')" icon="swatch" wire:navigate>
+                    {{ __('Appearance') }}
+                </flux:menu.item>
+            @endcan
+
+            @can('access-admin')
+                <flux:menu.item :href="route('admin.index')" icon="shield-check" data-admin-entry>
+                    {{ __('Administration') }}
+                </flux:menu.item>
+            @endcan
+        @endif
 
         <flux:menu.separator />
 

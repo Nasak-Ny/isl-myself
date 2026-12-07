@@ -1,0 +1,32 @@
+<x-layouts::admin :title="__('Administration overview')">
+    <div class="min-w-0 space-y-5">
+        <flux:heading level="1" size="xl">{{ __('Administration overview') }}</flux:heading>
+
+        <div class="grid min-w-0 items-start gap-4 sm:grid-cols-2">
+            @if ($accounts !== null)
+                <flux:card data-admin-accounts class="min-w-0 space-y-3 p-4! sm:p-5!">
+                    <flux:heading level="2" size="lg">{{ __('Manage users') }}</flux:heading>
+                    <dl>
+                        <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Registered accounts') }}</dt>
+                        <dd data-admin-count="accounts" class="text-2xl font-semibold tabular-nums">{{ number_format($accounts) }}</dd>
+                    </dl>
+                </flux:card>
+            @endif
+
+            @if ($catalogs !== null)
+                <flux:card data-admin-catalogs class="min-w-0 space-y-3 p-4! sm:p-5!">
+                    <flux:heading level="2" size="lg">{{ __('Manage shared catalogs') }}</flux:heading>
+                    <flux:text size="sm">{{ __('Active shared catalog records') }}</flux:text>
+                    <dl class="flex min-w-0 flex-col divide-y divide-zinc-200 dark:divide-white/10">
+                        @foreach (['exercises' => 'Shared exercises', 'foods' => 'Shared foods', 'servings' => 'Shared servings'] as $key => $label)
+                            <div class="flex min-w-0 items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                                <dt class="text-sm wrap-anywhere text-zinc-600 dark:text-zinc-400">{{ __($label) }}</dt>
+                                <dd data-admin-count="{{ $key }}" class="text-lg font-semibold tabular-nums">{{ number_format($catalogs[$key]) }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </flux:card>
+            @endif
+        </div>
+    </div>
+</x-layouts::admin>

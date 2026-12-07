@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.18 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, and Nutrition Estimation.
+Version: 0.19 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, and the Administration Foundation.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-003 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-004 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -707,3 +707,17 @@ P5-001 through P5-003 are the approved Phase 5 implementation scope of this spec
 **Release requirement.** A qualified nutrition professional must review the calculator and its product safety policies before public release. Native-speaker Khmer review and physical-device verification remain pending.
 
 **Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 818 Pest tests with 7,610 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 28 migrations, including adding provenance over an existing manual revision, and verified JSON and decimal persistence and retry idempotency. Chromium smoke tests covered English light at 1440 px and Khmer dark at 360 px, all three objectives, invalid and ineligible inputs, preview edits, draft protection, confirmation and cancellation, and calculation details in target history.
+
+### P5-004 — Administration Foundation (PL-09)
+
+**Capabilities and access.** Administration uses the existing account, web guard, and Fortify. The `access-admin` gate requires a verified email and at least one supported capability from current database state. The `manage-users` and `manage-shared-catalogs` gates independently enforce the corresponding capability and verified email. Unknown stored keys are ignored. The `/admin` route also requires recent password confirmation. Personal onboarding and My Modules do not govern administration. Returning to the personal workspace follows its existing onboarding checks. Revocation takes effect on the next authorization check, including in authenticated sessions. The administration overview is a standard request with no privileged Livewire actions. Its responses use private, no-store caching. The personal account menu shows Administration when the account passes `access-admin`.
+
+**Provisioning.** Apply the two additive migrations with `php artisan migrate --no-interaction` on the intended database. No account receives capabilities automatically. Use the numeric ID of an existing verified account as `ACCOUNT_ID`. Run `php artisan admin:grant ACCOUNT_ID manage_users` or `php artisan admin:grant ACCOUNT_ID manage_shared_catalogs` for the capability needed. Check the result with `php artisan admin:permissions ACCOUNT_ID`. To remove a capability, use `php artisan admin:revoke ACCOUNT_ID manage_users` or the same command with `manage_shared_catalogs`. Grant and revoke require interactive confirmation, lock the account row in a transaction, and leave repeated requests unchanged. Revocation is available for unverified accounts. The console is the only provisioning interface.
+
+**Audit trail.** The unique owner/capability pair prevents duplicate grants, and account deletion cascades to grants. A changed grant or revocation appends an event to `admin_audit_logs` in the same transaction. The event stores its console source, action, subject account ID, application timestamp, and capability as the only metadata. A console event has a null actor. The nullable actor foreign key clears if a referenced account is deleted. The audit event and subject identifier remain. Failed, cancelled, and unchanged operations create no event. The application exposes no audit editing or browsing. Database operators can still modify audit data.
+
+**Overview and privacy.** The account count includes all registered accounts. Catalog counts include active shared exercises, foods, and servings. A serving counts only when it and its parent food are active and shared. Archived and personal catalog records are excluded. The server resolves each capability before its count queries. Personal ownership policies continue to apply to admins. The overview exposes aggregate counts only and gives no access to another account's private records.
+
+**Deferred decisions.** User Management and Shared Catalog Management require separate approval. Account deletion and audit retention or anonymization remain for P5-008 and P5-009 review. Mandatory administrator MFA and production authentication hardening remain for P5-011. Native-speaker Khmer and physical-device review are pending.
+
+**Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 838 Pest tests with 7,772 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 30 migrations, verified capability uniqueness and both foreign-key behaviors, and produced one permission change and one audit event in each concurrent grant and revoke pair. Chromium verified ordinary account denial, the one- and two-capability overviews, Fortify password confirmation, keyboard access, workspace switching, onboarding on return, sign-out, and appearance controls in desktop English light and 360 px Khmer dark.

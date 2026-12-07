@@ -14,6 +14,18 @@ The [Daily Overview](docs/02-feature-specification.md#p5-002--daily-overview-pl-
 
 [Nutrition Estimation](docs/02-feature-specification.md#p5-003--nutrition-estimation-ft-07) adds an optional calculator to Nutrition Targets for eligible adults. Review your inputs and calorie and macronutrient estimates before applying a fat-loss, maintenance, or muscle-gain target. Estimated and manual targets share the same effective-dated history. Existing installations need to apply the nutrition target provenance migration with `php artisan migrate --no-interaction`. The calculator and its safety policies require review by a qualified nutrition professional before public release.
 
+[Administration](docs/02-feature-specification.md#p5-004--administration-foundation-pl-09) is a separate workspace at `/admin`. It requires a verified account, an explicit capability, and recent password confirmation. The overview shows counts for the capabilities granted to the signed-in account. Administrative capabilities do not change personal data ownership.
+
+To provision the first administrator, apply the migrations to the intended database with `php artisan migrate --no-interaction`. Identify the numeric ID of an existing verified account, substitute it for `ACCOUNT_ID`, and grant only the capability that account needs. The available keys are `manage_users` and `manage_shared_catalogs`.
+
+```bash
+php artisan admin:grant ACCOUNT_ID manage_users
+php artisan admin:permissions ACCOUNT_ID
+php artisan admin:revoke ACCOUNT_ID manage_users
+```
+
+Grant and revoke prompt for confirmation and audit successful changes. Run these commands only from a trusted operator console.
+
 The [release roadmap](docs/01-product-requirements.md#11-release-roadmap) continues with **Phase 6 — Fitness Extensions**, **Phase 7 — Additional Life Domains**, and **Phase 8 — Social Sharing**. This sequence expands the platform beyond fitness before introducing social features. Specific domains and sharing capabilities require separate planning and approval.
 
 Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)

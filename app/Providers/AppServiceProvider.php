@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\AdminCapability;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-personal-settings', fn (User $user): bool => $user->hasVerifiedEmail() || app()->isLocal());
         Gate::define('access-fitness', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
         Gate::define('access-journal', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
+
+        Gate::define('access-admin', fn (User $user): Response => $user->hasVerifiedEmail() && $user->adminCapabilities() !== []
+            ? Response::allow()
+            : Response::deny(__('You do not have access to the administration workspace.')));
+        Gate::define('manage-users', fn (User $user): bool => $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageUsers));
+        Gate::define('manage-shared-catalogs', fn (User $user): bool => $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageSharedCatalogs));
     }
 
     /**

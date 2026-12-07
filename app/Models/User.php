@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AdminCapability;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -67,6 +68,30 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->locale !== null && array_key_exists($this->locale, config('app.supported_locales'))
             ? $this->locale
             : null;
+    }
+
+    /** @return HasMany<AdminPermission, $this> */
+    public function adminPermissions(): HasMany
+    {
+        return $this->hasMany(AdminPermission::class);
+    }
+
+    /** @return list<AdminCapability> */
+    public function adminCapabilities(): array
+    {
+        $capabilities = [];
+        foreach ($this->adminPermissions()->orderBy('capability')->pluck('capability') as $value) {
+            if (is_string($value) && ($capability = AdminCapability::tryFrom($value)) !== null) {
+                $capabilities[] = $capability;
+            }
+        }
+
+        return $capabilities;
+    }
+
+    public function hasAdminCapability(AdminCapability $capability): bool
+    {
+        return in_array($capability, $this->adminCapabilities(), true);
     }
 
     /** @return HasOne<UserProfile, $this> */

@@ -1340,5 +1340,18 @@
     "Review your calculator information and try again.": "សូមពិនិត្យព័ត៌មានដែលបានបញ្ចូល ហើយព្យាយាមម្តងទៀត។",
     "Your measurement units changed. Close and reopen the calculator.": "ឯកតារង្វាស់របស់អ្នកបានផ្លាស់ប្តូរ។ សូមបិទ ហើយបើកឧបករណ៍គណនាម្តងទៀត។",
     "The estimate changed. Calculate and review it again before applying it.": "ការប៉ាន់ស្មានបានផ្លាស់ប្តូរ។ សូមគណនា និងពិនិត្យម្តងទៀតមុននឹងអនុវត្ត។",
-    "Automatic nutrition estimation is not suitable for your current circumstances. You can continue using manual nutrition targets or consult a qualified healthcare professional.": "ការប៉ាន់ស្មានអាហារូបត្ថម្ភដោយស្វ័យប្រវត្តិមិនសមស្របនឹងស្ថានភាពបច្ចុប្បន្នរបស់អ្នកទេ។ អ្នកអាចបន្តកំណត់គោលដៅអាហារូបត្ថម្ភដោយផ្ទាល់ ឬពិគ្រោះជាមួយអ្នកជំនាញសុខាភិបាលដែលមានគុណវុឌ្ឍិ។"
+    "Automatic nutrition estimation is not suitable for your current circumstances. You can continue using manual nutrition targets or consult a qualified healthcare professional.": "ការប៉ាន់ស្មានអាហារូបត្ថម្ភដោយស្វ័យប្រវត្តិមិនសមស្របនឹងស្ថានភាពបច្ចុប្បន្នរបស់អ្នកទេ។ អ្នកអាចបន្តកំណត់គោលដៅអាហារូបត្ថម្ភដោយផ្ទាល់ ឬពិគ្រោះជាមួយអ្នកជំនាញសុខាភិបាលដែលមានគុណវុឌ្ឍិ។",
+    "Administration": "ការគ្រប់គ្រង",
+    "Administration overview": "ទិដ្ឋភាពទូទៅនៃការគ្រប់គ្រង",
+    "Administration navigation": "ម៉ឺនុយការគ្រប់គ្រង",
+    "Return to personal workspace": "ត្រឡប់ទៅកន្លែងការងារផ្ទាល់ខ្លួន",
+    "Manage users": "គ្រប់គ្រងអ្នកប្រើប្រាស់",
+    "Registered accounts": "គណនីដែលបានចុះឈ្មោះ",
+    "Manage shared catalogs": "គ្រប់គ្រងបណ្ណាល័យរួម",
+    "Active shared catalog records": "កំណត់ត្រាក្នុងបណ្ណាល័យរួមដែលកំពុងប្រើ",
+    "Shared exercises": "លំហាត់ក្នុងបណ្ណាល័យរួម",
+    "Shared foods": "អាហារក្នុងបណ្ណាល័យរួម",
+    "Shared servings": "ចំណែកអាហារក្នុងបណ្ណាល័យរួម",
+    "Forbidden": "មិនអនុញ្ញាត",
+    "You do not have access to the administration workspace.": "អ្នកមិនមានសិទ្ធិចូលកន្លែងការងាររបស់អ្នកគ្រប់គ្រងទេ។"
 }
