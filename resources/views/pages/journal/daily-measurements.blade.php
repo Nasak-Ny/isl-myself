@@ -1,7 +1,7 @@
 @use('App\Models\BodyMeasurement')
 @use('App\Support\MeasurementAnalytics')
 
-<flux:card data-daily-activity="measurements" class="min-w-0 space-y-3 p-4!">
+<flux:card data-daily-activity="measurements" class="flex min-w-0 flex-col gap-3 p-4!">
     <flux:heading level="3">{{ __($summary['link']['name']) }}</flux:heading>
     @if ($summary['primary'] === [] && $summary['additional'] === 0)
         <flux:text>{{ __('No measurements for this date.') }}</flux:text>
@@ -21,5 +21,5 @@
         @endif
     @endif
     <flux:button :href="route('fitness.body-progress.history')" size="sm" variant="ghost" icon-trailing="chevron-right"
-        class="min-h-10" wire:navigate>{{ __('Measurement History') }}</flux:button>
+        class="mt-auto min-h-10 self-start" wire:navigate>{{ __('Measurement History') }}</flux:button>
 </flux:card>

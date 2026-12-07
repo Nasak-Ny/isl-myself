@@ -1,4 +1,4 @@
-<flux:card data-daily-activity="workouts" class="min-w-0 space-y-3 p-4!">
+<flux:card data-daily-activity="workouts" class="flex min-w-0 flex-col gap-3 p-4!">
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <flux:heading level="3">{{ __($summary['link']['name']) }}</flux:heading>
         <flux:badge size="sm">{{ trans_choice(':count completed workout|:count completed workouts', $summary['count']) }}</flux:badge>
@@ -24,5 +24,6 @@
             <flux:text size="sm">{{ __('Showing :shown of :count completed workouts.', ['shown' => count($summary['items']), 'count' => $summary['count']]) }}</flux:text>
         @endif
     @endif
-    <flux:button :href="route('fitness.workouts.history')" size="sm" variant="ghost" icon-trailing="chevron-right" class="min-h-10" wire:navigate>{{ __('Workout history') }}</flux:button>
+    <flux:button :href="route('fitness.workouts.history')" size="sm" variant="ghost" icon-trailing="chevron-right"
+        class="mt-auto min-h-10 self-start" wire:navigate>{{ __('Workout history') }}</flux:button>
 </flux:card>

@@ -11,7 +11,7 @@
             <flux:text>{{ __('No activity modules are visible.') }}</flux:text>
         </flux:card>
     @else
-        <div class="grid min-w-0 items-start gap-3 md:grid-cols-2">
+        <div class="grid min-w-0 items-stretch gap-3 md:grid-cols-2">
             @foreach ($activity as $module => $summary)
                 @if ($summary !== null)
                     @include('pages.journal.daily-'.$module, ['summary' => $summary])
