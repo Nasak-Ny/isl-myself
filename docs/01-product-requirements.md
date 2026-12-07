@@ -121,7 +121,7 @@ Priority definitions: **Must** = required for initial fitness release; **Should*
 | FT-16 | Habits | User-defined recurring activities with completion history | Should |
 | FT-17 | Training analytics | Personal records, exercise-specific trends and comparable volume statistics | Should |
 | FT-18 | Weekly reviews | Data summaries, neutral observations and cautious rule-based insights | Should |
-| PL-10 | Friends & sharing | Friend connections and explicit, revocable sharing of supported resources | Should (later phase) |
+| PL-10 | Friends & sharing | Friend connections and explicit, revocable sharing of supported resources | Should (Phase 8) |
 | PL-11 | Reminders | Optional reminders respecting preferences and timezone | Could |
 | PL-12 | PWA / offline | Installable web experience and resilient offline logging | Could |
 | FT-19 | Advanced tracking | Grocery planning, expenses, optional cycle tracking, integrations and AI assistance | Could |
@@ -204,15 +204,17 @@ On mobile, keep Home, quick logging and the most-used fitness actions immediatel
 
 | Phase | Deliverable | Exit condition |
 |---|---|---|
-| 0 | Repository readiness and documentation | Runtime and database decisions recorded; test environment fixed; existing tests run and results recorded |
-| 1 | Platform foundation | Verified public registration, profiles, preferences, initial localization, themes, privacy and authorization |
-| 2 | Goals and body progress | A user can set goals, log weight/waist, edit records and see their own trends |
-| 3 | Workout tracking | A user can create a program, complete workouts and see history |
-| 4 | Nutrition tracking | A user can log food and see accurate daily totals against effective targets |
-| 5 | Initial fitness release | Journal, dashboard, basic analytics, minimal administration, export/deletion, privacy and release testing complete |
-| 6 | Fitness extensions | Meal templates, recovery, cardio, supplements, habits, photos and deeper analytics incrementally delivered |
-| 7 | Social sharing | Explicitly authorized friend connections and sharing, with revocation and isolation tests |
-| 8 | New life domains | Each separately scoped and approved; no assumed delivery order |
+| 0 | Technical Readiness | Runtime and database decisions recorded; test environment fixed; existing tests run and results recorded |
+| 1 | Platform Foundation | Verified public registration, profiles, preferences, initial localization, themes, privacy and authorization |
+| 2 | Goals & Body Progress | A user can set goals, log weight/waist, edit records and see their own trends |
+| 3 | Workout Management | A user can create a program, complete workouts and see history |
+| 4 | Nutrition Tracking | A user can log food and see accurate daily totals against effective targets |
+| 5 | Initial Fitness Release | Journal, dashboard, basic analytics, minimal administration, export/deletion, privacy and release testing complete |
+| 6 | Fitness Extensions | Meal templates, recovery, cardio, supplements, habits, photos and deeper analytics incrementally delivered |
+| 7 | Additional Life Domains | Each domain is separately scoped and approved. The order of individual domains remains open. |
+| 8 | Social Sharing | Explicitly authorized friend connections and sharing, with revocation and isolation tests |
+
+Phase 7 establishes the broader personal life management platform before Phase 8 introduces social functionality. Specific life domains and social sharing capabilities require separate planning and approval.
 
 Phases indicate sequencing, not deadlines. Public registration is the product model; a production launch should wait for security, privacy, email and data lifecycle release gates. A controlled development or staging environment can precede launch.
 

@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.17 | Status: Phases 1 and 2 are complete for local development. P3-001 and P3-002 are implemented.
+Version: 0.17 | Status: Phases 1 through 4 are complete for local development. Phase 5 is ready for detailed planning.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -9,6 +9,8 @@ Parent: `docs/01-product-requirements.md`. Follow the existing engineering guide
 ISL MYself (I Sror Lanh Myself, meaning I Love Myself) is a public-registration, multi-user personal life management platform. The first domain is Health & Fitness; other domains are candidates for later releases. Support English and Khmer, light and dark appearance, and private records with optional sharing in a later phase. Do not introduce React, replace the starter kit, change dependencies without approval, or upgrade the existing MariaDB instance as part of Phase 1. Keep the default test suite isolated in SQLite memory.
 
 Each remaining task requires its own implementation approval. The initial release also needs the account lifecycle, goals, journals, analytics, and minimal administration described in the PRD.
+
+The [release roadmap](01-product-requirements.md#11-release-roadmap) schedules Phase 6 — Fitness Extensions, Phase 7 — Additional Life Domains, and Phase 8 — Social Sharing. The additional domains establish the broader platform before social sharing is introduced. Specific domains and sharing capabilities require separate planning and approval.
 
 ## 2. P1-001 — Branding and localization (PL-03)
 
