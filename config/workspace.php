@@ -103,5 +103,14 @@ return [
             'route' => 'fitness.nutrition',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::DAILY_JOURNAL => [
+            'name' => 'Daily Journal',
+            'description' => 'Write and review your private journal entries.',
+            'icon' => 'pencil-square',
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'journal.index',
+            'ability' => 'access-journal',
+        ],
     ],
 ];

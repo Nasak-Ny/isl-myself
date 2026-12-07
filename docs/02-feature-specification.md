@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.17 | Status: Phases 1 through 4 are complete for local development. Phase 5 is ready for detailed planning.
+Version: 0.17 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes the Daily Journal.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -650,3 +650,32 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 **Remaining requirements.** Automatic nutrition estimation for eligible adults, native-speaker Khmer review, authorized administration and food catalog management, and physical-device testing remain open. Public deployment still requires maintained hosting and database infrastructure, production authentication and email verification, abuse protection and security hardening, privacy and adult eligibility decisions, export and full account lifecycle, documented backups and a restore rehearsal. Phase 3's reviewed demonstrations, physical-device workout testing and timestamp investigation remain open.
 
 **Phase 5 readiness.** The local platform is ready for detailed Initial Fitness Release planning. Journal, broader dashboard and analytics work, administration, export and deletion, privacy, and release testing remain subject to separate approval and the public deployment requirements above.
+
+## 13. Phase 5 — Initial Fitness Release
+
+| Sequence | Deliverable |
+| --- | --- |
+| P5-001 | Daily Journal |
+| P5-002 | Daily Overview |
+| P5-003 | Nutrition Estimation |
+| P5-004 | Administration Foundation |
+| P5-005 | User Management |
+| P5-006 | Shared Catalog Management |
+| P5-007 | Account Data Export |
+| P5-008 | Account Deletion |
+| P5-009 | Privacy & Eligibility |
+| P5-010 | Product Review & Polish |
+| P5-011 | Deployment Readiness |
+| P5-012 | Phase 5 Closeout |
+
+P5-001 is the approved implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+
+### P5-001 — Daily Journal (PL-07)
+
+**Civil dates and content.** Each account can save one entry per calendar date from 1000-01-01 through its local today. The date picker defaults to the account's preference timezone. Existing records keep their saved date when timezone preferences change and stay accessible if that date moves ahead of local today. The editor accepts nonblank plain text up to 10,000 Unicode code points, preserves whitespace and line breaks, and escapes text for display. Save is explicit. Deletion requires confirmation.
+
+**Pages and discovery.** Daily Journal (`/journal`) provides previous and next day navigation, a native date picker, a Today shortcut, an inline editor, and five recent entries. Journal History (`/journal/history`) shows up to 15 entries per page, newest date first. Debounced literal text search and inclusive date filters act on the signed-in owner's records. An invalid draft retains the last valid filters. History opens the same daily editor and shares the deletion action. The interface supports English and Khmer, and guards meaningful unsaved edits on navigation or cancellation.
+
+**Access and integrity.** Verified, onboarded accounts can open the journal, with the established local verification bypass. The independent `daily_journal` feature defaults to visible under Workspace and has its own My Modules toggle. Authorized direct access remains available when the feature is hidden. Locked Livewire identities and revision baselines keep records private. Mutations use transactions and locks. A first save acquires the account lock, and the unique owner/date constraint protects the final insert. A competing save prompts review without overwriting the draft. Edits and confirmed deletions check the reviewed revision. An unchanged save preserves both the revision and timestamps.
+
+**Setup and limitations.** Apply `php artisan migrate --no-interaction` on the intended database for the additive `journal_entries` table. It stores a civil date, text, revision, and application timestamps, and cascades on account deletion. This task delivers private journaling and history. Cross-module activity summaries are planned separately under P5-002. Native-speaker Khmer and physical-device verification remain pending.

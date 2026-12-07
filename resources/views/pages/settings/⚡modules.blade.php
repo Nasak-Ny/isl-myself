@@ -25,6 +25,7 @@ new #[Title('My Modules')] class extends Component {
     public mixed $showWorkouts = false;
     public mixed $showFoodLibrary = false;
     public mixed $showFoodDiary = false;
+    public mixed $showDailyJournal = false;
 
     public function mount(FeatureRegistry $registry): void
     {
@@ -43,6 +44,7 @@ new #[Title('My Modules')] class extends Component {
         $this->showWorkouts = isset($selected[FeatureRegistry::WORKOUTS]);
         $this->showFoodLibrary = isset($selected[FeatureRegistry::FOOD_LIBRARY]);
         $this->showFoodDiary = isset($selected[FeatureRegistry::FOOD_DIARY]);
+        $this->showDailyJournal = isset($selected[FeatureRegistry::DAILY_JOURNAL]);
     }
 
     #[Computed]
@@ -104,6 +106,7 @@ new #[Title('My Modules')] class extends Component {
                 'showWorkouts' => ['required', 'boolean:strict'],
                 'showFoodLibrary' => ['required', 'boolean:strict'],
                 'showFoodDiary' => ['required', 'boolean:strict'],
+                'showDailyJournal' => ['required', 'boolean:strict'],
             ],
             attributes: [
                 'showHealthFitness' => __('Workspace visibility'),
@@ -116,6 +119,7 @@ new #[Title('My Modules')] class extends Component {
                 'showWorkouts' => __('Workouts visibility'),
                 'showFoodLibrary' => __('Food Library visibility'),
                 'showFoodDiary' => __('Food Diary visibility'),
+                'showDailyJournal' => __('Daily Journal visibility'),
             ],
         );
 
@@ -132,6 +136,7 @@ new #[Title('My Modules')] class extends Component {
             $registry->setVisibility($user, FeatureRegistry::WORKOUTS, $validated['showWorkouts']);
             $registry->setVisibility($user, FeatureRegistry::FOOD_LIBRARY, $validated['showFoodLibrary']);
             $registry->setVisibility($user, FeatureRegistry::FOOD_DIARY, $validated['showFoodDiary']);
+            $registry->setVisibility($user, FeatureRegistry::DAILY_JOURNAL, $validated['showDailyJournal']);
         });
 
         Flux::toast(variant: 'success', text: __('Module preferences saved.'));
@@ -208,6 +213,10 @@ new #[Title('My Modules')] class extends Component {
                 />
             </flux:card>
 
+            <flux:card class="w-full">
+                <flux:switch wire:model="showDailyJournal" :label="__('Show :domain in my workspace', ['domain' => __('Daily Journal')])"
+                    :description="__('Hiding a feature keeps its data.')" />
+            </flux:card>
             <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
         </form>
     </x-pages::settings.layout>

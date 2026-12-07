@@ -13,6 +13,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('onboarding', 'pages::onboarding')->name('onboarding.index');
     Route::get('dashboard', DashboardController::class)->middleware(EnsureOnboardingCompleted::class)->name('dashboard');
 
+    Route::middleware([EnsureOnboardingCompleted::class, 'can:access-journal'])->group(function () {
+        Route::livewire('journal', 'pages::journal.index')->name('journal.index');
+        Route::livewire('journal/history', 'pages::journal.history')->name('journal.history');
+    });
+
     Route::middleware([EnsureOnboardingCompleted::class, 'can:access-fitness'])->group(function () {
         Route::get('fitness', FitnessWorkspaceController::class)->name('fitness.index');
         Route::livewire('fitness/profile', 'pages::fitness.profile')->name('fitness.profile');

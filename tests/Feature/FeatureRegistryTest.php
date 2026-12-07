@@ -11,7 +11,7 @@ test('existing accounts see the workspace default without saving preference rows
 
     $visible = app(FeatureRegistry::class)->visibleTo($user);
 
-    expect(array_keys($visible))->toBe([FeatureRegistry::HEALTH_FITNESS, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY]);
+    expect(array_keys($visible))->toBe([FeatureRegistry::HEALTH_FITNESS, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY, FeatureRegistry::DAILY_JOURNAL]);
     expect($visible[FeatureRegistry::HEALTH_FITNESS])
         ->toHaveKey('route', 'fitness.index')
         ->toHaveKey('ability', 'access-fitness');
@@ -35,6 +35,10 @@ test('existing accounts see the workspace default without saving preference rows
         ->toHaveKey('parent', FeatureRegistry::HEALTH_FITNESS)
         ->toHaveKey('route', 'fitness.exercises')
         ->toHaveKey('ability', 'access-fitness');
+    expect($visible[FeatureRegistry::DAILY_JOURNAL])
+        ->toHaveKey('route', 'journal.index')
+        ->toHaveKey('ability', 'access-journal')
+        ->not->toHaveKey('parent');
     $this->assertDatabaseEmpty('user_feature_preferences');
 });
 
@@ -58,7 +62,7 @@ test('released modules follow defaults and saved overrides when their parent dom
     $registry->setVisibility($user, 'test_opt_in', true);
     $registry->setVisibility($user, 'test_opt_out', false);
 
-    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY, 'test_default_visible', 'test_opt_in']);
+    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY, FeatureRegistry::DAILY_JOURNAL, 'test_default_visible', 'test_opt_in']);
 });
 
 test('hiding and restoring a domain preserves individual module choices', function () {
@@ -75,11 +79,11 @@ test('hiding and restoring a domain preserves individual module choices', functi
     $hidden = UserFeaturePreference::factory()->for($user)->create(['feature_key' => 'test_hidden']);
 
     $registry->setVisibility($user, $domain, false);
-    expect($registry->visibleTo($user))->toBeEmpty();
+    expect(array_keys($registry->visibleTo($user)))->toBe([FeatureRegistry::DAILY_JOURNAL]);
 
     $registry->setVisibility($user, $domain, true);
 
-    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY, 'test_enabled']);
+    expect(array_keys($registry->visibleTo($user)))->toBe([$domain, FeatureRegistry::FITNESS_PROFILE, FeatureRegistry::FITNESS_GOALS, FeatureRegistry::FITNESS_PHASES, FeatureRegistry::BODY_PROGRESS, FeatureRegistry::EXERCISE_LIBRARY, FeatureRegistry::WORKOUT_PROGRAMS, FeatureRegistry::WORKOUTS, FeatureRegistry::FOOD_LIBRARY, FeatureRegistry::FOOD_DIARY, FeatureRegistry::DAILY_JOURNAL, 'test_enabled']);
     expect($enabled->refresh()->is_enabled)->toBeTrue();
     expect($hidden->refresh()->is_enabled)->toBeFalse();
     $this->assertDatabaseCount('user_feature_preferences', 2);

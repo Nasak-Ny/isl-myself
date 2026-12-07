@@ -1,6 +1,12 @@
 @props(['title' => null, 'domains' => null])
+@use('App\Support\FeatureRegistry')
+@use('Illuminate\Support\Arr')
 
-@php($domains ??= app(\App\Support\WorkspaceNavigation::class)->domainsFor(auth()->user()))
+@php
+    $domains ??= app(\App\Support\WorkspaceNavigation::class)->domainsFor(auth()->user());
+    $journal = $domains[FeatureRegistry::DAILY_JOURNAL]['link'] ?? null;
+    $lifeDomains = Arr::except($domains, [FeatureRegistry::DAILY_JOURNAL]);
+@endphp
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
@@ -23,11 +29,17 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" :aria-current="request()->routeIs('dashboard') ? 'page' : null" wire:navigate>
                         {{ __('Overview') }}
                     </flux:sidebar.item>
+                    @if ($journal !== null)
+                        <flux:sidebar.item :icon="$journal['icon']" :href="$journal['url']" :current="request()->routeIs('journal.*')"
+                            :aria-current="request()->routeIs($journal['route']) ? 'page' : null" wire:navigate>
+                            {{ __($journal['name']) }}
+                        </flux:sidebar.item>
+                    @endif
                 </flux:sidebar.group>
 
-                @if ($domains !== [])
+                @if ($lifeDomains !== [])
                     <flux:sidebar.group :heading="__('Life domains')">
-                        @foreach ($domains as $domain)
+                        @foreach ($lifeDomains as $domain)
                             @if ($link = $domain['link'])
                                 <flux:sidebar.item :icon="$link['icon']" :href="$link['url']" :current="request()->routeIs($link['route'])" :aria-current="request()->routeIs($link['route']) ? 'page' : null" wire:navigate>
                                     {{ __($link['name']) }}

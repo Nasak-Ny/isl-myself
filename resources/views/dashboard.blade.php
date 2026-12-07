@@ -1,3 +1,6 @@
+@use('App\Support\FeatureRegistry')
+@use('Illuminate\Support\Arr')
+
 <x-layouts::app :title="__('Overview')" :$domains>
     <div class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8">
         <section aria-labelledby="workspace-greeting" class="relative isolate overflow-hidden rounded-3xl bg-[#143a2e] px-6 py-8 text-white sm:px-10 sm:py-11 dark:bg-[#123427]">
@@ -21,7 +24,7 @@
             <section aria-labelledby="life-domains-heading" class="flex min-w-0 flex-col gap-4">
                 <flux:heading id="life-domains-heading" level="2" size="lg">{{ __('Life domains') }}</flux:heading>
 
-                @forelse ($domains as $domain)
+                @forelse (Arr::except($domains, [FeatureRegistry::DAILY_JOURNAL]) as $domain)
                     <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
                         <div class="flex min-w-0 items-start gap-4">
                             <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
