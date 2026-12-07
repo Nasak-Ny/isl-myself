@@ -60,17 +60,18 @@ final class FitnessMeasurementUnits
     /** @param array{string, string} $bounds */
     public static function forStorage(string $value, string $quantity, string $system, array $bounds, string $errorField): string
     {
-        $canonical = BigDecimal::of($value);
-        $factor = self::factor($quantity, $system);
-        if ($factor !== null) {
-            $canonical = $canonical->multipliedBy($factor);
-        }
+        $canonical = self::toCanonical($value, $quantity, $system);
 
         if ($canonical->isLessThan($bounds[0]) || $canonical->isGreaterThan($bounds[1])) {
             throw ValidationException::withMessages([$errorField => self::entryHint($quantity, $system, $bounds)]);
         }
 
         return (string) $canonical->toScale(2, RoundingMode::HalfUp);
+    }
+
+    public static function toCanonical(string $value, string $quantity, string $system): BigDecimal
+    {
+        return BigDecimal::of($value)->multipliedBy(self::factor($quantity, $system) ?? '1');
     }
 
     /** @param array{string, string} $bounds */

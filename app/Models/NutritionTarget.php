@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\FoodCatalog;
+use App\Support\NutritionTargetEstimator;
 use Carbon\CarbonImmutable;
 use Database\Factories\NutritionTargetFactory;
 use DateTimeInterface;
@@ -20,6 +21,10 @@ use LogicException;
  * @property string|null $protein_g
  * @property string|null $carbohydrates_g
  * @property string|null $fat_g
+ * @property string $source_type
+ * @property Snapshot|null $estimation_snapshot
+ *
+ * @phpstan-import-type Snapshot from NutritionTargetEstimator
  */
 class NutritionTarget extends Model
 {
@@ -34,7 +39,11 @@ class NutritionTarget extends Model
 
     public const MAX_AMOUNT = '10000';
 
-    protected $hidden = ['creation_token'];
+    public const SOURCE_MANUAL = 'manual';
+
+    public const SOURCE_ESTIMATED = 'estimated';
+
+    protected $hidden = ['creation_token', 'estimation_snapshot'];
 
     protected static function booted(): void
     {
@@ -46,7 +55,7 @@ class NutritionTarget extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['effective_from' => 'immutable_date:Y-m-d']
+        return ['effective_from' => 'immutable_date:Y-m-d', 'estimation_snapshot' => 'array']
             + array_fill_keys(array_keys(FoodCatalog::NUTRIENTS), 'decimal:3');
     }
 
@@ -89,5 +98,10 @@ class NutritionTarget extends Model
     public function isStopped(): bool
     {
         return array_filter($this->values(), fn (?string $value): bool => $value !== null) === [];
+    }
+
+    public function isEstimated(): bool
+    {
+        return $this->source_type === self::SOURCE_ESTIMATED;
     }
 }

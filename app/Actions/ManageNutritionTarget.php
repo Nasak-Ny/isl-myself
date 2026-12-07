@@ -5,19 +5,50 @@ namespace App\Actions;
 use App\Models\NutritionTarget;
 use App\Models\User;
 use App\Support\FoodCatalog;
+use App\Support\NutritionEstimation;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 
+/** @phpstan-import-type Review from NutritionEstimation */
 class ManageNutritionTarget
 {
+    public function __construct(private NutritionEstimation $estimation) {}
+
     /** @param  array<string, mixed>  $draft */
     public function append(User $user, string $token, ?int $reviewedId, array $draft, bool $stopTracking = false): NutritionTarget
     {
+        return $this->appendRevision($user, $token, $reviewedId, fn (User $owner): array => [
+            ...$this->validateDraft($draft, $owner->preferences->localDate()->toDateString(), $stopTracking),
+            'source_type' => NutritionTarget::SOURCE_MANUAL, 'estimation_snapshot' => null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $draft
+     * @param  Review  $reviewed
+     */
+    public function appendEstimated(User $user, string $token, ?int $reviewedId, #[SensitiveParameter] array $draft, string $units, array $reviewed): NutritionTarget
+    {
+        return $this->appendRevision($user, $token, $reviewedId, function (User $owner) use ($draft, $units, $reviewed): array {
+            $review = $this->estimation->confirm($owner, $draft, $units, $reviewed);
+
+            return [
+                ...$review['calculation']['outputs'], 'effective_from' => $review['date'],
+                'source_type' => NutritionTarget::SOURCE_ESTIMATED, 'estimation_snapshot' => $review['calculation'],
+            ];
+        });
+    }
+
+    /** @param  Closure(User): array<string, mixed>  $values */
+    private function appendRevision(User $user, string $token, ?int $reviewedId, Closure $values): NutritionTarget
+    {
         Gate::forUser($user)->authorize('create', NutritionTarget::class);
 
-        return DB::transaction(function () use ($user, $token, $reviewedId, $draft, $stopTracking): NutritionTarget {
+        return DB::transaction(function () use ($user, $token, $reviewedId, $values): NutritionTarget {
             $owner = User::query()->lockForUpdate()->findOrFail($user->id);
             $existing = $owner->nutritionTargets()->where('creation_token', $token)->first();
             if ($existing !== null) {
@@ -27,10 +58,7 @@ class ManageNutritionTarget
                 throw ValidationException::withMessages(['target' => __('Targets changed elsewhere. Review the latest targets before saving.')]);
             }
 
-            $today = $owner->preferences->localDate()->toDateString();
-            $values = $this->validateDraft($draft, $today, $stopTracking);
-
-            return $owner->nutritionTargets()->forceCreate([...$values, 'creation_token' => $token]);
+            return $owner->nutritionTargets()->forceCreate([...$values($owner), 'creation_token' => $token]);
         }, attempts: 3);
     }
 

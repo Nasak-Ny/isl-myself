@@ -15,7 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/** @property CarbonImmutable $measurement_date */
+/**
+ * @property CarbonImmutable $measurement_date
+ * @property string|null $weight_kg
+ */
 #[Fillable([
     'weight_kg', 'waist_cm', 'body_fat_percentage', 'neck_cm', 'chest_cm', 'hip_cm',
     'left_upper_arm_cm', 'right_upper_arm_cm', 'left_thigh_cm', 'right_thigh_cm',
