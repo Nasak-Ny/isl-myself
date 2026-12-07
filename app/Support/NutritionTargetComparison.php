@@ -20,8 +20,18 @@ final class NutritionTargetComparison
      */
     public static function forDay(array $day, ?NutritionTarget $target): array
     {
+        return self::forValues($day, self::configuredValues($target));
+    }
+
+    /**
+     * @param  Summary  $day
+     * @param  array<string, string>  $targets  Configured positive targets for the day.
+     * @return array<string, Comparison>
+     */
+    public static function forValues(array $day, array $targets): array
+    {
         $comparisons = [];
-        foreach (self::configuredValues($target) as $nutrient => $value) {
+        foreach ($targets as $nutrient => $value) {
             $amount = FoodDiaryTotals::completeAmount($day, $nutrient);
             $comparisons[$nutrient] = [
                 'target' => $value,

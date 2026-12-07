@@ -12,6 +12,9 @@
         @if ($fitness['workouts'] !== null)
             @include('fitness.overview-workouts', ['workouts' => $fitness['workouts']])
         @endif
+        @if ($fitness['foodDiary'] !== null)
+            @include('fitness.overview-nutrition', ['nutrition' => $fitness['foodDiary']])
+        @endif
         @if ($fitness['measurements'] !== null)
             @include('fitness.overview-measurements', ['measurements' => $fitness['measurements'], 'units' => $fitness['units']])
         @endif
@@ -87,24 +90,18 @@
                 <flux:button :href="$workoutPrograms['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($workoutPrograms['name'])]) }}</flux:button>
             </flux:card>
         @endif
-        @if ($workspace || ! ($fitness['measurements'] || $fitness['goals'] || $fitness['phase'] || $fitness['profile']))
-            @foreach ([
-                'foods' => [$fitness['foodLibrary'], 'Browse shared foods and manage your private food catalog.'],
-                'nutrition' => [$fitness['foodDiary'], 'Log meals and review daily nutrition totals.'],
-            ] as $module => [$link, $description])
-                @if ($link !== null)
-                    <flux:card data-fitness-module="{{ $module }}" class="flex min-w-0 flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
-                        <div class="flex items-center gap-2">
-                            <flux:icon :name="$link['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-                            <flux:heading :level="$workspace ? '2' : '3'">{{ __($link['name']) }}</flux:heading>
-                        </div>
-                        @if ($workspace)
-                            <flux:text>{{ __($description) }}</flux:text>
-                        @endif
-                        <flux:button :href="$link['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($link['name'])]) }}</flux:button>
-                    </flux:card>
+        @if ($fitness['foodLibrary'] !== null && ($workspace || ! ($fitness['measurements'] || $fitness['goals'] || $fitness['phase'] || $fitness['profile'])))
+            @php($foodLibrary = $fitness['foodLibrary'])
+            <flux:card data-fitness-module="foods" class="flex min-w-0 flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
+                <div class="flex items-center gap-2">
+                    <flux:icon :name="$foodLibrary['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                    <flux:heading :level="$workspace ? '2' : '3'">{{ __($foodLibrary['name']) }}</flux:heading>
+                </div>
+                @if ($workspace)
+                    <flux:text>{{ __('Browse shared foods and manage your private food catalog.') }}</flux:text>
                 @endif
-            @endforeach
+                <flux:button :href="$foodLibrary['url']" size="sm" icon-trailing="chevron-right" wire:navigate>{{ __('Open :domain', ['domain' => __($foodLibrary['name'])]) }}</flux:button>
+            </flux:card>
         @endif
     </div>
 @endif

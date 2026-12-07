@@ -1241,5 +1241,13 @@
     "Preceding period comparison": "ការប្រៀបធៀបជាមួយរយៈពេលមុន",
     "The percentage compares total logged intake with total applicable targets on the same complete days.": "ភាគរយនេះប្រៀបធៀបបរិមាណសរុបដែលបានកត់ត្រាជាមួយគោលដៅសរុប សម្រាប់ថ្ងៃដូចគ្នាដែលមានទិន្នន័យពេញលេញ។",
     "View chart data and targets": "មើលទិន្នន័យក្រាហ្វ និងគោលដៅ",
-    "Weekly averages use complete logged days. Weeks start on Monday.": "មធ្យមប្រចាំសប្ដាហ៍គិតតែថ្ងៃដែលមានទិន្នន័យពេញលេញ។ សប្ដាហ៍ចាប់ផ្ដើមនៅថ្ងៃចន្ទ។"
+    "Weekly averages use complete logged days. Weeks start on Monday.": "មធ្យមប្រចាំសប្ដាហ៍គិតតែថ្ងៃដែលមានទិន្នន័យពេញលេញ។ សប្ដាហ៍ចាប់ផ្ដើមនៅថ្ងៃចន្ទ។",
+    "Today's nutrition": "អាហារូបត្ថម្ភថ្ងៃនេះ",
+    ":count food entry|:count food entries": "កំណត់ត្រាអាហារ :count",
+    "Logged so far today.": "ទិន្នន័យដែលបានកត់ត្រារហូតមកដល់ពេលនេះ។",
+    "Choose a meal": "ជ្រើសរើសពេលអាហារ",
+    "Average logged calories": "កាឡូរីមធ្យមដែលបានកត់ត្រា",
+    "Average logged protein": "ប្រូតេអ៊ីនមធ្យមដែលបានកត់ត្រា",
+    "Logged on :logged of :days days": "បានកត់ត្រា :logged ថ្ងៃ ក្នុងចំណោម :days ថ្ងៃ",
+    "Logged calories": "កាឡូរីដែលបានកត់ត្រា"
 }

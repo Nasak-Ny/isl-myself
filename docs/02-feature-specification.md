@@ -524,10 +524,10 @@ The picker reuses English and Khmer catalog name matching, literal wildcard esca
 | P4-004 | Food History and Historical Corrections. Search saved entries across dates, inspect their references and correct the diary date. |
 | P4-005 | Nutrition Targets. Manage effective-dated manual calorie and macronutrient targets and compare them with logged daily intake (manual FT-07 scope). |
 | P4-006 | Nutrition Analytics. Review averages, historical target comparisons, logging coverage and changes from the preceding period (FT-10). |
-| P4-007 | Dashboard Integration. Requires separate implementation approval. |
-| Later | Phase 4 review. |
+| P4-007 | Dashboard Integration. Show today's nutrition on both dashboards and seven-day trends in the Health & Fitness workspace. |
+| P4-008 | Phase 4 closeout. Requires separate implementation approval. |
 
-This section specifies P4-001 through P4-006. Subsequent tasks require separate implementation approval.
+This section specifies P4-001 through P4-007.
 
 ### P4-001 — Food Catalog (FT-05)
 
@@ -605,4 +605,14 @@ This section specifies P4-001 through P4-006. Subsequent tasks require separate 
 
 **Historical targets.** The most recent effective revision on or before each date provides that day's targets. The highest ID wins on the same date. Stopped and individually unspecified targets contribute no comparison. A matched day needs both a positive target and a complete logged nutrient total. Matched average intake and average target use the same days, and the target-weighted percentage divides the matched logged sum by the matched target sum before multiplying by 100. Target revisions and diary corrections affect reports on the next read.
 
-**Query and presentation.** Analytics stream owner-scoped nutrient columns in batches across the selected and preceding periods, without retrieving food and serving snapshots. The target query retrieves one preceding revision and up to one revision per selected date. The diary restores the declared decimal scale for numeric SQLite reads before Brick Math sums the saved values. Ratios stay exact until presentation, and chart coordinates use display-scale numbers. No migration or persisted analytics totals are required. Dashboard integration and native-speaker Khmer review remain open.
+**Query and presentation.** Analytics stream owner-scoped nutrient columns in batches across the selected and preceding periods, without retrieving food and serving snapshots. The target query retrieves one preceding revision and up to one revision per selected date. The diary restores the declared decimal scale for numeric SQLite reads before Brick Math sums the saved values. Ratios stay exact until presentation, and chart coordinates use display-scale numbers. No migration or persisted analytics totals are required. Native-speaker Khmer review remains open.
+
+### P4-007 — Nutrition Dashboard Integration
+
+**Today.** The main dashboard and Health & Fitness workspace show the account's local civil date, the number of food entries, saved nutrient totals and applicable manual targets. Both use the Food Diary's exact totals and target comparison. Zero is a logged amount. Empty days, unknown values and incomplete subtotals leave progress and remaining amounts unavailable where appropriate. The card identifies estimates and describes today's intake as logged so far.
+
+**Seven-day workspace.** The fitness workspace adds seven inclusive local dates ending today, with calories plotted only for complete logged values and historical target markers where configured. The accessible table shows the exact daily amounts, targets and data states. Average calories and protein use independent complete-day counts. Coverage counts dates with at least one entry. Detailed reporting remains in Nutrition Analytics.
+
+**Access and queries.** A visible Health & Fitness domain and Food Diary destination plus the diary read policy are required for dashboard nutrition. The target read policy controls target data. Hiding either the domain or the diary skips both database reads, and Food Library visibility is independent. The main dashboard reads today's nutrient columns and effective revision. The workspace reads seven days once, reuses today's totals and resolves effective targets in at most two queries. Both reflect saved corrections on the next request. The summaries require no stored totals or schema changes.
+
+**Quick logging.** Authorized users can use Log food to open today's existing diary picker. The diary recognizes the `action=log` shortcut without a date override, checks visibility and creation permission, and requires an explicit meal in the portion form. The existing draft and save safeguards apply. Direct access to the diary and its regular logging controls follows the existing policies, including when the module is hidden. Khmer copy awaits native-speaker review.

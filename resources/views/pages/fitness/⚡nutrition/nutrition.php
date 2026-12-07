@@ -7,6 +7,7 @@ use App\Models\FoodDiaryEntry;
 use App\Models\FoodServing;
 use App\Models\NutritionTarget;
 use App\Models\User;
+use App\Support\FeatureRegistry;
 use App\Support\FoodCatalog;
 use App\Support\FoodDiaryTotals;
 use App\Support\FoodNutritionCalculator;
@@ -33,6 +34,9 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
     #[Locked]
     public string $diaryDate;
 
+    #[Locked]
+    public bool $openShortcut = false;
+
     public array $filterInput = self::FILTERS;
 
     #[Locked]
@@ -57,6 +61,10 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         $this->diaryDate = $this->today;
         $requestedDate = request()->query('date');
         if ($requestedDate === null) {
+            $this->openShortcut = request()->query('action') === 'log'
+                && Gate::allows('create', FoodDiaryEntry::class)
+                && $this->showsFoodDiary($this->owner());
+
             return;
         }
 
@@ -134,15 +142,40 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
 
     public function addFood(string $meal): void
     {
+        $this->openFoodPicker($meal);
+    }
+
+    public function startQuickLog(): void
+    {
+        $owner = $this->owner();
+        if (! $this->openShortcut) {
+            return;
+        }
+        $this->openShortcut = false;
+        if ($this->editorBaseline !== null || $this->pendingRemoval !== null || $this->diaryDate !== $this->today
+            || ! $this->showsFoodDiary($owner)) {
+            return;
+        }
+
+        $this->openFoodPicker(null);
+    }
+
+    private function showsFoodDiary(User $owner): bool
+    {
+        return isset(app(FeatureRegistry::class)->visibleTo($owner)[FeatureRegistry::FOOD_DIARY]);
+    }
+
+    private function openFoodPicker(?string $meal): void
+    {
         $owner = $this->owner();
         Gate::authorize('create', FoodDiaryEntry::class);
         app(ManageFoodDiaryEntry::class)->validateDate($owner, $this->diaryDate);
-        abort_unless(isset(FoodDiaryEntry::MEALS[$meal]), 404);
+        abort_unless($meal === null || isset(FoodDiaryEntry::MEALS[$meal]), 404);
         $this->resetFilters();
         $this->selection = null;
         $this->quantityUnit = '';
         $this->choosingFood = true;
-        $this->draft = ['quantity' => '', 'meal_type' => $meal, 'notes' => null];
+        $this->draft = ['quantity' => '', 'meal_type' => $meal ?? '', 'notes' => null];
         $this->refreshPreview();
         $this->openEditor(['token' => (string) Str::uuid()], $this->diaryDate);
     }

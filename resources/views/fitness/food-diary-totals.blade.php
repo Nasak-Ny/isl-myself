@@ -1,6 +1,6 @@
 @use('App\Support\FoodCatalog')
 
-<dl class="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2.5 {{ $compact ? 'sm:grid-cols-4' : 'sm:grid-cols-4 sm:gap-4' }}">
+<dl class="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2.5 {{ $columnClasses ?? ($compact ? 'sm:grid-cols-4' : 'sm:grid-cols-4 sm:gap-4') }}">
     @foreach (FoodCatalog::NUTRIENTS as $key => $label)
         @continue(!($showLogged ?? true) && !isset($comparisons[$key]))
         @php($total = $totals[$key])

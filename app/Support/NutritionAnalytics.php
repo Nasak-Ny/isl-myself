@@ -18,6 +18,7 @@ use InvalidArgumentException;
  * @phpstan-type Intake array{average: ?BigRational, days: int, estimated: bool}
  * @phpstan-type Matched array{days: int, logged: ?BigRational, target: ?BigRational, percent: ?BigRational, estimated: bool}
  * @phpstan-type Coverage array{calendar: int, logged: int, missing: int, percent: BigRational}
+ * @phpstan-type SummaryReport array{period: Period, days: array<string, Day>, coverage: Coverage, averages: array<string, Intake>}
  * @phpstan-type Change array{amount: ?BigRational, relative: ?BigRational}
  * @phpstan-type Row array{start: CarbonImmutable, end: CarbonImmutable, partial: bool, loggedDays: int,
  *     intake: Intake, incompleteDays: int, subtotal: ?string, estimated: bool, applicableTarget: ?string, matched: Matched}
@@ -35,11 +36,7 @@ final class NutritionAnalytics
      */
     public static function report(User $owner, array $period): array
     {
-        $today = $owner->preferences->localDate()->toDateString();
-        if ($period['start'] > $period['end'] || MeasurementAnalytics::days($period) > MeasurementAnalytics::MAX_DAYS
-            || $period['start']->toDateString() < FoodDiaryEntry::EARLIEST_DATE || $period['end']->toDateString() > $today) {
-            throw new InvalidArgumentException('Expected a valid nutrition period of up to 366 days ending by local today.');
-        }
+        self::validatePeriod($period, $owner->preferences->localDate()->toDateString());
 
         $previous = WorkoutAnalytics::preceding($period);
         $start = $period['start']->toDateString();
@@ -65,6 +62,36 @@ final class NutritionAnalytics
             'days' => $days, 'previousPeriod' => $previous, 'coverage' => $coverage, 'previousCoverage' => $previousCoverage,
             'coverageChange' => self::change($coverage['percent'], $previousCoverage['percent']), 'averages' => $averages, 'targets' => $targets,
         ];
+    }
+
+    /**
+     * @param  Period  $period
+     * @return SummaryReport
+     */
+    public static function summarize(User $owner, array $period, bool $includeTargets): array
+    {
+        self::validatePeriod($period, $owner->preferences->localDate()->toDateString());
+        $totals = FoodDiaryTotals::forDates($owner->foodDiaryEntries()->getQuery()->whereBetween('diary_date', [
+            $period['start']->toDateString(), $period['end']->toDateString(),
+        ]));
+        $averages = [];
+        foreach (array_keys(FoodCatalog::NUTRIENTS) as $field) {
+            $averages[$field] = self::intake($totals, $field);
+        }
+
+        return [
+            'period' => $period, 'days' => self::days($owner, $period, $totals, $includeTargets),
+            'coverage' => self::coverage(MeasurementAnalytics::days($period), count($totals)), 'averages' => $averages,
+        ];
+    }
+
+    /** @param  Period  $period */
+    private static function validatePeriod(array $period, string $today): void
+    {
+        if ($period['start'] > $period['end'] || MeasurementAnalytics::days($period) > MeasurementAnalytics::MAX_DAYS
+            || $period['start']->toDateString() < FoodDiaryEntry::EARLIEST_DATE || $period['end']->toDateString() > $today) {
+            throw new InvalidArgumentException('Expected a valid nutrition period of up to 366 days ending by local today.');
+        }
     }
 
     /**
@@ -120,25 +147,26 @@ final class NutritionAnalytics
      * @param  array<string, Summary>  $totals
      * @return array<string, Day>
      */
-    private static function days(User $owner, array $period, array $totals): array
+    private static function days(User $owner, array $period, array $totals, bool $includeTargets = true): array
     {
-        $start = $period['start']->toDateString();
-        $end = $period['end']->toDateString();
-        $columns = ['id', 'effective_from', ...array_keys(FoodCatalog::NUTRIENTS)];
-        $targets = $owner->nutritionTargets();
-        $effective = (clone $targets)->where('effective_from', '<', $start)->latest('effective_from')->latest('id')->first($columns);
-        $withinRange = (clone $targets)->whereBetween('effective_from', [$start, $end])
-            ->selectRaw('MAX(id)')->groupBy('effective_from');
-        $revisions = $targets->whereIn('id', $withinRange)->get($columns)
-            ->keyBy(fn ($target): string => $target->effective_from->toDateString());
+        $values = $revisions = [];
+        if ($includeTargets) {
+            $start = $period['start']->toDateString();
+            $columns = ['id', 'effective_from', ...array_keys(FoodCatalog::NUTRIENTS)];
+            $targets = $owner->nutritionTargets();
+            $effective = (clone $targets)->where('effective_from', '<', $start)->latest('effective_from')->latest('id')->first($columns);
+            $values = NutritionTargetComparison::configuredValues($effective);
+            $withinRange = (clone $targets)->whereBetween('effective_from', [$start, $period['end']->toDateString()])
+                ->selectRaw('MAX(id)')->groupBy('effective_from');
+            $revisions = $targets->whereIn('id', $withinRange)->get($columns)
+                ->keyBy(fn ($target): string => $target->effective_from->toDateString())->all();
+        }
 
         $days = [];
-        $values = NutritionTargetComparison::configuredValues($effective);
         for ($date = $period['start']; $date <= $period['end']; $date = $date->addDay()) {
             $key = $date->toDateString();
-            $revision = $revisions->get($key);
-            if ($revision !== null) {
-                $values = NutritionTargetComparison::configuredValues($revision);
+            if (isset($revisions[$key])) {
+                $values = NutritionTargetComparison::configuredValues($revisions[$key]);
             }
             $days[$key] = [
                 'date' => $date, 'totals' => $totals[$key] ?? FoodDiaryTotals::emptySummary(),

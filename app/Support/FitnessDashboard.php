@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\BodyMeasurement;
 use App\Models\FitnessPhase;
+use App\Models\FoodDiaryEntry;
 use App\Models\Goal;
+use App\Models\NutritionTarget;
 use App\Models\User;
 use App\Models\WorkoutSession;
 use Carbon\CarbonImmutable;
@@ -19,6 +21,9 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-import-type Statistics from MeasurementAnalytics
  * @phpstan-import-type ActivitySummary from WorkoutAnalytics
  * @phpstan-import-type ActivityWeek from WorkoutAnalytics
+ * @phpstan-import-type Summary from FoodDiaryTotals as DiaryTotals
+ * @phpstan-import-type Comparison from NutritionTargetComparison
+ * @phpstan-import-type SummaryReport from NutritionAnalytics
  *
  * @phpstan-type GoalSummary array{link: ModuleLink, count: int, items: list<Goal>, progress: array<int, Current>}
  * @phpstan-type RecentRecord array{date: CarbonImmutable, primary: array<string, string>, additional: int}
@@ -30,11 +35,15 @@ use Illuminate\Support\Facades\Gate;
  *     link: ModuleLink, active: ?WorkoutSession, canStart: bool, recent: list<WorkoutSession>,
  *     period: Period, count: int, statistics: ?ActivitySummary, weeks: array<string, ActivityWeek>
  * }
+ * @phpstan-type NutritionSummary array{
+ *     link: ModuleLink, date: CarbonImmutable, totals: DiaryTotals, comparisons: array<string, Comparison>,
+ *     canLog: bool, week: SummaryReport|null
+ * }
  * @phpstan-type Summary array{
  *     profile: array{link: ModuleLink, hasDetails: bool}|null, goals: GoalSummary|null,
  *     phase: array{link: ModuleLink, current: ?FitnessPhase, elapsedDays: ?int}|null,
  *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null,
- *     workouts: WorkoutSummary|null, foodLibrary: ModuleLink|null, foodDiary: ModuleLink|null, units: string,
+ *     workouts: WorkoutSummary|null, foodLibrary: ModuleLink|null, foodDiary: NutritionSummary|null, units: string,
  *     shortcuts: array{log: bool, createGoal: bool, startPhase: bool}
  * }
  */
@@ -58,6 +67,7 @@ final class FitnessDashboard
         $phaseLink = $modules['fitness.phases'] ?? null;
         $bodyLink = $modules['fitness.body-progress'] ?? null;
         $workoutsLink = $modules['fitness.workouts'] ?? null;
+        $diaryLink = $modules['fitness.nutrition'] ?? null;
         $localDate ??= $user->preferences->localDate();
         $today = $localDate->toDateString();
         $phase = $phaseLink === null ? null : $user->fitnessPhases()->active()
@@ -72,7 +82,9 @@ final class FitnessDashboard
             'exerciseLibrary' => $modules['fitness.exercises'] ?? null,
             'workoutPrograms' => $modules['fitness.programs'] ?? null,
             'foodLibrary' => $modules['fitness.foods'] ?? null,
-            'foodDiary' => $modules['fitness.nutrition'] ?? null,
+            'foodDiary' => $diaryLink !== null && $gate->allows('viewAny', FoodDiaryEntry::class)
+                ? $this->nutrition($user, $diaryLink, $localDate, $workspace)
+                : null,
             'workouts' => $workoutsLink !== null && $gate->allows('viewAny', WorkoutSession::class)
                 ? $this->workouts($user, $workoutsLink, $localDate, $workspace)
                 : null,
@@ -82,6 +94,34 @@ final class FitnessDashboard
                 'createGoal' => ! $workspace && $goalsLink !== null && $gate->allows('create', Goal::class),
                 'startPhase' => ! $workspace && $phaseLink !== null && $phase === null && $gate->allows('create', FitnessPhase::class),
             ],
+        ];
+    }
+
+    /**
+     * @param  ModuleLink  $link
+     * @return NutritionSummary
+     */
+    private function nutrition(User $user, array $link, CarbonImmutable $localDate, bool $workspace): array
+    {
+        $today = $localDate->toDateString();
+        $gate = Gate::forUser($user);
+        $showTargets = $gate->allows('viewAny', NutritionTarget::class);
+        $week = $workspace ? NutritionAnalytics::summarize($user, MeasurementAnalytics::preset($localDate, 7), $showTargets) : null;
+
+        if ($week !== null) {
+            $day = $week['days'][$today];
+            $totals = $day['totals'];
+            $comparisons = NutritionTargetComparison::forValues($totals, $day['targets']);
+        } else {
+            $totals = FoodDiaryTotals::forDates($user->foodDiaryEntries()->getQuery()->where('diary_date', $today))[$today]
+                ?? FoodDiaryTotals::emptySummary();
+            $target = $showTargets ? $user->nutritionTargets()->getQuery()->effectiveOn($today)->first(array_keys(FoodCatalog::NUTRIENTS)) : null;
+            $comparisons = NutritionTargetComparison::forDay($totals, $target);
+        }
+
+        return [
+            'link' => $link, 'date' => $localDate, 'totals' => $totals, 'comparisons' => $comparisons,
+            'canLog' => $gate->allows('create', FoodDiaryEntry::class), 'week' => $week,
         ];
     }
 

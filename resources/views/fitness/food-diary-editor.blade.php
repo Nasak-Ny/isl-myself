@@ -107,7 +107,8 @@
                     <flux:input wire:model="draft.diary_date" type="date" :label="__('Diary date')"
                         :min="FoodDiaryEntry::EARLIEST_DATE" :max="$this->today" required />
                 @endif
-                <flux:select wire:model="draft.meal_type" :label="__('Meal')" required>
+                <flux:select wire:model="draft.meal_type" :label="__('Meal')"
+                    :placeholder="($draft['meal_type'] ?? '') === '' ? __('Choose a meal') : null" required>
                     @foreach (FoodDiaryEntry::MEALS as $key => $label)
                         <flux:select.option :value="$key">{{ __($label) }}</flux:select.option>
                     @endforeach

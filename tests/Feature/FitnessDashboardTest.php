@@ -27,11 +27,12 @@ test('empty fitness overviews show optional next steps and real destinations', f
 
     $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertSeeText([
         'You have no measurement records yet.', 'No reading yet', 'You have no active fitness goals.',
-        'No active phase', 'Log measurements', 'Create goal', 'Start phase', 'View progress analytics',
+        'No active phase', 'Log measurements', 'Create goal', 'Start phase', 'View progress analytics', 'Log food',
     ])->assertDontSeeHtml('data-recent-measurement=');
 
     $this->get(route('fitness.index'))->assertOk()
         ->assertSeeText(['No readings are available for this analysis period.', 'Add optional details about your height, activity, and training.'])
+        ->assertSeeHtml('data-fitness-module="nutrition"')
         ->assertSee(route('fitness.body-progress.history'))
         ->assertSee(route('fitness.body-progress.analytics'));
 });

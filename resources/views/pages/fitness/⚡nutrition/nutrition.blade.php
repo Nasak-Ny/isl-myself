@@ -4,6 +4,7 @@
 @use('Carbon\CarbonImmutable')
 
 <section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6"
+    @if ($openShortcut) wire:init="startQuickLog" @endif
     x-data="workoutDraftGuard('closeForm', ['quantity'])" x-on:close.capture="handleEditorClose($event)"
     x-on:livewire:navigate.window="guardNavigation($event)" x-on:beforeunload.window="guardUnload($event)">
     <flux:breadcrumbs class="flex-wrap">
@@ -73,7 +74,7 @@
                             <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
                         @endif
                     </div>
-                    @if ($diaryDate <= $this->today)
+                    @if ($diaryDate <= $this->today && Gate::allows('create', FoodDiaryEntry::class))
                         <flux:button size="sm" variant="subtle" icon="plus" class="min-h-10" wire:click="addFood('{{ $meal }}')"
                             :aria-label="__('Add food to :meal', ['meal' => __($label)])">{{ __('Add food') }}</flux:button>
                     @endif
