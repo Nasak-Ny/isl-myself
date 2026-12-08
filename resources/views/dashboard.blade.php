@@ -20,77 +20,83 @@
             </div>
         </section>
 
-        <div class="grid min-w-0 gap-8 lg:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,0.55fr)]">
-            <section aria-labelledby="life-domains-heading" class="flex min-w-0 flex-col gap-4">
-                <flux:heading id="life-domains-heading" level="2" size="lg">{{ __('Life domains') }}</flux:heading>
+        <section aria-labelledby="life-domains-heading" class="flex min-w-0 flex-col gap-4">
+            <flux:heading id="life-domains-heading" level="2" size="lg">{{ __('Life domains') }}</flux:heading>
 
-                @forelse (Arr::except($domains, [FeatureRegistry::DAILY_JOURNAL]) as $domain)
-                    <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
-                        <div class="flex min-w-0 items-start gap-4">
-                            <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
-                                <flux:icon :name="$domain['icon']" class="size-5" aria-hidden="true" />
-                            </div>
-
-                            <div class="min-w-0 wrap-anywhere">
-                                <flux:heading level="3">{{ __($domain['name']) }}</flux:heading>
-                                <flux:text class="mt-1">{{ __($domain['description']) }}</flux:text>
-                            </div>
+            @forelse (Arr::except($domains, [FeatureRegistry::DAILY_JOURNAL]) as $domain)
+                <flux:card class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
+                    <div class="flex min-w-0 items-start gap-4">
+                        <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
+                            <flux:icon :name="$domain['icon']" class="size-5" aria-hidden="true" />
                         </div>
 
-                        @if ($domain['link'] !== null || $domain['modules'] !== [])
-                            <div class="flex flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-white/10">
-                                @if ($domain['link'] !== null)
-                                    <flux:button :href="$domain['link']['url']" icon-trailing="arrow-up-right" size="sm" wire:navigate>
-                                        {{ __('Open :domain', ['domain' => __($domain['name'])]) }}
-                                    </flux:button>
-                                @endif
-
-                                @foreach ($domain['modules'] as $module)
-                                    <flux:button :href="$module['url']" :icon="$module['icon']" size="sm" wire:navigate>
-                                        {{ __($module['name']) }}
-                                    </flux:button>
-                                @endforeach
-                            </div>
-                        @endif
-                    </flux:card>
-                @empty
-                    <flux:card class="flex flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
-                        <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
-                            <flux:icon.squares-2x2 class="size-5" aria-hidden="true" />
+                        <div class="min-w-0 wrap-anywhere">
+                            <flux:heading level="3">{{ __($domain['name']) }}</flux:heading>
+                            <flux:text class="mt-1">{{ __($domain['description']) }}</flux:text>
                         </div>
-                        <div>
-                            <flux:heading level="3">{{ __('No life domains are visible') }}</flux:heading>
-                            <flux:text class="mt-1">{{ __('Choose which domains to show in My Modules.') }}</flux:text>
-                        </div>
-                        <flux:button :href="route('modules.edit')" icon-trailing="chevron-right" size="sm" wire:navigate>
-                            {{ __('My Modules') }}
-                        </flux:button>
-                    </flux:card>
-                @endforelse
-            </section>
+                    </div>
 
-            <section aria-labelledby="quick-access-heading" class="flex min-w-0 flex-col gap-4">
-                <flux:heading id="quick-access-heading" level="2" size="lg">{{ __('Quick access') }}</flux:heading>
+                    @if ($domain['link'] !== null || $domain['modules'] !== [])
+                        <div class="flex flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-white/10">
+                            @if ($domain['link'] !== null)
+                                <flux:button :href="$domain['link']['url']" icon-trailing="arrow-up-right" size="sm" wire:navigate>
+                                    {{ __('Open :domain', ['domain' => __($domain['name'])]) }}
+                                </flux:button>
+                            @endif
 
-                <flux:card class="divide-y divide-zinc-200 border-zinc-200/80! p-2! dark:divide-white/10 dark:border-white/10!">
-                    @foreach ([
-                        ['route' => 'personal-profile.edit', 'icon' => 'user-circle', 'label' => 'Personal profile'],
-                        ['route' => 'preferences.edit', 'icon' => 'adjustments-horizontal', 'label' => 'Preferences'],
-                        ['route' => 'modules.edit', 'icon' => 'squares-2x2', 'label' => 'My Modules'],
-                    ] as $shortcut)
-                        <div class="p-1">
-                            <a href="{{ route($shortcut['route']) }}" wire:navigate class="flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:text-zinc-200 dark:hover:bg-white/10">
-                                <flux:icon :name="$shortcut['icon']" class="size-5 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-                                <span class="min-w-0 flex-1 wrap-anywhere">{{ __($shortcut['label']) }}</span>
-                                <flux:icon.chevron-right variant="mini" class="size-4 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-                            </a>
+                            @foreach ($domain['modules'] as $module)
+                                <flux:button :href="$module['url']" :icon="$module['icon']" size="sm" wire:navigate>
+                                    {{ __($module['name']) }}
+                                </flux:button>
+                            @endforeach
                         </div>
-                    @endforeach
+                    @endif
                 </flux:card>
-                @if ($journal !== null)
-                    @include('pages.journal.dashboard-status')
-                @endif
+            @empty
+                <flux:card class="flex flex-col items-start gap-4 border-zinc-200/80! dark:border-white/10!">
+                    <div class="flex size-11 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200">
+                        <flux:icon.squares-2x2 class="size-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <flux:heading level="3">{{ __('No life domains are visible') }}</flux:heading>
+                        <flux:text class="mt-1">{{ __('Choose which domains to show in My Modules.') }}</flux:text>
+                    </div>
+                    <flux:button :href="route('modules.edit')" icon-trailing="chevron-right" size="sm" wire:navigate>
+                        {{ __('My Modules') }}
+                    </flux:button>
+                </flux:card>
+            @endforelse
+        </section>
+
+        <div @class([
+            'grid min-w-0 items-start gap-4',
+            'lg:grid-cols-2' => $journal !== null,
+        ])>
+            <section aria-labelledby="quick-access-heading" class="min-w-0">
+                <flux:card class="@container flex min-w-0 flex-col gap-3 border-zinc-200/80! dark:border-white/10!">
+                    <flux:heading id="quick-access-heading" level="2" size="lg">{{ __('Quick access') }}</flux:heading>
+
+                    <div class="grid min-w-0 divide-y divide-zinc-200 @md:grid-cols-3 @md:divide-x @md:divide-y-0 dark:divide-white/10">
+                        @foreach ([
+                            ['route' => 'personal-profile.edit', 'icon' => 'user-circle', 'label' => 'Personal profile'],
+                            ['route' => 'preferences.edit', 'icon' => 'adjustments-horizontal', 'label' => 'Preferences'],
+                            ['route' => 'modules.edit', 'icon' => 'squares-2x2', 'label' => 'My Modules'],
+                        ] as $shortcut)
+                            <div class="min-w-0 p-1">
+                                <a href="{{ route($shortcut['route']) }}" wire:navigate class="flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 @md:gap-2 @md:px-2 dark:text-zinc-200 dark:hover:bg-white/10">
+                                    <flux:icon :name="$shortcut['icon']" class="size-5 shrink-0 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+                                    <span class="min-w-0 flex-1 wrap-anywhere">{{ __($shortcut['label']) }}</span>
+                                    <flux:icon.chevron-right variant="mini" class="size-4 shrink-0 text-zinc-500 @md:hidden dark:text-zinc-400" aria-hidden="true" />
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                </flux:card>
             </section>
+
+            @if ($journal !== null)
+                @include('pages.journal.dashboard-status')
+            @endif
         </div>
 
         @if ($fitness !== null)

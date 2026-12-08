@@ -8,7 +8,7 @@
     $statistics = $workouts['statistics'];
 @endphp
 
-<flux:card data-fitness-module="workouts" class="flex min-w-0 flex-col gap-4 border-zinc-200/80! lg:col-span-2 dark:border-white/10!">
+<flux:card data-fitness-module="workouts" class="flex min-w-0 flex-col gap-4 border-zinc-200/80! dark:border-white/10!">
     <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
             <flux:icon :name="$workouts['link']['icon']" class="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
