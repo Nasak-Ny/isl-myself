@@ -6,10 +6,13 @@ use App\Models\User;
 use App\Support\AdminCapability;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -39,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
             : Response::deny(__('You do not have access to the administration workspace.')));
         Gate::define('manage-users', fn (User $user): bool => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageUsers));
         Gate::define('manage-shared-catalogs', fn (User $user): bool => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->hasAdminCapability(AdminCapability::ManageSharedCatalogs));
+
+        RateLimiter::for('account-data-export', fn (Request $request): Limit => Limit::perMinute(2)
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request, array $headers) => redirect()->route('account-data.edit', status: 303)
+                ->withHeaders($headers)->withErrors(['export' => __('You have requested several exports. Wait a minute before trying again.')])));
     }
 
     /**

@@ -1452,5 +1452,17 @@
     "Preparing crop…": "កំពុងរៀបចំរូបភាពដែលបានកាត់…",
     "Saving illustration…": "កំពុងរក្សាទុករូបភាព…",
     "The prepared illustration must be :size × :size pixels.": "រូបភាពដែលបានរៀបចំត្រូវមានទំហំ :size × :size ភីកសែល។",
-    "Choose the image again before saving.": "ជ្រើសរើសរូបភាពម្តងទៀត មុនពេលរក្សាទុក។"
+    "Choose the image again before saving.": "ជ្រើសរើសរូបភាពម្តងទៀត មុនពេលរក្សាទុក។",
+    "Account Data": "ទិន្នន័យគណនី",
+    "Download a copy of your personal information.": "ទាញយកច្បាប់ចម្លងនៃព័ត៌មានផ្ទាល់ខ្លួនរបស់អ្នក។",
+    "What your export includes": "ទិន្នន័យដែលរួមបញ្ចូល",
+    "Your account, profiles, preferences, goals, body measurements, workouts, nutrition and journal entries. Archived records and records from hidden modules are included.": "រួមមានគណនី ប្រវត្តិរូប ចំណូលចិត្ត គោលដៅ ការវាស់រាងកាយ ការហាត់ប្រាណ អាហារូបត្ថម្ភ និងកំណត់ហេតុរបស់អ្នក។ កំណត់ត្រាក្នុងបណ្ណសារ និងក្នុងម៉ូឌុលដែលលាក់ក៏ត្រូវបានរួមបញ្ចូលដែរ។",
+    "The download is a versioned JSON file that software can read.": "ឯកសារដែលទាញយកជាទម្រង់ JSON មានលេខកំណែ ដែលកម្មវិធីអាចអានបាន។",
+    "Your export may contain private health information, journal entries and other personal records. Keep the downloaded file somewhere secure and only share it with people you trust.": "ឯកសារនេះអាចមានព័ត៌មានសុខភាពឯកជន កំណត់ហេតុ និងទិន្នន័យផ្ទាល់ខ្លួនផ្សេងទៀត។ រក្សាទុកឯកសារដែលបានទាញយកនៅកន្លែងមានសុវត្ថិភាព ហើយចែករំលែកតែជាមួយមនុស្សដែលអ្នកទុកចិត្ត។",
+    "Download my data": "ទាញយកទិន្នន័យរបស់ខ្ញុំ",
+    "Preparing your download…": "កំពុងរៀបចំឯកសារសម្រាប់ទាញយក…",
+    "The export is taking longer than expected. Check your downloads before trying again.": "ការរៀបចំឯកសារចំណាយពេលយូរជាងការរំពឹងទុក។ សូមពិនិត្យឯកសារដែលបានទាញយក មុនសាកល្បងម្តងទៀត។",
+    "An export is already being prepared. Try again shortly.": "កំពុងរៀបចំឯកសាររួចហើយ។ សូមសាកល្បងម្តងទៀតបន្តិចទៀត។",
+    "Your export could not be prepared. Please try again.": "មិនអាចរៀបចំឯកសាររបស់អ្នកបានទេ។ សូមសាកល្បងម្តងទៀត។",
+    "You have requested several exports. Wait a minute before trying again.": "អ្នកបានស្នើទាញយកទិន្នន័យច្រើនដង។ សូមរង់ចាំមួយនាទី មុនសាកល្បងម្តងទៀត។"
 }

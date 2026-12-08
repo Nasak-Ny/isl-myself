@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ExportAccountDataController;
+use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -19,6 +21,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'password.confirm',
         ])
         ->name('security.edit');
+});
+
+Route::middleware(['auth', EnsureEmailIsVerified::class, 'cache.headers:private;no_store'])->group(function () {
+    Route::view('settings/account-data', 'pages.settings.account-data')
+        ->middleware('password.confirm')->name('account-data.edit');
+    Route::post('settings/account-data/export', ExportAccountDataController::class)
+        ->middleware(['password.confirm:account-data.edit', 'throttle:account-data-export'])->name('account-data.export');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {
