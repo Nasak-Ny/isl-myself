@@ -26,7 +26,7 @@
 <div {{ $attributes->class([
     'shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-500 dark:border-white/10 dark:bg-white/5 dark:text-zinc-400',
     $dimensions,
-]) }} data-food-image="{{ $size }}" @if ($url !== null) x-data="{ imageFailed: false }" @endif>
+]) }} data-food-image="{{ $size }}" x-data="{ imageFailed: false }">
     @if ($url !== null)
         <img src="{{ $url }}" alt="{{ $size === 'detail' ? __('Illustration of :food', ['food' => $food->displayName(app()->getLocale())]) : '' }}"
             width="{{ $pixels }}" height="{{ $pixels }}" loading="{{ $size === 'detail' ? 'eager' : 'lazy' }}"

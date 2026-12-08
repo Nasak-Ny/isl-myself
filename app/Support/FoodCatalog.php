@@ -37,6 +37,7 @@ final class FoodCatalog
         'label' => 'Product nutrition label',
         'estimate' => 'Personal estimate',
         'other' => 'Other documented source',
+        'manual' => 'Catalog correction',
     ];
 
     public const NUTRIENTS = [

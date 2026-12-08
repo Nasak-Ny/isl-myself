@@ -29,10 +29,12 @@
                     <flux:heading level="2" size="lg">{{ __('Manage shared catalogs') }}</flux:heading>
                     <flux:text size="sm">{{ __('Active shared catalog records') }}</flux:text>
                     <dl class="flex min-w-0 flex-col divide-y divide-zinc-200 dark:divide-white/10">
-                        @foreach (['exercises' => 'Shared exercises', 'foods' => 'Shared foods', 'servings' => 'Shared servings'] as $key => $label)
+                        @foreach (\App\Support\SharedCatalog::cases() as $catalog)
                             <div class="flex min-w-0 items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                                <dt class="text-sm wrap-anywhere text-zinc-600 dark:text-zinc-400">{{ __($label) }}</dt>
-                                <dd data-admin-count="{{ $key }}" class="text-lg font-semibold tabular-nums">{{ number_format($catalogs[$key]) }}</dd>
+                                <dt class="min-w-0">
+                                    <flux:link :href="route($catalog->routeName())" class="wrap-anywhere">{{ $catalog->label() }}</flux:link>
+                                </dt>
+                                <dd data-admin-count="{{ $catalog->value }}" class="text-lg font-semibold tabular-nums">{{ number_format($catalogs[$catalog->value]) }}</dd>
                             </div>
                         @endforeach
                     </dl>

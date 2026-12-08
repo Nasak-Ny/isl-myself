@@ -17,8 +17,35 @@ class ManageExercise
     public function save(User $user, array $draft, ?int $id, ?string $snapshot): void
     {
         Gate::forUser($user)->authorize($id === null ? 'create' : 'viewAny', Exercise::class);
+        [$details, $roles] = self::validateDraft($draft);
+
+        DB::transaction(function () use ($user, $id, $snapshot, $details, $roles): void {
+            if ($id === null) {
+                $exercise = $user->exercises()->create($details);
+            } else {
+                $exercise = $this->ownedExercise($user, $id, 'update');
+                $this->ensureCurrent($exercise, $snapshot);
+                $exercise->update($details);
+            }
+
+            $exercise->syncMuscles($roles);
+        }, attempts: 3);
+    }
+
+    /**
+     * @param  array<string, mixed>  $draft
+     * @return array{array<string, ?string>, array<string, string>}
+     */
+    public static function validateDraft(array $draft, bool $shared = false): array
+    {
+        $localized = $shared ? ['name_km' => 120, 'instructions_km' => 4000, 'common_mistakes_km' => 4000] : [];
+        $localizedRules = [];
+        foreach ($localized as $field => $limit) {
+            $localizedRules['draft.'.$field] = ['nullable', 'string', 'max:'.$limit];
+        }
+
         $validated = Validator::make(['draft' => $draft], [
-            'draft' => ['required', 'array:name,equipment_type,tracking_mode,load_convention,instructions,common_mistakes,primary,secondary'],
+            'draft' => ['required', 'array:'.implode(',', ['name', 'equipment_type', 'tracking_mode', 'load_convention', 'instructions', 'common_mistakes', 'primary', 'secondary', ...array_keys($localized)])],
             'draft.name' => ['required', 'string', 'max:120'],
             'draft.equipment_type' => ['bail', 'required', 'string', Rule::in(array_keys(ExerciseClassification::EQUIPMENT))],
             'draft.tracking_mode' => ['bail', 'required', 'string', Rule::in(array_keys(ExerciseClassification::TRACKING))],
@@ -29,6 +56,7 @@ class ManageExercise
             'draft.secondary' => ['present', 'array', 'list', 'max:16'],
             'draft.primary.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in(array_keys(ExerciseClassification::MUSCLES))],
             'draft.secondary.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in(array_keys(ExerciseClassification::MUSCLES))],
+            ...$localizedRules,
         ], [
             'draft.primary.required' => __('Choose at least one primary muscle.'),
         ], [
@@ -37,6 +65,8 @@ class ManageExercise
             'draft.instructions' => __('Instructions'), 'draft.common_mistakes' => __('Common mistakes'),
             'draft.primary' => __('Primary muscles'), 'draft.primary.*' => __('Primary muscle'),
             'draft.secondary' => __('Secondary muscles'), 'draft.secondary.*' => __('Secondary muscle'),
+            'draft.name_km' => __('Khmer name'),
+            'draft.instructions_km' => __('Khmer instructions'), 'draft.common_mistakes_km' => __('Khmer common mistakes'),
         ])->validate()['draft'];
 
         $load = filled($validated['load_convention'] ?? null) ? $validated['load_convention'] : null;
@@ -57,18 +87,11 @@ class ManageExercise
             'common_mistakes' => filled($validated['common_mistakes'] ?? null) ? trim($validated['common_mistakes']) : null,
         ];
         $roles = array_fill_keys($validated['primary'], 'primary') + array_fill_keys($validated['secondary'], 'secondary');
+        foreach (array_keys($localized) as $field) {
+            $details[$field] = filled($validated[$field] ?? null) ? trim($validated[$field]) : null;
+        }
 
-        DB::transaction(function () use ($user, $id, $snapshot, $details, $roles): void {
-            if ($id === null) {
-                $exercise = $user->exercises()->create($details);
-            } else {
-                $exercise = $this->ownedExercise($user, $id, 'update');
-                $this->ensureCurrent($exercise, $snapshot);
-                $exercise->update($details);
-            }
-
-            $exercise->syncMuscles($roles);
-        }, attempts: 3);
+        return [$details, $roles];
     }
 
     public function archive(User $user, int $id, string $snapshot): void

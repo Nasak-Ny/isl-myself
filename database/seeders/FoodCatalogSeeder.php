@@ -54,6 +54,9 @@ class FoodCatalogSeeder extends Seeder
             foreach (self::FOODS as $id => [$name, $category, $calories, $protein, $carbohydrates, $fat]) {
                 $key = self::KEY_PREFIX.$id;
                 $food = Food::query()->whereNull('user_id')->where('catalog_key', $key)->first() ?? new Food;
+                if ($food->exists) {
+                    continue;
+                }
                 $food->forceFill([
                     'catalog_key' => $key,
                     'name' => $name,

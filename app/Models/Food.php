@@ -80,10 +80,20 @@ class Food extends Model
         return $locale === 'km' && filled($this->name_km) ? $this->name_km : $this->name;
     }
 
-    public function imageUrl(): ?string
+    public function illustrationPath(): ?string
     {
         $path = $this->image_path;
         if (! $this->isShared() || $path === null || ! preg_match('~\Afoods/[a-z0-9][a-z0-9_-]{0,149}\.png\z~', $path)) {
+            return null;
+        }
+
+        return $path;
+    }
+
+    public function imageUrl(): ?string
+    {
+        $path = $this->illustrationPath();
+        if ($path === null) {
             return null;
         }
 

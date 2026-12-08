@@ -2,6 +2,7 @@ const editorSelector = ':is([data-program-form], [data-food-form])';
 
 function normalize(field, value, decimalFields) {
     if (value == null) return '';
+    if (Array.isArray(value)) return JSON.stringify(value);
     if (typeof value !== 'string' && typeof value !== 'number') return value;
 
     const text = String(value).replace(/\r\n?/g, '\n').trim();

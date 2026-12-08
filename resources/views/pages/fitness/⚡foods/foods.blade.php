@@ -114,7 +114,7 @@
                         <flux:text class="wrap-anywhere">{{ $food->source_reference }}</flux:text>
                     @endif
                     @if ($food->hasModifiedNutrition())
-                        <flux:text>{{ __('These personal values differ from the original nutrition reference.') }}</flux:text>
+                        <flux:text>{{ $food->isShared() ? __('These values differ from the original nutrition reference.') : __('These personal values differ from the original nutrition reference.') }}</flux:text>
                     @endif
                     @if ($food->source_snapshot !== null && ($food->source_snapshot['type'] !== $food->source_type || $food->source_snapshot['reference'] !== $food->source_reference))
                         <flux:text class="wrap-anywhere">{{ __('Original source') }} · {{ __(FoodCatalog::SOURCES[$food->source_snapshot['type']]) }} @if (filled($food->source_snapshot['reference'])) · {{ $food->source_snapshot['reference'] }} @endif</flux:text>

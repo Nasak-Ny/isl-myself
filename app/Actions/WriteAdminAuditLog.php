@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\AdminAuditLog;
 use App\Support\AdminAuditAction;
 use App\Support\AdminCapability;
+use App\Support\SharedCatalog;
 use RuntimeException;
 
 final class WriteAdminAuditLog
@@ -29,6 +30,18 @@ final class WriteAdminAuditLog
             'action' => ($suspended ? AdminAuditAction::AccountSuspended : AdminAuditAction::AccountReactivated)->value,
             'subject_type' => 'user',
             'subject_id' => $userId,
+            'metadata' => null,
+        ]);
+    }
+
+    public function webCatalogChange(int $actorId, AdminAuditAction $action, SharedCatalog $catalog, int $id): void
+    {
+        $this->record([
+            'actor_user_id' => $actorId,
+            'source' => 'web',
+            'action' => $action->value,
+            'subject_type' => $catalog->subject(),
+            'subject_id' => $id,
             'metadata' => null,
         ]);
     }

@@ -27,6 +27,14 @@
                             :aria-current="request()->routeIs('admin.users.index') ? 'page' : null">{{ __('Users') }}</flux:sidebar.item>
                     @endcan
                 </flux:sidebar.group>
+                @can('manage-shared-catalogs')
+                    <flux:sidebar.group :heading="__('Shared Catalogs')">
+                        @foreach (\App\Support\SharedCatalog::cases() as $catalog)
+                            <flux:sidebar.item :href="route($catalog->routeName())" :current="request()->routeIs($catalog->routeName())"
+                                :aria-current="request()->routeIs($catalog->routeName()) ? 'page' : null">{{ $catalog->navigationLabel() }}</flux:sidebar.item>
+                        @endforeach
+                    </flux:sidebar.group>
+                @endcan
                 <flux:sidebar.item icon="arrow-left" :href="route('dashboard')">{{ __('Return to personal workspace') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 

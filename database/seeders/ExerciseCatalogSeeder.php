@@ -100,6 +100,9 @@ class ExerciseCatalogSeeder extends Seeder
                 [$name, $khmer, $equipment, $primary, $secondary] = $entry;
                 $tracking = self::TRACKING_OVERRIDES[$key] ?? ExerciseClassification::suggested($equipment);
                 $exercise = Exercise::query()->whereNull('user_id')->firstOrNew(['catalog_key' => $key]);
+                if ($exercise->exists) {
+                    continue;
+                }
                 $exercise->forceFill([
                     'catalog_key' => $key,
                     'name' => $name, 'name_km' => $khmer,

@@ -33,7 +33,7 @@ class ManageFoodServing
                 throw ValidationException::withMessages(['serving' => __('The food reference changed. Reopen the serving form before saving.')]);
             }
 
-            $details = $this->validate($draft, $food->reference_unit);
+            $details = self::validateDraft($draft, $food->reference_unit);
             if ($id !== null && ! $serving->isCompatibleWith($food) && ! ($details['reviewed'] ?? false)) {
                 throw ValidationException::withMessages(['draft.reviewed' => __('Confirm the equivalent amount for the current food reference.')]);
             }
@@ -72,7 +72,7 @@ class ManageFoodServing
     /** @param array<string, mixed> $draft
      * @return array<string, mixed>
      */
-    private function validate(array $draft, string $unit): array
+    public static function validateDraft(array $draft, string $unit): array
     {
         $draft = array_map(fn (mixed $value): mixed => is_string($value) ? trim($value) : $value, $draft);
         $quantityRules = [FoodCatalog::DECIMAL, 'numeric', 'min:0.001', 'max:'.FoodCatalog::MAX_REFERENCE];

@@ -4,14 +4,19 @@
 @php
     $unit = $baseline['basis']['reference_unit'];
     $previous = $baseline['previous_basis'];
+    $sharedEditor = $sharedEditor ?? false;
 @endphp
 
-<form wire:submit="saveServing" wire:ignore.self x-bind:hidden="confirmation !== null" class="space-y-4">
+<form wire:submit="{{ $sharedEditor ? 'saveCatalog' : 'saveServing' }}" wire:ignore.self x-bind:hidden="confirmation !== null" class="space-y-4">
     <div class="flex items-start justify-between gap-3">
         <flux:heading id="serving-form-heading" level="2" size="lg" tabindex="-1" autofocus>{{ $baseline['id'] === null ? __('New serving') : __('Edit serving') }}</flux:heading>
         <flux:button type="button" variant="ghost" size="sm" icon="x-mark" :aria-label="__('Close modal')" x-on:click="requestDiscard()" />
     </div>
     <flux:error name="serving" />
+    @if ($sharedEditor)
+        <flux:text class="wrap-anywhere">{{ $baseline['food_name'] }}</flux:text>
+        <flux:error name="catalog" />
+    @endif
     <flux:error name="draft" />
     @if ($previous !== null)
         <flux:callout icon="exclamation-triangle" color="amber">
@@ -56,6 +61,6 @@
     @endif
     <div class="flex flex-wrap justify-end gap-2">
         <flux:button type="button" variant="ghost" data-editor-cancel x-on:click="requestDiscard()" x-bind:disabled="closing">{{ __('Cancel') }}</flux:button>
-        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="saveServing">{{ __('Save serving') }}</flux:button>
+        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" :wire:target="$sharedEditor ? 'saveCatalog' : 'saveServing'">{{ __('Save serving') }}</flux:button>
     </div>
 </form>

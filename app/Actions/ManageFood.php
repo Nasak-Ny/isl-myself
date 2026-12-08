@@ -17,7 +17,7 @@ class ManageFood
     public function save(User $user, array $draft, ?int $id, ?string $snapshot): void
     {
         Gate::forUser($user)->authorize($id === null ? 'create' : 'viewAny', Food::class);
-        $details = $this->validate($draft);
+        $details = self::validateDraft($draft);
 
         if ($id === null) {
             $user->foods()->create($details);
@@ -78,7 +78,7 @@ class ManageFood
      * @param  array<string, mixed>  $draft
      * @return array<string, mixed>
      */
-    private function validate(array $draft): array
+    public static function validateDraft(array $draft): array
     {
         $draft = array_map(fn (mixed $value): mixed => is_string($value) ? trim($value) : $value, $draft);
         $serving = ($draft['reference_unit'] ?? null) === 'serving';
