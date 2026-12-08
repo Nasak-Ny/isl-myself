@@ -10,7 +10,7 @@ final class SharedFoodIllustration
 {
     public const MAX_KIB = 2048;
 
-    public const MAX_DIMENSION = 1024;
+    public const DIMENSION = 320;
 
     public static function prepare(?UploadedFile $upload): string
     {
@@ -24,14 +24,14 @@ final class SharedFoodIllustration
 
         $bytes = $upload?->get();
         $size = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
-        if ($size === false || $size[2] !== IMAGETYPE_PNG || ! self::validChunks($bytes)) {
+        if ($size === false || $size[2] !== IMAGETYPE_PNG) {
             throw ValidationException::withMessages(['illustration' => __('Choose a valid PNG image.')]);
         }
-        if ($size[0] < 1 || $size[1] < 1 || max($size[0], $size[1]) > self::MAX_DIMENSION) {
-            throw ValidationException::withMessages(['illustration' => __('The PNG may be up to :size pixels on each side.', ['size' => self::MAX_DIMENSION])]);
+        if ($size[0] !== self::DIMENSION || $size[1] !== self::DIMENSION) {
+            throw ValidationException::withMessages(['illustration' => __('The prepared illustration must be :size × :size pixels.', ['size' => self::DIMENSION])]);
         }
 
-        $image = @imagecreatefromstring($bytes);
+        $image = self::validChunks($bytes) ? @imagecreatefromstring($bytes) : false;
         if ($image === false) {
             throw ValidationException::withMessages(['illustration' => __('Choose a valid PNG image.')]);
         }
@@ -69,7 +69,11 @@ final class SharedFoodIllustration
             if (hash('crc32b', $chunk, true) !== substr($bytes, $offset + 8 + $length, 4)) {
                 return false;
             }
-            if (str_starts_with($chunk, 'IEND')) {
+            $type = substr($chunk, 0, 4);
+            if (in_array($type, ['acTL', 'fcTL', 'fdAT'], true)) {
+                return false;
+            }
+            if ($type === 'IEND') {
                 return $length === 0 && $offset + 12 === $size;
             }
         }

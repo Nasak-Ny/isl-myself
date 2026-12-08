@@ -295,24 +295,26 @@ test('valid uploaded PNGs are sanitized, rekeyed and published on save and repla
     $page = Livewire::actingAs($actor)->test('pages::admin.catalog', ['catalogKey' => 'foods'])
         ->call('openImage', $food->id)
         ->set('illustration', UploadedFile::fake()->createWithContent('user-controlled.png', $png))->assertHasNoErrors()
-        ->assertSeeHtml('data:image/png;base64,');
+        ->assertDontSeeHtml('data:image/png;base64,');
+    $save = fn () => $page->call('saveImage', $page->get('imageReview.token'), $page->get('illustration')->getFilename());
     expect($disk->files('foods'))->toBeEmpty();
-    $page->call('saveImage')->assertHasNoErrors();
+    $save()->assertHasNoErrors();
     $first = $food->fresh()->image_path;
     expect($first)->toMatch('~\Afoods/[a-f0-9-]{36}\.png\z~')->and($disk->get($first))->not->toBe($png)
-        ->and(getimagesizefromstring($disk->get($first))[2])->toBe(IMAGETYPE_PNG);
+        ->and(array_slice(getimagesizefromstring($disk->get($first)), 0, 3))->toBe([320, 320, IMAGETYPE_PNG]);
     $page->call('openImage', $food->id)
-        ->set('illustration', UploadedFile::fake()->createWithContent('user-controlled.png', $png))
-        ->call('saveImage')->assertHasNoErrors();
+        ->set('illustration', UploadedFile::fake()->createWithContent('user-controlled.png', $png));
+    $save()->assertHasNoErrors();
     expect($food->fresh()->image_path)->toBe($first);
     $this->assertDatabaseCount('admin_audit_logs', 1);
 
     $replacement = file_get_contents(database_path('seeders/assets/foods/usda-sr-169910.png'));
     $page->call('openImage', $food->id)
-        ->set('illustration', UploadedFile::fake()->createWithContent('user-controlled.png', $replacement))
-        ->call('saveImage')->assertHasNoErrors();
+        ->set('illustration', UploadedFile::fake()->createWithContent('user-controlled.png', $replacement));
+    $save()->assertHasNoErrors();
     $second = $food->fresh()->image_path;
     expect($second)->not->toBe($first);
+    expect(array_slice(getimagesizefromstring($disk->get($second)), 0, 3))->toBe([320, 320, IMAGETYPE_PNG]);
     $disk->assertExists([$first, $second]);
     expect(AdminAuditLog::pluck('action')->all())->toBe(['shared_food_illustration_changed', 'shared_food_illustration_changed']);
 });
@@ -322,10 +324,50 @@ test('malformed, oversized and non-PNG uploads are rejected using actual content
     ob_start();
     imagepng(imagecreatetruecolor(1025, 2));
     $wide = ob_get_clean();
-    foreach (['not a PNG', substr($valid, 0, -12), $valid.'trailing bytes', $wide, str_repeat('a', 2048 * 1024 + 1)] as $bytes) {
+    $animated = 'acTL'.pack('N2', 1, 0);
+    $animated = substr($valid, 0, 33).pack('N', 8).$animated.hash('crc32b', $animated, true).substr($valid, 33);
+    foreach (['not a PNG', substr($valid, 0, -12), $valid.'trailing bytes', $wide, $animated, str_repeat('a', 2048 * 1024 + 1)] as $bytes) {
         expect(fn () => SharedFoodIllustration::prepare(UploadedFile::fake()->createWithContent('looks-like-a.png', $bytes)))
             ->toThrow(ValidationException::class);
     }
+});
+
+test('the save independently rejects nonstandard crops and keeps the existing illustration', function () {
+    $disk = Storage::fake('public');
+    $actor = sharedCatalogAdmin();
+    $food = Food::factory()->shared()->create(['image_path' => 'foods/legacy.png']);
+    ob_start();
+    imagepng(imagecreatetruecolor(320, 319));
+    $legacy = ob_get_clean();
+    $disk->put('foods/legacy.png', $legacy);
+
+    $page = Livewire::actingAs($actor)->test('pages::admin.catalog', ['catalogKey' => 'foods'])
+        ->call('openImage', $food->id)
+        ->assertSeeHtml('src="'.$disk->url('foods/legacy.png').'"')
+        ->set('illustration', UploadedFile::fake()->createWithContent('altered-crop.png', $legacy));
+    $page->call('saveImage', $page->get('imageReview.token'), $page->get('illustration')->getFilename())->assertHasErrors('illustration')
+        ->assertSee('The prepared illustration must be 320 × 320 pixels.');
+    expect($food->fresh()->image_path)->toBe('foods/legacy.png')->and($disk->get('foods/legacy.png'))->toBe($legacy);
+    $this->assertDatabaseEmpty('admin_audit_logs');
+});
+
+test('illustration saves reject a stale review, a mismatched upload and changed catalog records', function () {
+    $disk = Storage::fake('public');
+    $actor = sharedCatalogAdmin();
+    $food = Food::factory()->shared()->create();
+    $png = file_get_contents(database_path('seeders/assets/foods/usda-sr-173944.png'));
+    $page = Livewire::actingAs($actor)->test('pages::admin.catalog', ['catalogKey' => 'foods'])->call('openImage', $food->id);
+    $token = $page->get('imageReview.token');
+    $page->call('closeImage', $token)->call('openImage', $food->id);
+    $page->call('saveImage', $token, 'unused.bin')->assertNotFound();
+    $page = Livewire::test('pages::admin.catalog', ['catalogKey' => 'foods'])->call('openImage', $food->id)
+        ->set('illustration', UploadedFile::fake()->createWithContent('illustration.png', $png));
+    $token = $page->get('imageReview.token');
+    $page->call('saveImage', $token, 'unused.bin')->assertHasErrors('illustration');
+    $food->forceFill(['name' => 'Changed while the crop was open'])->save();
+    $page->call('saveImage', $token, $page->get('illustration')->getFilename())->assertHasErrors('catalog');
+    expect($food->fresh()->image_path)->toBeNull()->and($disk->files('foods'))->toBeEmpty();
+    $this->assertDatabaseEmpty('admin_audit_logs');
 });
 
 test('a same-second archive and restore invalidates earlier reviews', function () {

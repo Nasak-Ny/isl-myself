@@ -7,7 +7,6 @@ use App\Models\FoodServing;
 use App\Models\User;
 use App\Support\ExerciseClassification;
 use App\Support\SharedCatalog;
-use App\Support\SharedFoodIllustration;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,7 +63,7 @@ new #[Layout('layouts::admin'), Title('Shared Catalogs')] class extends Componen
     #[Locked]
     public ?array $statusReview = null;
 
-    /** @var array{id: int, snapshot: string, name: string}|null */
+    /** @var array{id: int, snapshot: string, name: string, token: string}|null */
     #[Locked]
     public ?array $imageReview = null;
 
@@ -331,7 +330,10 @@ new #[Layout('layouts::admin'), Title('Shared Catalogs')] class extends Componen
         abort_unless($this->catalog === SharedCatalog::Food, 404);
         $food = SharedCatalog::foods()->findOrFail($id);
         $this->illustration = null;
-        $this->imageReview = ['id' => $id, 'snapshot' => SharedCatalog::Food->snapshot($food), 'name' => $food->displayName(app()->getLocale())];
+        $this->imageReview = [
+            'id' => $id, 'snapshot' => SharedCatalog::Food->snapshot($food),
+            'name' => $food->displayName(app()->getLocale()), 'token' => (string) Str::uuid(),
+        ];
         $this->resetValidation();
         Flux::modal('catalog-image')->show();
     }
@@ -344,52 +346,29 @@ new #[Layout('layouts::admin'), Title('Shared Catalogs')] class extends Componen
         return $this->imageReview === null ? null : SharedCatalog::foods()->findOrFail($this->imageReview['id']);
     }
 
-    public function updatedIllustration(): void
-    {
-        $this->actor();
-        abort_unless($this->catalog === SharedCatalog::Food && $this->imageReview !== null, 404);
-        $this->resetValidation('illustration');
-        SharedFoodIllustration::prepare($this->uploadedIllustration());
-    }
-
-    #[Computed]
-    public function imagePreview(): ?string
-    {
-        $this->actor();
-        if ($this->imageReview === null || $this->uploadedIllustration() === null) {
-            return null;
-        }
-
-        try {
-            return 'data:image/png;base64,'.base64_encode(SharedFoodIllustration::prepare($this->uploadedIllustration()));
-        } catch (ValidationException) {
-            return null;
-        }
-    }
-
-    public function saveImage(ManageSharedCatalog $action): void
+    public function saveImage(string $token, string $filename, ManageSharedCatalog $action): void
     {
         $actor = $this->actor();
-        abort_unless($this->catalog === SharedCatalog::Food && $this->imageReview !== null, 404);
-        $changed = $action->replaceIllustration($actor->id, $this->imageReview['id'], $this->imageReview['snapshot'], $this->uploadedIllustration());
-        $this->closeImage();
+        abort_unless($this->catalog === SharedCatalog::Food && $this->imageReview !== null && $token === $this->imageReview['token'], 404);
+        $upload = $this->illustration;
+        if (! $upload instanceof TemporaryUploadedFile || $upload->getFilename() !== $filename) {
+            throw ValidationException::withMessages(['illustration' => __('Choose the image again before saving.')]);
+        }
+        $changed = $action->replaceIllustration($actor->id, $this->imageReview['id'], $this->imageReview['snapshot'], $upload);
+        $this->closeImage($token);
         if ($changed) {
             Flux::toast(__('Food illustration saved.'), variant: 'success');
         }
     }
 
-    public function closeImage(): void
+    public function closeImage(string $token): void
     {
         $this->actor();
+        abort_unless($this->imageReview !== null && $token === $this->imageReview['token'], 404);
         $this->imageReview = null;
         $this->illustration = null;
         $this->resetValidation();
         Flux::modal('catalog-image')->close();
-    }
-
-    private function uploadedIllustration(): ?TemporaryUploadedFile
-    {
-        return $this->illustration instanceof TemporaryUploadedFile ? $this->illustration : null;
     }
 
     private function actor(): User
