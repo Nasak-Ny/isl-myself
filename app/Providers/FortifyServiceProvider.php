@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Support\AccountAuthentication;
+use App\Support\AccountPasswordBrokerManager;
 use App\Support\ActiveAccountUserProvider;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -30,6 +31,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->extend('auth.password', fn (mixed $broker, Application $app): AccountPasswordBrokerManager => new AccountPasswordBrokerManager($app));
+
         Auth::provider('active-accounts', fn (Application $app, array $config): ActiveAccountUserProvider => (new ActiveAccountUserProvider(
             $app->make(Hasher::class), $config['model'],
         ))->withQuery(fn ($query) => $query->useWritePdo()));

@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\UserPreference;
 use App\Models\UserProfile;
+use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
 
 test('profile page is displayed', function () {
@@ -13,6 +14,8 @@ test('profile page is displayed', function () {
 
 test('profile information can be updated', function () {
     $user = User::factory()->create();
+    $previousEmail = $user->email;
+    Password::broker()->createToken($user);
 
     $this->actingAs($user);
 
@@ -28,6 +31,7 @@ test('profile information can be updated', function () {
     expect($user->name)->toEqual('Test User');
     expect($user->email)->toEqual('test@example.com');
     expect($user->email_verified_at)->toBeNull();
+    $this->assertDatabaseMissing('password_reset_tokens', ['email' => $previousEmail]);
 });
 
 test('email is stored in lowercase so the user can still log in', function () {
@@ -85,15 +89,9 @@ test('user can delete their account', function () {
     UserProfile::factory()->for($user)->create();
     UserPreference::factory()->for($user)->create();
 
-    $this->actingAs($user);
-
-    $response = Livewire::test('pages::settings.delete-user-modal')
-        ->set('password', 'password')
-        ->call('deleteUser');
-
-    $response
-        ->assertHasNoErrors()
-        ->assertRedirect('/');
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+        ->post(route('account-data.delete'), ['password' => 'password', 'acknowledge' => '1'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('home'));
 
     expect($user->fresh())->toBeNull();
     expect(auth()->check())->toBeFalse();
@@ -104,13 +102,9 @@ test('user can delete their account', function () {
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user);
-
-    $response = Livewire::test('pages::settings.delete-user-modal')
-        ->set('password', 'wrong-password')
-        ->call('deleteUser');
-
-    $response->assertHasErrors(['password']);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+        ->post(route('account-data.delete'), ['password' => 'wrong-password', 'acknowledge' => '1'])
+        ->assertSessionHasErrorsIn('accountDeletion', 'password');
 
     expect($user->fresh())->not->toBeNull();
 });

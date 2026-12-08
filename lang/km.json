@@ -1464,5 +1464,22 @@
     "The export is taking longer than expected. Check your downloads before trying again.": "ការរៀបចំឯកសារចំណាយពេលយូរជាងការរំពឹងទុក។ សូមពិនិត្យឯកសារដែលបានទាញយក មុនសាកល្បងម្តងទៀត។",
     "An export is already being prepared. Try again shortly.": "កំពុងរៀបចំឯកសាររួចហើយ។ សូមសាកល្បងម្តងទៀតបន្តិចទៀត។",
     "Your export could not be prepared. Please try again.": "មិនអាចរៀបចំឯកសាររបស់អ្នកបានទេ។ សូមសាកល្បងម្តងទៀត។",
-    "You have requested several exports. Wait a minute before trying again.": "អ្នកបានស្នើទាញយកទិន្នន័យច្រើនដង។ សូមរង់ចាំមួយនាទី មុនសាកល្បងម្តងទៀត។"
+    "You have requested several exports. Wait a minute before trying again.": "អ្នកបានស្នើទាញយកទិន្នន័យច្រើនដង។ សូមរង់ចាំមួយនាទី មុនសាកល្បងម្តងទៀត។",
+    "Your account access changed. Sign in again to continue.": "សិទ្ធិចូលប្រើគណនីរបស់អ្នកបានផ្លាស់ប្តូរ។ សូមចូលគណនីឡើងវិញ ដើម្បីបន្ត។",
+    "Revoke all administrative permissions from the operator console before deleting this account.": "ដកសិទ្ធិគ្រប់គ្រងទាំងអស់តាមកុងសូលអ្នកប្រតិបត្តិការ មុននឹងលុបគណនីនេះ។",
+    "Some linked records require operator review before your account can be deleted.": "កំណត់ត្រាមួយចំនួនដែលបានភ្ជាប់ ត្រូវការការត្រួតពិនិត្យពីអ្នកប្រតិបត្តិការ មុននឹងអាចលុបគណនីរបស់អ្នកបាន។",
+    "Acknowledge permanent deletion to continue.": "សូមបញ្ជាក់ថាអ្នកយល់ពីការលុបជាអចិន្ត្រៃយ៍ ដើម្បីបន្ត។",
+    "Your account could not be deleted. Please try again.": "មិនអាចលុបគណនីរបស់អ្នកបានទេ។ សូមសាកល្បងម្តងទៀត។",
+    "Too many deletion attempts. Wait a minute before trying again.": "អ្នកបានព្យាយាមលុបច្រើនដងពេក។ សូមរង់ចាំមួយនាទី មុនសាកល្បងម្តងទៀត។",
+    "Your account and personal records have been deleted from the live application.": "គណនី និងកំណត់ត្រាផ្ទាល់ខ្លួនរបស់អ្នកត្រូវបានលុបចេញពីកម្មវិធីដែលកំពុងដំណើរការ។",
+    "Download your personal data or permanently delete your account.": "ទាញយកទិន្នន័យផ្ទាល់ខ្លួន ឬលុបគណនីរបស់អ្នកជាអចិន្ត្រៃយ៍។",
+    "Export your data": "នាំចេញទិន្នន័យរបស់អ្នក",
+    "Permanently delete your account and personal records from the live application. This cannot be undone.": "លុបគណនី និងកំណត់ត្រាផ្ទាល់ខ្លួនជាអចិន្ត្រៃយ៍ពីកម្មវិធីដែលកំពុងដំណើរការ។ មិនអាចត្រឡប់វិញបានទេ។",
+    "Download a copy of your data before deleting your account if you want to keep it.": "ទាញយកច្បាប់ចម្លងទិន្នន័យ មុនលុបគណនី ប្រសិនបើអ្នកចង់រក្សាទុក។",
+    "Permanently delete your account?": "តើចង់លុបគណនីជាអចិន្ត្រៃយ៍ឬ?",
+    "This deletes your profiles, preferences, goals, measurements, workouts, nutrition records and journal entries, including archived records.": "ការលុបនេះរួមមានប្រវត្តិរូប ចំណូលចិត្ត គោលដៅ ការវាស់រាងកាយ ការហាត់ប្រាណ អាហារូបត្ថម្ភ និងកំណត់ហេតុ រួមទាំងកំណត់ត្រាក្នុងបណ្ណសារ។",
+    "Backups and retained security records may still contain limited information.": "ច្បាប់ចម្លងបម្រុង និងកំណត់ត្រាសុវត្ថិភាពដែលរក្សាទុក អាចនៅមានព័ត៌មានមួយចំនួន។",
+    "I understand that my account and personal records will be permanently deleted.": "ខ្ញុំយល់ថាគណនី និងកំណត់ត្រាផ្ទាល់ខ្លួនរបស់ខ្ញុំនឹងត្រូវបានលុបជាអចិន្ត្រៃយ៍។",
+    "Permanently delete": "លុបជាអចិន្ត្រៃយ៍",
+    "Deleting your account…": "កំពុងលុបគណនីរបស់អ្នក…"
 }

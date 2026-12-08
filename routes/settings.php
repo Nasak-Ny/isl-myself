@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DeleteAccountController;
 use App\Http\Controllers\ExportAccountDataController;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,8 @@ Route::middleware(['auth', EnsureEmailIsVerified::class, 'cache.headers:private;
         ->middleware('password.confirm')->name('account-data.edit');
     Route::post('settings/account-data/export', ExportAccountDataController::class)
         ->middleware(['password.confirm:account-data.edit', 'throttle:account-data-export'])->name('account-data.export');
+    Route::post('settings/account-data/delete', DeleteAccountController::class)
+        ->middleware(['password.confirm:account-data.edit', 'throttle:account-data-delete'])->name('account-data.delete');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

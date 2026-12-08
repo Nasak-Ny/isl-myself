@@ -3,16 +3,19 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\AccountDatabaseSessionHandler;
 use App\Support\AdminCapability;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,6 +36,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        Session::extend('database', fn (Application $app): AccountDatabaseSessionHandler => new AccountDatabaseSessionHandler(
+            DB::connection(config('session.connection')), config()->string('session.table'), (int) config('session.lifetime'), $app,
+        ));
+
         Gate::define('manage-personal-settings', fn (User $user): bool => ! $user->isSuspended() && ($user->hasVerifiedEmail() || app()->isLocal()));
         Gate::define('access-fitness', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
         Gate::define('access-journal', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
@@ -47,6 +54,11 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) $request->user()?->getAuthIdentifier())
             ->response(fn (Request $request, array $headers) => redirect()->route('account-data.edit', status: 303)
                 ->withHeaders($headers)->withErrors(['export' => __('You have requested several exports. Wait a minute before trying again.')])));
+
+        RateLimiter::for('account-data-delete', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by((string) $request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request, array $headers) => redirect()->route('account-data.edit', status: 303)
+                ->withHeaders($headers)->withErrors(['account' => __('Too many deletion attempts. Wait a minute before trying again.')], 'accountDeletion')));
     }
 
     /**

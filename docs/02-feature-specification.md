@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.22 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, and Account Data Export.
+Version: 0.23 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, and Account Deletion.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-007 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-008 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -778,3 +778,27 @@ Archive state, feature visibility, and onboarding do not limit the export. Delet
 **Suspended-account requests.** Self-service follows the established account suspension boundary. Before public release, P5-009 must define a verified request channel, identity checks, secure delivery, and retention for suspended-account data requests. Suspension preserves the account holder's ability to request their data.
 
 **Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 887 Pest tests with 8,342 assertions. The bounded-memory fixture exported 1,600 journal entries and more than 15 MiB with less than 10 MiB additional PHP peak memory during preparation. Disposable MariaDB 10.4.32 applied all 31 migrations. An export on a session configured for READ COMMITTED kept its repeatable snapshot while a second connection committed updates and an insert. It preserved exact decimal strings and suppressed an unauthorized snapshot. Chromium verified settings navigation, Fortify confirmation, a native browser download, the downloaded JSON, a focusable download button, desktop English light, and 360 px Khmer dark. Native-speaker Khmer review remains open.
+
+### P5-008 — Account Deletion (PL-08)
+
+**Policy and access.** The Account Data page has separate Export and Delete Account sections. The confirmation dialog explains permanent deletion from the live application, lists the affected personal data, and offers an export beforehand. The owner submits `POST /settings/account-data/delete` (`account-data.delete`) with their current password and explicit acknowledgement. The endpoint requires a valid current session, active account, actual verified email in every environment, recent Fortify password confirmation, and a CSRF token. The limit is five submissions per account per minute. A stale confirmation returns to Account Data without replaying the request. The authenticated session determines the target. Validation returns a scoped error without flashing the password. The former profile Livewire action has been removed.
+
+**Deletion inventory.** Deletion covers archived records, hidden modules, and every workout session status. The schema already includes the required foreign keys.
+
+| Area | Records removed |
+| --- | --- |
+| Platform | Account, onboarding state, password hash, remember token, two-factor secrets and recovery codes from `users`. Personal and fitness profiles, preferences, module overrides, and passkeys cascade by account ID. Password reset tokens and database sessions are removed explicitly. |
+| Goals and body progress | Owned goals, target revisions through goals, phases, phase-goal associations through either parent, and body measurements. |
+| Workouts | Owned exercises and muscle classifications, programs, program days and exercise prescriptions, and workout sessions with their exercise snapshots and sets. |
+| Nutrition | Owned foods and servings, including personal serving definitions for shared foods. Food diary rows and their food and serving snapshots, all nutrition target revisions, and saved nutrition estimation snapshots. |
+| Journal | All entries owned by the account. |
+
+**Transaction and ownership.** Deletion locks the account row and rechecks active status, actual verification, authentication version, current password, and the absence of any administrative permission. Permission grants use the same account lock. A stale or duplicate request cannot delete a different account. Deletion uses the existing cascades and fails before writing if a serving owned by another account or the shared catalog points at the owner's private food, or if a phase-goal association crosses account boundaries. Review those integrity issues before retrying. Shared definitions, their public illustrations and demonstrations, and other accounts' records stay intact. Existing nullable references to deleted definitions can clear while historical snapshots remain. Password reset and active database-session stores must share the account database connection for atomic cleanup. A failure rolls back the whole transaction.
+
+**Authentication and concurrent requests.** After commit, the guard clears current authentication and the remember-me cookie, invalidates the session, rotates the CSRF token, and redirects to the public landing page. The commit removes the account ID that other sessions and pending challenges rely on. The database-session driver checks that the account still exists before inserting a session for it. Password reset token issuance and removal lock and recheck the user ID and email, and an email change clears tokens for the previous address. Old reset credentials cannot authenticate a later account registered with that address. Non-database session payloads and anonymous challenge sessions expire under the host's session policy. An export preparing when deletion is detected at its final eligibility check is discarded. A delivered or streaming response, or another request already executing, cannot always be withdrawn.
+
+**Administrative safeguards and retention.** Use `php artisan admin:permissions ACCOUNT_ID` to list supported capabilities and `php artisan admin:revoke ACCOUNT_ID CAPABILITY` to revoke them. Confirm continuity of administrative access first. An unexpected legacy permission record also blocks deletion and requires operator review. Existing administrative audit rows retain the source, action, subject type and identifier, metadata, and timestamp. The actor foreign key clears on deletion. A retained subject identifier may still be linked to the original account in operational records. Self-service creates neither an audit event nor an account tombstone.
+
+**Storage and release requirements.** The current application stores no user-owned private files. Exports use temporary files that close on failure or after delivery. Shared public media is preserved. Future private-media features must document owned files and integrate cleanup with account deletion, including a retry strategy for storage failures. P5-009 must define identity verification and a request channel for suspended accounts, users unable to verify their email, and administrators unable to revoke permissions. P5-009 and P5-011 must also determine audit retention and anonymization, applicable session and backup expiry, and restore controls that prevent deleted accounts from returning to production.
+
+**Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 902 Pest tests with 8,585 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 31 migrations and confirmed exact rollback and deletion counts across 24 tables, phase associations, reset tokens, shared asset preservation, and both orderings of the capability-grant race. Chromium verified the existing export, Cancel, field-level validation, permanent deletion, sign-out in a second session, and registration with the same email. Desktop English light, the 360 px Khmer dark modal, keyboard focus and restoration, scoped loading, and system light and dark with emulated reduced motion passed. Native-speaker Khmer review remains open.

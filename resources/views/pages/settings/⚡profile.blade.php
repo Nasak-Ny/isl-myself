@@ -1,9 +1,12 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -38,13 +41,18 @@ new #[Title('Account settings')] class extends Component {
 
         $validated = $this->validate($this->profileRules($user->id));
 
-        $user->fill($validated);
+        $updated = DB::transaction(function () use ($user, $validated): User {
+            $current = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            abort_if($current->isSuspended() || $current->auth_version !== $user->auth_version, 403);
+            if ($current->email !== $validated['email']) {
+                Password::broker(config('fortify.passwords'))->deleteToken($current);
+                $current->email_verified_at = null;
+            }
+            $current->fill($validated)->save();
 
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+            return $current;
+        }, attempts: 3);
+        Auth::setUser($updated);
 
         Flux::toast(variant: 'success', text: __('Account updated.'));
     }
@@ -73,12 +81,6 @@ new #[Title('Account settings')] class extends Component {
         return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
     }
 
-    #[Computed]
-    public function showDeleteUser(): bool
-    {
-        return ! Auth::user() instanceof MustVerifyEmail
-            || (Auth::user() instanceof MustVerifyEmail && Auth::user()->hasVerifiedEmail());
-    }
 }; ?>
 
 <section class="w-full">
@@ -121,9 +123,5 @@ new #[Title('Account settings')] class extends Component {
 
             </div>
         </form>
-
-        @if ($this->showDeleteUser)
-            <livewire:pages::settings.delete-user-form />
-        @endif
     </x-pages::settings.layout>
 </section>

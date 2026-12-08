@@ -11,6 +11,11 @@
 
         <main class="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-16 sm:py-24">
             <section class="max-w-2xl space-y-6">
+                @if (session('status') === 'account-deleted')
+                    <flux:callout icon="check-circle" color="emerald" role="status">
+                        <flux:callout.text>{{ __('Your account and personal records have been deleted from the live application.') }}</flux:callout.text>
+                    </flux:callout>
+                @endif
                 <h1 class="text-4xl font-semibold sm:text-6xl">
                     {{ __('Take care of yourself, one day at a time.') }}
                 </h1>
