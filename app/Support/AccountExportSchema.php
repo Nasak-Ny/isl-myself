@@ -73,7 +73,8 @@ final class AccountExportSchema
     private const FIELDS = [
         'users' => [
             'id' => 'id', 'name' => 'text', 'email' => 'text', 'locale' => 'text', 'email_verified_at' => 'instant',
-            'onboarding_step' => 'id', 'onboarding_completed_at' => 'instant', ...self::TIMESTAMPS,
+            'onboarding_step' => 'id', 'onboarding_completed_at' => 'instant',
+            'eligibility_acknowledged_at' => 'instant', 'eligibility_policy_version' => 'text', ...self::TIMESTAMPS,
         ],
         'user_profiles' => [
             'id' => 'id', 'display_name' => 'text', 'date_of_birth' => 'date', 'gender' => 'text', 'bio' => 'text',

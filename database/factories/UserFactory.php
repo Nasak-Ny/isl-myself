@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Support\AccountEligibility;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -28,6 +29,8 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
+            'eligibility_acknowledged_at' => now(),
+            'eligibility_policy_version' => AccountEligibility::POLICY_VERSION,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
@@ -51,6 +54,14 @@ class UserFactory extends Factory
         return $this->state(fn (): array => [
             'onboarding_step' => User::FINAL_ONBOARDING_STEP,
             'onboarding_completed_at' => now(),
+        ]);
+    }
+
+    public function withoutEligibilityAcknowledgement(): static
+    {
+        return $this->state(fn (): array => [
+            'eligibility_acknowledged_at' => null,
+            'eligibility_policy_version' => null,
         ]);
     }
 

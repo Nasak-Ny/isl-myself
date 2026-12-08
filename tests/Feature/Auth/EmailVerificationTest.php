@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\AccountEligibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Facades\Event;
@@ -41,6 +42,7 @@ test('local users can register, log in and access protected pages without verify
         'email' => $user->email,
         'password' => 'password',
         'password_confirmation' => 'password',
+        'adult_confirmed' => '1', 'terms_accepted' => '1', 'policy_version' => AccountEligibility::POLICY_VERSION,
     ])->assertRedirect(route('dashboard', absolute: false));
 
     $this->get(route('dashboard'))->assertRedirect(route('onboarding.index'));

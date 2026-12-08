@@ -7,6 +7,7 @@ use App\Models\AdminPermission;
 use App\Models\JournalEntry;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Support\AccountEligibility;
 use App\Support\AdminAuditAction;
 use App\Support\AdminCapability;
 use Dom\HTMLDocument;
@@ -184,6 +185,7 @@ test('registration does not accept suspension or authentication version fields',
     $this->post(route('register'), [
         'name' => 'Public account', 'email' => 'account-status@example.test', 'password' => 'password', 'password_confirmation' => 'password',
         'auth_version' => 5000, 'suspended_at' => '2026-12-07 11:00:00',
+        'adult_confirmed' => '1', 'terms_accepted' => '1', 'policy_version' => AccountEligibility::POLICY_VERSION,
     ])->assertSessionHasNoErrors();
     $user = User::where('email', 'account-status@example.test')->firstOrFail();
     expect($user->isSuspended())->toBeFalse()->and($user->auth_version)->toBe(0);

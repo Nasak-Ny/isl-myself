@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EnsureEligibilityAcknowledged;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Support\AccountAuthentication;
 use App\Support\AccountPasswordBrokerManager;
@@ -53,11 +54,12 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Keep the page's email verification and password confirmation requirements on Livewire updates.
+     * Keep page-level eligibility, verification, and password requirements on Livewire updates.
      */
     private function configurePersistentMiddleware(): void
     {
         Livewire::addPersistentMiddleware([
+            EnsureEligibilityAcknowledged::class,
             EnsureEmailIsVerified::class,
             RequirePassword::class,
         ]);

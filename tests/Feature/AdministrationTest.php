@@ -9,6 +9,7 @@ use App\Models\JournalEntry;
 use App\Models\NutritionTarget;
 use App\Models\User;
 use App\Models\WorkoutSession;
+use App\Support\AccountEligibility;
 use App\Support\AdminAuditAction;
 use App\Support\AdminCapability;
 use App\Support\FeatureRegistry;
@@ -142,6 +143,7 @@ test('registration and profile updates cannot assign administrative privileges',
     $this->post(route('register'), [
         'name' => 'New account', 'email' => 'new-account@example.test', 'password' => 'password',
         'password_confirmation' => 'password', 'is_admin' => true, 'admin_permissions' => ['manage_users'],
+        'adult_confirmed' => '1', 'terms_accepted' => '1', 'policy_version' => AccountEligibility::POLICY_VERSION,
     ])->assertSessionHasNoErrors();
     $user = User::query()->where('email', 'new-account@example.test')->firstOrFail();
     $user->markEmailAsVerified();

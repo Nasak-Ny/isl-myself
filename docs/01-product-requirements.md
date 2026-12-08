@@ -4,8 +4,8 @@
 |---|---|
 | Project | ISL MYself |
 | Repository / Laravel project | `isl-myself` |
-| Version | 1.0 |
-| Date | 2026-11-30 |
+| Version | 1.1 |
+| Date | 2026-12-08 |
 | Status | Product baseline; detailed feature requirements pending |
 | Owner | Project owner |
 | Development assistant | Codex |
@@ -16,7 +16,7 @@ ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a
 
 The initial release focuses on fitness, nutrition and physical well-being. The long-term vision extends beyond fitness to a modular personal life management platform. Users should be able to adopt only the areas relevant to them without being overwhelmed by unrelated features.
 
-The product is a responsive, multi-user web application built on the existing Laravel TALL stack. It supports public registration, English and Khmer, light and dark themes, personalized objectives and optional sharing with friends. Personal data is private by default.
+The product is a responsive, multi-user web application built on the existing Laravel TALL stack. It supports public registration for adults aged 18 or older, English and Khmer, light and dark themes, personalized objectives and optional sharing with friends. Personal data is private by default.
 
 ## 2. Product vision and objectives
 
@@ -166,6 +166,7 @@ The first usable vertical slice does not require all Must features. The initial 
 12. Sharing requires explicit consent and must be revocable. The feature must define the effect of revocation on previously copied resources.
 13. Account deletion and export must cover domain records, reports and private files; retention exceptions and backup expiry must be documented before public launch.
 14. Recommendations should be neutral, explain their inputs and avoid moralizing food, appearance or missed goals.
+15. New accounts must explicitly confirm that they are at least 18 and accept the current Terms of Use. Record the actual acknowledgement time and policy version. Existing accounts must confirm before using the workspace and retain access to export and deletion under existing account security rules. Date of birth remains optional. Registration uses age self-attestation without collecting identity documents.
 
 ## 9. Non-functional requirements
 
@@ -229,6 +230,7 @@ The first public fitness release is ready when:
 - Dashboard totals and analytics agree with underlying records; missing data and estimates are represented honestly.
 - Shared catalogs and administrative functionality enforce permissions, while sensitive records remain private.
 - Account export and deletion are tested, including dependent data and any private files introduced in the release.
+- The owner and an appropriate legal reviewer approve the bilingual Privacy Policy and Terms of Use. Operators can verify identity and respond to exceptional lifecycle requests using the approved procedures.
 - The automated regression suite passes; critical registration, recovery, verification and supported security flows are verified in the intended deployment environment.
 - Backup and restore procedures, privacy information and operational configuration are documented.
 
@@ -272,12 +274,11 @@ Avoid large prompts that implement multiple unrelated modules simultaneously. Up
 
 The owner has confirmed the product decisions in section 3. Remaining decisions to settle before their relevant implementation phase:
 
-- Whether initial public availability is adult-only and how eligibility is handled.
 - Exact PHP version constraint, Laravel/Livewire versions, database baseline and hosting environment.
 - Email provider, deployment origin and authentication security options.
 - Brand assets, typography, Khmer terminology and default language behavior.
 - Exact module settings, onboarding questions and goal/nutrition calculation rules.
-- Account deletion policy, retention/backup schedule and privacy information for public registration.
+- Final bilingual policy wording, exceptional account request handling, retention periods and deletion-safe backup restoration for public registration. See [P5-009](02-feature-specification.md#p5-009--privacy--eligibility-pl-08).
 - Which resources friends may share and how copying versus live sharing behaves.
 - Which future life domains are actually approved and their order of delivery.
 

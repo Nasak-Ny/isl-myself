@@ -38,6 +38,10 @@
             </section>
         </main>
 
+        <footer class="mx-auto w-full max-w-5xl px-6 py-5">
+            <x-policy-links />
+        </footer>
+
         @fluxScripts
     </body>
 </html>

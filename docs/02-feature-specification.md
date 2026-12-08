@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.23 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, and Account Deletion.
+Version: 0.24 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, and Privacy & Eligibility.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-008 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-009 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -762,7 +762,7 @@ Published images use unique server-generated names on the public disk under `foo
 
 | JSON section | Persisted data |
 | --- | --- |
-| `platform` | Account name, email, locale, verification, creation and onboarding state from `users`. Personal profile, fitness profile, unit and timezone preferences, module overrides, and recognized administrative capability identifiers from their owner-scoped tables. |
+| `platform` | Account name, email, locale, verification, creation, onboarding state and eligibility acknowledgement from `users`. Personal profile, fitness profile, unit and timezone preferences, module overrides, and recognized administrative capability identifiers from their owner-scoped tables. |
 | `goals_and_body_progress` | Goals in all statuses, `fitness_goal_targets` through owned goals, phases, `fitness_phase_goal` associations through owned phases, and body measurements. |
 | `workouts` | Personal exercises and muscle roles, all owned workout programs and their days and prescriptions, workout sessions in every status, session exercise snapshots and their sets. Each child query follows its actual owned parent chain. |
 | `nutrition` | Personal foods and serving definitions, including owned servings attached to shared foods. Food diary rows and original food, serving, and source snapshots. Every nutrition target revision, including stop-tracking revisions and the saved estimator inputs, outputs, rounding, and version metadata. |
@@ -787,7 +787,7 @@ Archive state, feature visibility, and onboarding do not limit the export. Delet
 
 | Area | Records removed |
 | --- | --- |
-| Platform | Account, onboarding state, password hash, remember token, two-factor secrets and recovery codes from `users`. Personal and fitness profiles, preferences, module overrides, and passkeys cascade by account ID. Password reset tokens and database sessions are removed explicitly. |
+| Platform | Account, onboarding state, eligibility acknowledgement, password hash, remember token, two-factor secrets and recovery codes from `users`. Personal and fitness profiles, preferences, module overrides, and passkeys cascade by account ID. Password reset tokens and database sessions are removed explicitly. |
 | Goals and body progress | Owned goals, target revisions through goals, phases, phase-goal associations through either parent, and body measurements. |
 | Workouts | Owned exercises and muscle classifications, programs, program days and exercise prescriptions, and workout sessions with their exercise snapshots and sets. |
 | Nutrition | Owned foods and servings, including personal serving definitions for shared foods. Food diary rows and their food and serving snapshots, all nutrition target revisions, and saved nutrition estimation snapshots. |
@@ -802,3 +802,32 @@ Archive state, feature visibility, and onboarding do not limit the export. Delet
 **Storage and release requirements.** The current application stores no user-owned private files. Exports use temporary files that close on failure or after delivery. Shared public media is preserved. Future private-media features must document owned files and integrate cleanup with account deletion, including a retry strategy for storage failures. P5-009 must define identity verification and a request channel for suspended accounts, users unable to verify their email, and administrators unable to revoke permissions. P5-009 and P5-011 must also determine audit retention and anonymization, applicable session and backup expiry, and restore controls that prevent deleted accounts from returning to production.
 
 **Verification.** The asset build and `git diff --check` passed. `composer ci:check` passed Pint, PHPStan, and 902 Pest tests with 8,585 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied all 31 migrations and confirmed exact rollback and deletion counts across 24 tables, phase associations, reset tokens, shared asset preservation, and both orderings of the capability-grant race. Chromium verified the existing export, Cancel, field-level validation, permanent deletion, sign-out in a second session, and registration with the same email. Desktop English light, the 360 px Khmer dark modal, keyboard focus and restoration, scoped loading, and system light and dark with emulated reduced motion passed. Native-speaker Khmer review remains open.
+
+### P5-009 — Privacy & Eligibility (PL-08)
+
+**Registration and access.** Fortify validates separate confirmations for age 18 or older and acceptance of the Terms of Use. Its form submits the displayed policy version and the server rejects prior versions. The current version is `1` for the local drafts. Age is self-attested. Date of birth remains optional in the personal profile, and the nutrition estimator retains its independent eligibility checks. Apply the additive migration with `php artisan migrate --no-interaction` on the intended database. It adds nullable `eligibility_acknowledged_at` and `eligibility_policy_version` columns to `users`. Existing rows start with null values. After an explicit confirmation, the server stores its current time and the reviewed version on the signed-in account. Repeated submissions of the same version preserve the timestamp.
+
+**Existing accounts.** The dashboard, onboarding, fitness, journal, personal profile, preferences, module settings, and Administration enforce the current acknowledgement. Normal browser requests route to `/account/eligibility` when confirmation is due. The same requirement applies to subsequent Livewire requests from an already-open workspace. Account settings needed for account recovery and Account Data remain available under their existing security requirements. Suspension, real email verification for export and deletion, password confirmation, and administrator deletion safeguards still apply. Export JSON adds the version and acknowledgement time in UTC to the version 1 account object, or null values if the user has never confirmed. Permanent deletion removes both fields with the user row.
+
+**Public policies.** `/privacy` and `/terms` are accessible without an account and follow the existing language and appearance preferences. Registration, the landing page and Settings link to both. The draft pages describe data collection and purpose, private records and limited administrative capabilities, sign-in and sessions, optional nutrition estimates, export, live deletion, and audit and backup limitations. For material policy changes, preserve the reviewed copy in version control and increment the acknowledgement version so users can review and accept the new text.
+
+#### Proposed exceptional account requests
+
+1. Publish an owner-approved, secure contact channel and name the responsible operators before public registration opens. Accept an export or deletion request from a suspended account, a user who cannot verify email or complete reauthentication, or an administrator who cannot use the permission-revocation procedure. Collect only enough information to locate the account, identify the requested action, and contact the requester. Send the same initial response for matching and unmatched accounts.
+2. Verify that the requester controls the existing account. Challenge an already verified contact and verify an independent proof tied to the account, such as an enrolled authenticator through a secure challenge. Treat a newly supplied address, personal facts, or knowledge of private records as insufficient proof. Use two authorized reviewers for any approved exception. Hold a request if proof is incomplete. Operators must never ask for passwords, live authentication codes, or scans of identity documents. The owner must decide how to handle cases where the claimant has lost every trusted means of proof. [NIST guidance on account recovery](https://pages.nist.gov/800-63-4/sp800-63b.html#account-recovery)
+3. Once verified, record the requested action and authorization. Prepare exports through the same owner-scoped fields and deliver them through a protected, short-lived, single-use download with renewed verification at delivery. Confirm deletion separately, preserve the administrative permission safeguards, and use the same transactional deletion inventory. Record the outcome with minimal identifiers. Keep work contained to the approved request. General administrative permissions must grant no access to personal records or lifecycle actions for another account.
+
+#### Proposed retention and restoration
+
+| Data | Proposed limit | Proposed handling |
+| --- | --- | --- |
+| Administrative audit records | 90 days after the event | Restrict access to designated operators. Review any hold with a named approver and expiry. Retained subject identifiers can still be linkable. |
+| Sessions and remembered sign-ins | 2 hours idle for sessions, 30 days maximum for remembered sign-ins | The current example configuration sets the 2-hour session lifetime. Purge expired server session rows within 24 hours of expiry and verify any deployment-specific store and remember-me lifetime before launch. Deletion invalidates credentials and removes identifiable database sessions. |
+| Backups and point-in-time recovery data | 30 days from creation | Encrypt and restrict backups to recovery. Maintain a separately protected, short-lived deletion ledger linked to the account's instance and creation identifier. Restore first to an isolated environment and reconcile every deletion since the restore point. Withhold access if reconciliation is incomplete. Invalidate restored sessions and reset tokens, verify the result, and rehearse recovery. Expire minimal ledger entries after every backup and recovery point they cover has expired. |
+| Exceptional request data | 24 hours maximum for the secured download, 30 days for minimal case metadata after closure | Remove prepared exports on delivery or expiry. Avoid retaining verification secrets and personal record payloads in request logs. |
+
+These are proposed operating limits. The owner must approve the periods, secure delivery and verification methods, staff roles, jurisdiction-specific requirements, backup expiry, and restore controls before public launch. Local development adds no retention jobs, support system, exception endpoint, or deletion ledger. Keep historical backups restricted to recovery until expiry. [ICO storage-limitation guidance](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/storage-limitation/)
+
+**Public-release blockers.** Approve both draft policies with the owner and an appropriate legal reviewer. Complete native-speaker Khmer review. Publish and rehearse the verified exception process, approve and configure the retention schedule, and demonstrate deletion-safe restoration in the intended deployment environment. Existing production authentication and hosting prerequisites also apply.
+
+**Verification.** The asset build, Pint, PHPStan, and `git diff --check` passed. The focused suite passed 160 Pest tests with 1,307 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied the 31 baseline migrations, preserved a pre-existing account with null values after migration 32, and recorded current acknowledgements for both a new and existing account through Chromium. Chromium verified policy links, registration validation, and the existing-account prompt, including desktop English light and 360 px Khmer dark layouts. The full regression suite remains for hosted CI.

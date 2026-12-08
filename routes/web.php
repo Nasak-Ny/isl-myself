@@ -1,16 +1,25 @@
 <?php
 
+use App\Http\Controllers\AccountEligibilityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FitnessWorkspaceController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Middleware\EnsureEligibilityAcknowledged;
 use App\Http\Middleware\EnsureOnboardingCompleted;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+Route::view('privacy', 'pages.policy', ['policy' => 'privacy'])->name('policy.privacy');
+Route::view('terms', 'pages.policy', ['policy' => 'terms'])->name('policy.terms');
 Route::view('account/suspended', 'account-suspended')->name('account.suspended');
 Route::post('locale', LocaleController::class)->name('locale.update');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function () {
+    Route::view('account/eligibility', 'pages.account-eligibility')->name('eligibility.show');
+    Route::post('account/eligibility', [AccountEligibilityController::class, 'store'])->name('eligibility.store');
+});
+
+Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->group(function () {
     Route::livewire('onboarding', 'pages::onboarding')->name('onboarding.index');
     Route::get('dashboard', DashboardController::class)->middleware(EnsureOnboardingCompleted::class)->name('dashboard');
 

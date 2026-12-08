@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DeleteAccountController;
 use App\Http\Controllers\ExportAccountDataController;
+use App\Http\Middleware\EnsureEligibilityAcknowledged;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Support\Facades\Route;
 
@@ -12,9 +13,11 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::livewire('settings/personal-profile', 'pages::settings.personal-profile')->name('personal-profile.edit');
-    Route::livewire('settings/preferences', 'pages::settings.preferences')->name('preferences.edit');
-    Route::livewire('settings/modules', 'pages::settings.modules')->name('modules.edit');
+    Route::middleware(EnsureEligibilityAcknowledged::class)->group(function () {
+        Route::livewire('settings/personal-profile', 'pages::settings.personal-profile')->name('personal-profile.edit');
+        Route::livewire('settings/preferences', 'pages::settings.preferences')->name('preferences.edit');
+        Route::livewire('settings/modules', 'pages::settings.modules')->name('modules.edit');
+    });
     Route::livewire('settings/appearance', 'pages::settings.appearance')->name('appearance.edit');
 
     Route::livewire('settings/security', 'pages::settings.security')

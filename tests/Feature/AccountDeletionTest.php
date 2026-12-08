@@ -14,6 +14,7 @@ use App\Models\JournalEntry;
 use App\Models\User;
 use App\Support\AccountAuthentication;
 use App\Support\AccountDatabaseSessionHandler;
+use App\Support\AccountEligibility;
 use App\Support\AdminAuditAction;
 use App\Support\AdminCapability;
 use Carbon\CarbonInterface;
@@ -233,6 +234,7 @@ test('old reset links remain invalid after registration reuses the email and sta
     $this->post(route('register.store'), [
         'name' => 'New fixture account', 'email' => $owner->email,
         'password' => 'replacement-password', 'password_confirmation' => 'replacement-password',
+        'adult_confirmed' => '1', 'terms_accepted' => '1', 'policy_version' => AccountEligibility::POLICY_VERSION,
     ])->assertRedirect()->assertSessionHasNoErrors();
     $new = User::where('email', $owner->email)->sole();
     expect($new->id)->not->toBe($owner->id)->and($new->journalEntries()->count())->toBe(0);

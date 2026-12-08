@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AccountEligibility;
 use App\Support\AdminCapability;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -26,6 +27,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $locale
  * @property int $onboarding_step
  * @property Carbon|null $onboarding_completed_at
+ * @property Carbon|null $eligibility_acknowledged_at
+ * @property string|null $eligibility_policy_version
  * @property Carbon|null $email_verified_at
  * @property Carbon|null $suspended_at
  * @property int $auth_version
@@ -59,6 +62,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function hasCompletedOnboarding(): bool
     {
         return $this->onboarding_completed_at !== null;
+    }
+
+    public function hasAcknowledgedEligibility(): bool
+    {
+        return $this->eligibility_acknowledged_at !== null
+            && $this->eligibility_policy_version === AccountEligibility::POLICY_VERSION;
+    }
+
+    public function acknowledgeEligibility(): static
+    {
+        return $this->forceFill([
+            'eligibility_acknowledged_at' => now(),
+            'eligibility_policy_version' => AccountEligibility::POLICY_VERSION,
+        ]);
     }
 
     public function isSuspended(): bool
@@ -210,6 +227,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'auth_version' => 'integer',
             'onboarding_step' => 'integer',
             'onboarding_completed_at' => 'datetime',
+            'eligibility_acknowledged_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];

@@ -9,6 +9,8 @@
             <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
             <flux:navlist.item :href="route('account-data.edit')" wire:navigate>{{ __('Account Data') }}</flux:navlist.item>
         </flux:navlist>
+
+        <x-policy-links class="mt-4 px-2" />
     </div>
 
     <flux:separator class="md:hidden" />
