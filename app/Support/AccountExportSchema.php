@@ -163,6 +163,16 @@ final class AccountExportSchema
             'quantity' => 3, 'quantity_unit' => 'text', 'equivalent_amount' => 6, ...self::NUTRIENTS,
             'is_estimated' => 'bool', ...self::TIMESTAMPS,
         ],
+        'recipes' => [
+            'id' => 'id', 'name' => 'text', 'serving_yield' => 3, 'is_yield_estimated' => 'bool',
+            'archived_at' => 'instant', ...self::TIMESTAMPS,
+        ],
+        'recipe_ingredients' => [
+            'id' => 'id', 'recipe_id' => 'id', 'position' => 'id', 'food_id' => 'id', 'food_serving_id' => 'id',
+            'food_snapshot' => self::FOOD_SNAPSHOT, 'serving_snapshot' => self::SERVING_SNAPSHOT,
+            'quantity' => 3, 'quantity_unit' => 'text', 'equivalent_amount' => 6, ...self::NUTRIENTS,
+            'is_estimated' => 'bool', ...self::TIMESTAMPS,
+        ],
         'nutrition_targets' => [
             'id' => 'id', 'effective_from' => 'date', ...self::NUTRIENTS, 'notes' => 'text',
             'source_type' => 'text', 'estimation_snapshot' => self::ESTIMATE, 'created_at' => 'instant',

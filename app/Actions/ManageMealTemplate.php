@@ -4,23 +4,18 @@ namespace App\Actions;
 
 use App\Models\FoodDiaryEntry;
 use App\Models\MealTemplate;
-use App\Models\MealTemplateItem;
 use App\Models\User;
 use App\Support\FoodCatalog;
-use App\Support\FoodNutritionCalculator;
+use App\Support\SavedFoodPortionValues;
 use App\Support\SiblingOrder;
-use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 /**
  * @phpstan-import-type SelectedSource from FoodCatalog
- * @phpstan-import-type Calculation from FoodNutritionCalculator
  */
 class ManageMealTemplate
 {
@@ -128,34 +123,10 @@ class ManageMealTemplate
     ): int {
         return $this->change($user, $id, $revision, function (MealTemplate $template, User $owner) use ($itemId, $selection, $quantity, $unit): bool {
             $item = $itemId === null ? null : $template->items()->findOrFail($itemId);
-            abort_if($item === null && $selection === null, 404);
-            $validated = Validator::make(['draft' => ['quantity' => is_string($quantity) ? trim($quantity) : $quantity], 'quantityUnit' => $unit], [
-                'draft.quantity' => FoodCatalog::quantityRules(),
-                'quantityUnit' => ['required', 'string', Rule::in(['portion', ...array_keys(FoodCatalog::UNITS)])],
-            ], ['draft.quantity.regex' => __('Enter a decimal number with up to three decimal places.')], [
-                'draft.quantity' => __('Quantity'), 'quantityUnit' => __('Quantity unit'),
-            ])->validate();
-
-            if ($selection === null && $item->quantity_unit === $validated['quantityUnit']
-                && BigDecimal::of($validated['draft']['quantity'])->isEqualTo($item->quantity)) {
+            $values = SavedFoodPortionValues::prepare($owner, $item, $selection, $quantity, $unit);
+            if ($values === null) {
                 return false;
             }
-
-            try {
-                [$calculation, $sources] = $this->calculateItem(
-                    $owner, $item, $selection, $validated['draft']['quantity'], $validated['quantityUnit'],
-                );
-            } catch (InvalidArgumentException) {
-                throw ValidationException::withMessages([
-                    'draft.quantity' => __('Enter a positive quantity up to 10,000 within the supported equivalent range.'),
-                ]);
-            }
-
-            $values = [
-                ...$sources, 'quantity' => $calculation['quantity'], 'quantity_unit' => $calculation['quantity_unit'],
-                'equivalent_amount' => $calculation['equivalent_amount'], ...$calculation['nutrients'],
-                'is_estimated' => $calculation['is_estimated'],
-            ];
             if ($item !== null) {
                 $item->forceFill($values);
 
@@ -194,30 +165,6 @@ class ManageMealTemplate
         return Validator::make(['draft' => ['name' => is_string($name) ? trim($name) : $name]], [
             'draft.name' => ['required', 'string', 'max:120'],
         ], [], ['draft.name' => __('Template name')])->validate()['draft']['name'];
-    }
-
-    /**
-     * @param  SelectedSource|null  $selection
-     * @return array{Calculation, array<string, mixed>}
-     */
-    private function calculateItem(User $user, ?MealTemplateItem $item, ?array $selection, string $quantity, string $unit): array
-    {
-        if ($selection === null) {
-            abort_if($item === null, 404);
-            if ($unit !== $item->quantity_unit) {
-                throw new InvalidArgumentException('Choose a current serving before changing its unit.');
-            }
-
-            return [FoodNutritionCalculator::calculateFromSnapshot($item->food_snapshot, $quantity, $unit, $item->serving_snapshot), []];
-        }
-
-        [$food, $serving] = FoodCatalog::lockReviewedSelection($user, $selection);
-        $calculation = FoodNutritionCalculator::calculate($food, $quantity, $unit, $serving);
-
-        return [$calculation, [
-            'food_id' => $food->id, 'food_serving_id' => $serving?->id,
-            'food_snapshot' => FoodNutritionCalculator::foodSnapshot($food), 'serving_snapshot' => $calculation['serving'],
-        ]];
     }
 
     /** @param Closure(MealTemplate, User): bool $write */

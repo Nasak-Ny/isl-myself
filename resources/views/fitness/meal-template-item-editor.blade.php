@@ -69,7 +69,7 @@
             </div>
             <div class="flex flex-wrap justify-end gap-2">
                 <flux:button type="button" variant="ghost" x-on:click="requestDiscard()">{{ __('Cancel') }}</flux:button>
-                <flux:button variant="primary" type="submit" :disabled="$stale">{{ __('Save item') }}</flux:button>
+                <flux:button variant="primary" type="submit" :disabled="$stale">{{ $saveLabel ?? __('Save item') }}</flux:button>
             </div>
         </form>
     @endif

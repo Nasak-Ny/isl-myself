@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\FoodDiaryEntry;
-use App\Models\MealTemplateItem;
+use App\Models\SavedFoodPortion;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -70,7 +70,7 @@ final class FoodDiaryTotals
     }
 
     /**
-     * @param  iterable<MealTemplateItem>  $items
+     * @param  iterable<SavedFoodPortion>  $items
      * @return Summary
      */
     public static function forItems(iterable $items): array
@@ -87,12 +87,13 @@ final class FoodDiaryTotals
      * @param  Summary  $summary
      * @return Summary
      */
-    private static function addEntry(array $summary, FoodDiaryEntry|MealTemplateItem $entry): array
+    private static function addEntry(array $summary, FoodDiaryEntry|SavedFoodPortion $entry): array
     {
-        $nutrients = array_map(
-            static fn ($value) => is_float($value) ? number_format($value, 3, '.', '') : $value,
-            $entry->only(array_keys(FoodCatalog::NUTRIENTS)),
-        );
+        $nutrients = [];
+        foreach (array_keys(FoodCatalog::NUTRIENTS) as $field) {
+            $value = $entry->getAttribute($field);
+            $nutrients[$field] = $value === null ? null : (string) $value;
+        }
 
         return self::addNutrients($summary, $nutrients, $entry->is_estimated);
     }

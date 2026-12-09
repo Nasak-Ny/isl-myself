@@ -30,6 +30,7 @@ class ExportAccountData
         'nutrition' => [
             'foods' => 'foods', 'servings' => 'food_servings', 'diary_entries' => 'food_diary_entries', 'target_revisions' => 'nutrition_targets',
             'meal_templates' => 'meal_templates', 'meal_template_items' => 'meal_template_items',
+            'recipes' => 'recipes', 'recipe_ingredients' => 'recipe_ingredients',
         ],
         'journal' => ['entries' => 'journal_entries'],
         'current_shared_references' => [
@@ -48,6 +49,7 @@ class ExportAccountData
         'workout_session_exercises' => ['workout_session_id', 'workout_sessions'],
         'workout_sets' => ['workout_session_exercise_id', 'workout_session_exercises'],
         'meal_template_items' => ['meal_template_id', 'meal_templates'],
+        'recipe_ingredients' => ['recipe_id', 'recipes'],
     ];
 
     private const REFERENCES = [
@@ -58,6 +60,7 @@ class ExportAccountData
         'food_servings' => ['food_id' => 'foods'],
         'food_diary_entries' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
         'meal_template_items' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
+        'recipe_ingredients' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
     ];
 
     private const COPIED_FIELDS = [
@@ -74,11 +77,12 @@ class ExportAccountData
         ],
         'food_diary_entries' => ['food_id' => ['food_snapshot'], 'food_serving_id' => ['serving_snapshot']],
         'meal_template_items' => ['food_id' => ['food_snapshot', 'serving_snapshot'], 'food_serving_id' => ['serving_snapshot']],
+        'recipe_ingredients' => ['food_id' => ['food_snapshot', 'serving_snapshot'], 'food_serving_id' => ['serving_snapshot']],
     ];
 
     private const FOOD_SNAPSHOT_REFERENCES = ['food_snapshot' => 'foods', 'serving_snapshot' => 'food_servings'];
 
-    private const FOOD_SNAPSHOT_COLLECTIONS = ['food_diary_entries', 'meal_template_items'];
+    private const FOOD_SNAPSHOT_COLLECTIONS = ['food_diary_entries', 'meal_template_items', 'recipe_ingredients'];
 
     /** @param resource $stream */
     public function write(int $ownerId, $stream, CarbonInterface $generatedAt): void
@@ -176,6 +180,7 @@ class ExportAccountData
                 ->where(fn (Builder $refs) => $refs
                     ->whereIn('id', $this->owned($db, $ownerId, 'food_diary_entries')->select('food_id'))
                     ->orWhereIn('id', $this->owned($db, $ownerId, 'meal_template_items')->select('food_id'))
+                    ->orWhereIn('id', $this->owned($db, $ownerId, 'recipe_ingredients')->select('food_id'))
                     ->orWhereIn('id', $this->owned($db, $ownerId, 'food_servings')->select('food_id'))
                     ->orWhereIn('id', $this->sharedServings($db, $ownerId)->select('food_id'))),
             'shared_food_servings' => $this->sharedServings($db, $ownerId),
@@ -238,7 +243,8 @@ class ExportAccountData
             ->whereIn('food_id', $db->table('foods')->whereNull('user_id')->select('id'))
             ->where(fn (Builder $references) => $references
                 ->whereIn('id', $this->owned($db, $ownerId, 'food_diary_entries')->select('food_serving_id'))
-                ->orWhereIn('id', $this->owned($db, $ownerId, 'meal_template_items')->select('food_serving_id')));
+                ->orWhereIn('id', $this->owned($db, $ownerId, 'meal_template_items')->select('food_serving_id'))
+                ->orWhereIn('id', $this->owned($db, $ownerId, 'recipe_ingredients')->select('food_serving_id')));
     }
 
     /**
@@ -265,7 +271,7 @@ class ExportAccountData
                     $unavailable[] = $field.'.id';
                 }
             }
-            if ($dataset === 'meal_template_items' && $row['food_snapshot'] === null) {
+            if (in_array($dataset, ['meal_template_items', 'recipe_ingredients'], true) && $row['food_snapshot'] === null) {
                 $row['serving_snapshot'] = null;
             }
         }

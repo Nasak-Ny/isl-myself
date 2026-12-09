@@ -25,6 +25,11 @@ use InvalidArgumentException;
  *     serving: ?Portion, nutrients: array<string, ?string>,
  *     food_source: array{type: string, reference: ?string, is_estimated: bool}, is_estimated: bool
  * }
+ * @phpstan-type ExactCalculation array{
+ *     quantity: string, quantity_unit: string, equivalent_amount: BigRational, reference_basis: Basis,
+ *     serving: ?Portion, nutrients: array<string, ?BigRational>,
+ *     food_source: array{type: string, reference: ?string, is_estimated: bool}, is_estimated: bool
+ * }
  */
 final class FoodNutritionCalculator
 {
@@ -74,6 +79,25 @@ final class FoodNutritionCalculator
      */
     public static function calculateFromSnapshot(array $food, string $quantity, string $unit, ?array $serving = null): array
     {
+        $exact = self::exactFromSnapshot($food, $quantity, $unit, $serving);
+
+        return [
+            ...$exact,
+            'equivalent_amount' => (string) $exact['equivalent_amount']->toScale(6, RoundingMode::HalfUp),
+            'nutrients' => array_map(
+                static fn (?BigRational $amount): ?string => $amount === null ? null : (string) $amount->toScale(3, RoundingMode::HalfUp),
+                $exact['nutrients'],
+            ),
+        ];
+    }
+
+    /**
+     * @param  FoodSnapshot  $food
+     * @param  Portion|null  $serving
+     * @return ExactCalculation
+     */
+    public static function exactFromSnapshot(array $food, string $quantity, string $unit, ?array $serving = null): array
+    {
         $count = self::amount($quantity);
         $basis = $food['reference_basis'];
         $basisAmount = self::amount($basis['reference_amount']);
@@ -91,13 +115,13 @@ final class FoodNutritionCalculator
         $nutrients = [];
         foreach (array_keys(FoodCatalog::NUTRIENTS) as $field) {
             $value = $food['nutrients'][$field];
-            $nutrients[$field] = $value === null ? null : (string) $factor->multipliedBy($value)->toScale(3, RoundingMode::HalfUp);
+            $nutrients[$field] = $value === null ? null : $factor->multipliedBy($value);
         }
 
         return [
             'quantity' => (string) $count->toScale(3),
             'quantity_unit' => $unit,
-            'equivalent_amount' => (string) $equivalent->toScale(6, RoundingMode::HalfUp),
+            'equivalent_amount' => $equivalent,
             'reference_basis' => $basis,
             'serving' => $serving,
             'nutrients' => $nutrients,

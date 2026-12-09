@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.32 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes meal template management and Food Diary integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.33 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes meal templates, their Food Diary integration, and private recipe management. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -951,3 +951,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Persistence and setup.** One ordinary diary entry is recorded per template item. The batch and its internal receipt commit in one transaction. Replays of the same owner-scoped request leave the diary unchanged, including after entry deletion. Receipts contain only the account ID and request token, stay out of export, and cascade on account deletion. Diary and template data continue to use the existing export and deletion paths. Apply `php artisan migrate --no-interaction` to the intended database. Recipe management and logging remain separate work. Khmer copy remains subject to native-speaker review.
 
 **Verification.** Six focused SQLite tests passed with 101 assertions. The full local CI check passed 946 tests with 9,232 assertions, including Pint and PHPStan. The asset build passed. Disposable MariaDB 10.4.32 applied all 35 migrations and verified rollback after a source change, fractional quantities, historical capture, replay after entry deletion, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable.
+
+### P6-003 — Recipe Management (FT-11)
+
+**Workflow.** Open Recipes from Food Library. Find private recipes by name and filter by Active or Archived. Each recipe has a name, a yield from 0.001 to 10,000 servings with up to three decimal places, an optional estimated-yield flag, and up to 50 ordered ingredients. Select foods and compatible servings in the shared picker. Reorder with the drag handle or the Move up and Move down menu actions. Archive makes the recipe read-only. Restore reopens it for edits. Duplicate copies its yield, flags, ingredient order, and snapshots into a separate active recipe.
+
+**Nutrition and source review.** Full batch totals sum exact ingredient values from the saved food and serving snapshots. Per-serving totals divide those unrounded sums by the recorded yield. The display rounds each result to three decimal places and distinguishes zero, unknown, and incomplete known subtotals. An estimated food or serving marks both totals as estimated. An estimated yield marks the per-serving result as estimated. Changing or deleting a catalog source leaves recipe totals intact. Review current values or choose a replacement and save explicitly to update the snapshots.
+
+**Storage and access.** Recipes belong to the authenticated owner. Ordered ingredients have unique positions within a recipe, and snapshots remain after a food or serving reference is cleared. Mutations lock the account and recipe, check the revision, and update the recipe atomically. Account export includes recipes, yields, ingredients, and readable references with existing snapshot redaction rules. Account deletion cascades through recipes and their ingredients.
+
+**Setup and scope.** Apply `php artisan migrate --no-interaction` to the intended database. Recipe diary logging belongs to P6-004. Nested recipes and cooking instructions remain outside scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 90 tests with 1,005 assertions. The full local CI check passed 954 tests with 9,367 assertions, including Pint and PHPStan. The asset build passed. Disposable MariaDB 10.4.32 applied all 36 migrations and verified scoped creation tokens, unique ingredient positions, foreign keys, exact nutrition totals, stale-edit protection, source deletion with intact snapshots, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable.

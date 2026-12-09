@@ -12,7 +12,10 @@
 
     <header class="flex flex-wrap items-start justify-between gap-4">
         <flux:heading level="1" size="xl">{{ __('Food Library') }}</flux:heading>
-        <flux:button variant="primary" icon="plus" wire:click="newFood">{{ __('New food') }}</flux:button>
+        <div class="flex flex-wrap items-center gap-2">
+            <flux:button variant="ghost" :href="route('fitness.foods.recipes')" wire:navigate>{{ __('Recipes') }}</flux:button>
+            <flux:button variant="primary" icon="plus" wire:click="newFood">{{ __('New food') }}</flux:button>
+        </div>
     </header>
 
     <flux:card class="space-y-3">
