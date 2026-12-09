@@ -1,11 +1,12 @@
 @use('App\Models\FoodDiaryEntry')
+@use('App\Models\MealTemplate')
 @use('App\Support\DateDisplay')
 @use('App\Support\FoodCatalog')
 @use('Carbon\CarbonImmutable')
 
 <section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6"
     @if ($openShortcut) wire:init="startQuickLog" @endif
-    x-data="workoutDraftGuard('closeForm', ['quantity'])" x-on:close.capture="handleEditorClose($event)"
+    x-data="workoutDraftGuard('closeForm', ['quantity', 'templateQuantities.*'])" x-on:close.capture="handleEditorClose($event)"
     x-on:livewire:navigate.window="guardNavigation($event)" x-on:beforeunload.window="guardUnload($event)">
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
@@ -75,10 +76,28 @@
                             <flux:badge size="sm" color="amber">{{ __('Includes estimates') }}</flux:badge>
                         @endif
                     </div>
-                    @if ($diaryDate <= $this->today && Gate::allows('create', FoodDiaryEntry::class))
-                        <flux:button size="sm" variant="subtle" icon="plus" class="min-h-10" wire:click="addFood('{{ $meal }}')"
-                            :aria-label="__('Add food to :meal', ['meal' => __($label)])">{{ __('Add food') }}</flux:button>
-                    @endif
+                    @php($canLog = $diaryDate <= $this->today && Gate::allows('create', FoodDiaryEntry::class))
+                    @php($canCapture = $this->totals[$meal]['count'] > 0 && Gate::allows('create', MealTemplate::class))
+                    <div class="flex min-w-0 flex-wrap items-center gap-1">
+                        @if ($canLog)
+                            <flux:button size="sm" variant="subtle" icon="plus" class="min-h-10" wire:click="addFood('{{ $meal }}')"
+                                :aria-label="__('Add food to :meal', ['meal' => __($label)])">{{ __('Add food') }}</flux:button>
+                        @endif
+                        @if ($canCapture || ($canLog && Gate::allows('viewAny', MealTemplate::class)))
+                            <flux:dropdown align="end">
+                                <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" class="min-h-10 min-w-10"
+                                    :aria-label="__('Actions for :meal', ['meal' => __($label)])" />
+                                <flux:menu>
+                                    @if ($canLog && Gate::allows('viewAny', MealTemplate::class))
+                                        <flux:menu.item wire:click="openTemplatePicker('{{ $meal }}')">{{ __('Use template') }}</flux:menu.item>
+                                    @endif
+                                    @if ($canCapture)
+                                        <flux:menu.item wire:click="openTemplateCapture('{{ $meal }}')">{{ __('Save as template') }}</flux:menu.item>
+                                    @endif
+                                </flux:menu>
+                            </flux:dropdown>
+                        @endif
+                    </div>
                 </header>
                 @if ($this->totals[$meal]['count'] === 0)
                     <flux:text>{{ __('No entries for this meal.') }}</flux:text>

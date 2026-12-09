@@ -6,7 +6,7 @@ function normalize(field, value, decimalFields) {
     if (typeof value !== 'string' && typeof value !== 'number') return value;
 
     const text = String(value).replace(/\r\n?/g, '\n').trim();
-    if (!decimalFields.includes(field)) return text;
+    if (!decimalFields.includes(field) && !decimalFields.includes(field.replace(/\.\d+$/, '.*'))) return text;
 
     const decimal = text.match(/^([+-]?)(\d*)(?:\.(\d+))?$/);
     if (!decimal || (!decimal[2] && !decimal[3])) return text;

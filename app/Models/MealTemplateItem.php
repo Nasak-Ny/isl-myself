@@ -55,7 +55,7 @@ class MealTemplateItem extends Model
     {
         $food = $this->food;
         $serving = $this->serving;
-        if ($food === null || $food->archived_at !== null || ($this->serving_snapshot !== null
+        if ($food === null || $food->archived_at !== null || (($this->serving_snapshot !== null || $this->food_serving_id !== null)
                 && ($serving === null || $serving->archived_at !== null || ! $serving->isCompatibleWith($food)
                     || ($serving->user_id === null && ! $food->isShared())))) {
             return 'unavailable';

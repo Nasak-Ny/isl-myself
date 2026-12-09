@@ -73,10 +73,7 @@ abstract class MealTemplatePage extends Component
     public function template(): MealTemplate
     {
         $owner = $this->owner();
-        $template = $owner->mealTemplates()->with([
-            'items.food' => fn ($query) => $query->readableBy($owner),
-            'items.serving' => fn ($query) => $query->where(fn ($scope) => $scope->whereNull('user_id')->orWhere('user_id', $owner->id)),
-        ])->findOrFail($this->templateId);
+        $template = $owner->mealTemplates()->withItemSources($owner)->findOrFail($this->templateId);
         Gate::authorize('view', $template);
 
         return $template;

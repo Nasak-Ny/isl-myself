@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\FoodDiaryEntry;
 use App\Models\MealTemplate;
 use App\Models\MealTemplateItem;
 use App\Models\User;
@@ -31,6 +32,50 @@ class ManageMealTemplate
 
             return $owner->mealTemplates()->where('creation_token', $token)->first()
                 ?? $owner->mealTemplates()->forceCreate(['name' => $this->validatedName($name), 'creation_token' => $token]);
+        }, attempts: 3);
+    }
+
+    /** @param array<int, string> $selection Entry IDs and their displayed snapshots. */
+    public function captureMeal(User $user, string $date, string $meal, mixed $name, string $token, array $selection): MealTemplate
+    {
+        return DB::transaction(function () use ($user, $date, $meal, $name, $token, $selection): MealTemplate {
+            $owner = User::query()->lockForUpdate()->findOrFail($user->id);
+            Gate::forUser($owner)->authorize('create', MealTemplate::class);
+            Gate::forUser($owner)->authorize('viewAny', FoodDiaryEntry::class);
+            $existing = $owner->mealTemplates()->where('creation_token', $token)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $name = $this->validatedName($name);
+            app(ManageFoodDiaryEntry::class)->validateDate($owner, $date, allowExistingDate: true);
+            abort_unless(isset(FoodDiaryEntry::MEALS[$meal]), 404);
+            if ($selection === [] || count($selection) > MealTemplate::MAX_ITEMS) {
+                throw ValidationException::withMessages([
+                    'templateEntries' => __('Select between 1 and :count diary entries.', ['count' => MealTemplate::MAX_ITEMS]),
+                ]);
+            }
+
+            $entries = $owner->foodDiaryEntries()->where('diary_date', $date)->where('meal_type', $meal)
+                ->whereKey(array_keys($selection))->orderBy('id')->lockForUpdate()->get();
+            if ($entries->count() !== count($selection) || $entries->contains(
+                fn (FoodDiaryEntry $entry): bool => $entry->snapshot() !== $selection[$entry->id],
+            )) {
+                throw ValidationException::withMessages(['templateEntries' => __('The meal changed. Reopen the form and select the entries again.')]);
+            }
+
+            $template = $owner->mealTemplates()->forceCreate(['name' => $name, 'creation_token' => $token]);
+            foreach ($entries as $index => $entry) {
+                $template->items()->forceCreate([
+                    'position' => $index + 1,
+                    ...$entry->only([
+                        'food_id', 'food_serving_id', 'food_snapshot', 'serving_snapshot', 'quantity',
+                        'quantity_unit', 'equivalent_amount', ...array_keys(FoodCatalog::NUTRIENTS), 'is_estimated',
+                    ]),
+                ]);
+            }
+
+            return $template;
         }, attempts: 3);
     }
 

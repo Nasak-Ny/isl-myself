@@ -7,11 +7,19 @@
         <div class="min-w-0 space-y-4" wire:ignore.self x-bind:hidden="confirmation !== null">
             <div class="flex items-start justify-between gap-3">
                 <flux:heading id="food-diary-heading" level="2" size="lg" tabindex="-1" autofocus data-diary-step-focus>
-                    {{ isset($editorBaseline['id']) ? __('Edit diary entry') : ($choosingFood ? __('Select food') : __('Configure portion')) }}
+                    {{ match ($editorBaseline['templateMode'] ?? null) {
+                        'capture' => __('Save as template'),
+                        'log' => isset($editorBaseline['templateId']) ? __('Preview meal template') : __('Use template'),
+                        default => isset($editorBaseline['id']) ? __('Edit diary entry') : ($choosingFood ? __('Select food') : __('Configure portion')),
+                    } }}
                 </flux:heading>
                 <flux:button type="button" variant="ghost" size="sm" icon="x-mark" :aria-label="__('Close modal')" x-on:click="requestDiscard()" />
             </div>
-            @if ($choosingFood)
+            @if (($editorBaseline['templateMode'] ?? null) === 'capture')
+                @include('fitness.food-diary-template-capture')
+            @elseif (($editorBaseline['templateMode'] ?? null) === 'log')
+                @include('fitness.food-diary-template-log')
+            @elseif ($choosingFood)
                 @include('fitness.food-diary-picker')
             @else
                 @include('fitness.food-diary-editor', ['allowsDateCorrection' => $allowsDateCorrection])

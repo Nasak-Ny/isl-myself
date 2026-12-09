@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\ManageFoodDiaryEntry;
-use App\Livewire\FoodDiaryPage;
+use App\Livewire\FoodDiaryTemplatePage;
 use App\Livewire\PicksFood;
 use App\Models\FoodDiaryEntry;
 use App\Models\NutritionTarget;
@@ -19,15 +19,10 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
-use Livewire\WithoutUrlPagination;
-use Livewire\WithPagination;
 
-new #[Title('Food Diary')] class extends FoodDiaryPage
+new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
 {
-    use PicksFood, WithoutUrlPagination, WithPagination;
-
-    #[Locked]
-    public string $diaryDate;
+    use PicksFood;
 
     #[Locked]
     public bool $openShortcut = false;
@@ -145,6 +140,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
     private function openFoodPicker(?string $meal): void
     {
         $owner = $this->owner();
+        abort_if(isset($this->editorBaseline['templateMode']), 409);
         Gate::authorize('create', FoodDiaryEntry::class);
         app(ManageFoodDiaryEntry::class)->validateDate($owner, $this->diaryDate);
         abort_unless($meal === null || isset(FoodDiaryEntry::MEALS[$meal]), 404);
@@ -262,7 +258,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
 
         $owner = $this->owner();
         $baseline = $this->editorBaseline;
-        abort_if($baseline === null || $this->choosingFood, 404);
+        abort_if(! isset($baseline['token']) || $this->choosingFood, 404);
         abort_unless($this->selection !== null && is_string($this->quantityUnit), 422);
         $action->create($owner, $baseline['date'], $baseline['token'], $this->selection, $this->quantityUnit, $this->draft);
         $this->finishSave();

@@ -56,6 +56,7 @@ abstract class FoodDiaryPage extends Component
 
     public function editEntry(int $id): void
     {
+        abort_if(isset($this->editorBaseline['templateMode']), 409);
         $entry = $this->findEntry($id, 'update');
         $date = $entry->diary_date->toDateString();
         $this->draft = [

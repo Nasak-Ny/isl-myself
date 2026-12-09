@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * @phpstan-type NutrientTotal array{amount: ?string, incomplete: bool}
  * @phpstan-type Summary array{count: int, estimated: bool, nutrients: array<string, NutrientTotal>}
+ *
+ * @phpstan-import-type Calculation from FoodNutritionCalculator
  */
 final class FoodDiaryTotals
 {
@@ -87,10 +89,41 @@ final class FoodDiaryTotals
      */
     private static function addEntry(array $summary, FoodDiaryEntry|MealTemplateItem $entry): array
     {
+        $nutrients = array_map(
+            static fn ($value) => is_float($value) ? number_format($value, 3, '.', '') : $value,
+            $entry->only(array_keys(FoodCatalog::NUTRIENTS)),
+        );
+
+        return self::addNutrients($summary, $nutrients, $entry->is_estimated);
+    }
+
+    /**
+     * @param  iterable<Calculation|null>  $calculations
+     * @return Summary
+     */
+    public static function forCalculations(iterable $calculations): array
+    {
+        $summary = self::emptySummary();
+        foreach ($calculations as $calculation) {
+            if ($calculation !== null) {
+                $summary = self::addNutrients($summary, $calculation['nutrients'], $calculation['is_estimated']);
+            }
+        }
+
+        return $summary;
+    }
+
+    /**
+     * @param  Summary  $summary
+     * @param  array<string, string|null>  $nutrients
+     * @return Summary
+     */
+    private static function addNutrients(array $summary, array $nutrients, bool $estimated): array
+    {
         $summary['count']++;
-        $summary['estimated'] = $summary['estimated'] || $entry->is_estimated;
+        $summary['estimated'] = $summary['estimated'] || $estimated;
         foreach ($summary['nutrients'] as $field => $total) {
-            $value = $entry->getAttribute($field);
+            $value = $nutrients[$field];
             $summary['nutrients'][$field] = $value === null
                 ? ['amount' => $total['amount'], 'incomplete' => true]
                 : ['amount' => (string) BigDecimal::of($total['amount'] ?? '0')->plus($value), 'incomplete' => $total['incomplete']];

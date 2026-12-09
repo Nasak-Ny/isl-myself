@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.31 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 begins with P6-001 Meal Template Management. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.32 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes meal template management and Food Diary integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -941,3 +941,13 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Setup and boundaries.** Apply `php artisan migrate --no-interaction` to the intended database. Logging templates and saving diary meals as templates belong to P6-002. Recipe management and logging remain separate work. Native-speaker Khmer review remains pending.
 
 **Verification.** The focused SQLite run passed 172 tests with 1,733 assertions, including template lifecycle, serving conversion, order, source review and repair, stale edits, owner isolation, export, and account deletion. The asset build, Pint, PHPStan, and `git diff --check` passed. Disposable MariaDB 10.4.32 applied all 34 migrations and verified unique positions, owner-scoped creation tokens, parent constraints, source deletion with intact snapshots, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable. Hosted CI will run the full suite.
+
+### P6-002 — Meal Template Diary Integration (FT-11)
+
+**Save as template.** Open a meal's actions in Food Diary, name the template, and select up to 50 entries from that meal and date. Selections persist across pages. The template copies saved portions, snapshots, nullable nutrients, and estimate flags in diary order. Diary entries keep their dates and notes. Changed or missing sources can be captured with their historical values and are flagged when the template is opened. Saving requires the selected entries to still match what the user saw.
+
+**Use template.** Open the same menu on the destination date and meal. Search active private templates by name. The preview shows the destination, servings, editable quantities, and nutrition. Quantity adjustments apply to the pending diary entries. If a food or serving changed or became unavailable, review or replace it in the existing template editor and reopen the preview. The server rechecks the template, owner, date, serving compatibility, and source snapshots when logging.
+
+**Persistence and setup.** One ordinary diary entry is recorded per template item. The batch and its internal receipt commit in one transaction. Replays of the same owner-scoped request leave the diary unchanged, including after entry deletion. Receipts contain only the account ID and request token, stay out of export, and cascade on account deletion. Diary and template data continue to use the existing export and deletion paths. Apply `php artisan migrate --no-interaction` to the intended database. Recipe management and logging remain separate work. Khmer copy remains subject to native-speaker review.
+
+**Verification.** Six focused SQLite tests passed with 101 assertions. The full local CI check passed 946 tests with 9,232 assertions, including Pint and PHPStan. The asset build passed. Disposable MariaDB 10.4.32 applied all 35 migrations and verified rollback after a source change, fractional quantities, historical capture, replay after entry deletion, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable.

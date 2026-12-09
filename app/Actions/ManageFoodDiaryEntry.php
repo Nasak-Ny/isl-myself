@@ -2,7 +2,9 @@
 
 namespace App\Actions;
 
+use App\Models\Food;
 use App\Models\FoodDiaryEntry;
+use App\Models\FoodServing;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodNutritionCalculator;
@@ -10,6 +12,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -45,14 +48,74 @@ class ManageFoodDiaryEntry
                 $this->invalidQuantity();
             }
 
-            return $owner->foodDiaryEntries()->forceCreate([
-                'diary_date' => $date, 'creation_token' => $token,
-                'food_id' => $food->id, 'food_serving_id' => $serving?->id,
-                'food_snapshot' => FoodNutritionCalculator::foodSnapshot($food), 'serving_snapshot' => $calculation['serving'],
-                'quantity_unit' => $calculation['quantity_unit'], 'is_estimated' => $calculation['is_estimated'],
-                ...$this->calculatedValues($calculation), 'meal_type' => $values['meal_type'], 'notes' => $values['notes'],
-            ]);
+            return $this->record($owner, $date, $values['meal_type'], $token, $food, $serving, $calculation, $values['notes']);
         }, attempts: 3);
+    }
+
+    /** @param array<int, mixed> $quantities Quantities keyed by template item ID. */
+    public function logTemplate(User $user, string $date, string $meal, int $id, int $revision, string $token, array $quantities): void
+    {
+        Gate::forUser($user)->authorize('create', FoodDiaryEntry::class);
+
+        DB::transaction(function () use ($user, $date, $meal, $id, $revision, $token, $quantities): void {
+            $owner = User::query()->lockForUpdate()->findOrFail($user->id);
+            $batches = DB::table('meal_template_log_batches');
+            if ((clone $batches)->where('user_id', $owner->id)->where('token', $token)->exists()) {
+                return;
+            }
+
+            $this->validateDate($owner, $date);
+            abort_unless(isset(FoodDiaryEntry::MEALS[$meal]), 404);
+            $template = $owner->mealTemplates()->lockForUpdate()->findOrFail($id);
+            Gate::forUser($owner)->authorize('view', $template);
+            if ($template->archived_at !== null || $template->revision !== $revision) {
+                throw ValidationException::withMessages(['template' => __('This template changed. Reopen the preview before logging.')]);
+            }
+
+            $items = $template->items()->lockForUpdate()->get();
+            if ($items->isEmpty() || count($quantities) !== $items->count()) {
+                throw ValidationException::withMessages(['template' => __('Choose a template with food items and a quantity for each item.')]);
+            }
+
+            $batches->insert(['user_id' => $owner->id, 'token' => $token]);
+            foreach ($items as $item) {
+                $field = 'templateQuantities.'.$item->id;
+                $quantity = Validator::make(['templateQuantities' => $quantities], [
+                    $field => FoodCatalog::quantityRules(),
+                ], [$field.'.regex' => __('Enter a decimal number with up to three decimal places.')], [
+                    $field => __('Quantity'),
+                ])->validate()['templateQuantities'][$item->id];
+
+                $food = $item->food_id === null ? null : FoodCatalog::activeFood($owner, $item->food_id, lock: true);
+                $serving = $food === null || $item->food_serving_id === null
+                    ? null : FoodCatalog::activeServing($owner, $food, $item->food_serving_id, lock: true);
+                $item->setRelation('food', $food)->setRelation('serving', $serving);
+                if ($food === null || $item->sourceState() !== 'current') {
+                    throw ValidationException::withMessages(['template' => __('Review or repair the template’s food and serving sources before logging.')]);
+                }
+
+                try {
+                    $calculation = FoodNutritionCalculator::calculate($food, $quantity, $item->quantity_unit, $serving);
+                } catch (InvalidArgumentException) {
+                    $this->invalidQuantity($field);
+                }
+                $this->record($owner, $date, $meal, (string) Str::uuid(), $food, $serving, $calculation);
+            }
+        }, attempts: 3);
+    }
+
+    /** @param Calculation $calculation */
+    private function record(
+        User $owner, string $date, string $meal, string $token, Food $food,
+        ?FoodServing $serving, array $calculation, ?string $notes = null,
+    ): FoodDiaryEntry {
+        return $owner->foodDiaryEntries()->forceCreate([
+            'diary_date' => $date, 'creation_token' => $token,
+            'food_id' => $food->id, 'food_serving_id' => $serving?->id,
+            'food_snapshot' => FoodNutritionCalculator::foodSnapshot($food), 'serving_snapshot' => $calculation['serving'],
+            'quantity_unit' => $calculation['quantity_unit'], 'is_estimated' => $calculation['is_estimated'],
+            ...$this->calculatedValues($calculation), 'meal_type' => $meal, 'notes' => $notes,
+        ]);
     }
 
     /** @param array<string, mixed> $draft */
@@ -159,8 +222,8 @@ class ManageFoodDiaryEntry
         ];
     }
 
-    private function invalidQuantity(): never
+    private function invalidQuantity(string $field = 'draft.quantity'): never
     {
-        throw ValidationException::withMessages(['draft.quantity' => __('Enter a positive quantity up to 10,000 within the supported equivalent range.')]);
+        throw ValidationException::withMessages([$field => __('Enter a positive quantity up to 10,000 within the supported equivalent range.')]);
     }
 }
