@@ -6,7 +6,7 @@ use App\Models\Exercise;
 use App\Models\User;
 use App\Models\WorkoutProgram;
 use App\Models\WorkoutProgramDay;
-use App\Support\WorkoutOrder;
+use App\Support\SiblingOrder;
 use App\Support\WorkoutPrescription;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +119,7 @@ class ManageWorkoutProgram
     {
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId): void {
             $day = $program->days()->findOrFail($dayId);
-            WorkoutOrder::remove($program->days(), $day, $day->position);
+            SiblingOrder::remove($program->days(), $day, $day->position);
         });
     }
 
@@ -128,7 +128,7 @@ class ManageWorkoutProgram
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $destination): bool {
             $day = $program->days()->findOrFail($dayId);
 
-            return WorkoutOrder::move($program->days(), $day, $destination);
+            return SiblingOrder::move($program->days(), $day, $destination);
         });
     }
 
@@ -198,7 +198,7 @@ class ManageWorkoutProgram
         return $this->change($user, $id, $revision, function (WorkoutProgram $program) use ($dayId, $entryId): void {
             $day = $program->days()->findOrFail($dayId);
             $entry = $day->exercises()->findOrFail($entryId);
-            WorkoutOrder::remove($day->exercises(), $entry, $entry->position);
+            SiblingOrder::remove($day->exercises(), $entry, $entry->position);
         });
     }
 
@@ -208,7 +208,7 @@ class ManageWorkoutProgram
             $day = $program->days()->findOrFail($dayId);
             $entry = $day->exercises()->findOrFail($entryId);
 
-            return WorkoutOrder::move($day->exercises(), $entry, $destination);
+            return SiblingOrder::move($day->exercises(), $entry, $destination);
         });
     }
 

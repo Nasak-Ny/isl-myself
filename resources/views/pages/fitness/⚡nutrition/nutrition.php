@@ -2,9 +2,8 @@
 
 use App\Actions\ManageFoodDiaryEntry;
 use App\Livewire\FoodDiaryPage;
-use App\Models\Food;
+use App\Livewire\PicksFood;
 use App\Models\FoodDiaryEntry;
-use App\Models\FoodServing;
 use App\Models\NutritionTarget;
 use App\Models\User;
 use App\Support\FeatureRegistry;
@@ -13,11 +12,9 @@ use App\Support\FoodDiaryTotals;
 use App\Support\FoodNutritionCalculator;
 use App\Support\NutritionTargetComparison;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -27,33 +24,13 @@ use Livewire\WithPagination;
 
 new #[Title('Food Diary')] class extends FoodDiaryPage
 {
-    use WithoutUrlPagination, WithPagination;
-
-    private const FILTERS = ['search' => '', 'category' => '', 'source' => 'all'];
+    use PicksFood, WithoutUrlPagination, WithPagination;
 
     #[Locked]
     public string $diaryDate;
 
     #[Locked]
     public bool $openShortcut = false;
-
-    public array $filterInput = self::FILTERS;
-
-    #[Locked]
-    public array $filters = self::FILTERS;
-
-    #[Locked]
-    public bool $filtersPending = false;
-
-    private bool $checkedFilters = false;
-
-    public mixed $quantityUnit = '';
-
-    #[Locked]
-    public bool $choosingFood = false;
-
-    #[Locked]
-    public ?array $selection = null;
 
     public function mount(): void
     {
@@ -176,61 +153,15 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         $this->quantityUnit = '';
         $this->choosingFood = true;
         $this->draft = ['quantity' => '', 'meal_type' => $meal ?? '', 'notes' => null];
-        $this->refreshPreview();
+        $this->refreshFoodSelection();
         $this->openEditor(['token' => (string) Str::uuid()], $this->diaryDate);
     }
 
-    public function updatedFilterInput(): void
-    {
-        $this->owner();
-        if ($this->checkedFilters) {
-            return;
-        }
-
-        $this->checkedFilters = true;
-        $this->filtersPending = true;
-        $fields = $this->validate([
-            'filterInput' => ['required', 'array:search,category,source'],
-            'filterInput.search' => ['nullable', 'string', 'max:120'],
-            'filterInput.category' => ['nullable', 'string', Rule::in(array_keys(FoodCatalog::CATEGORIES))],
-            'filterInput.source' => ['required', 'string', Rule::in(array_keys(FoodCatalog::ACTIVE_SOURCES))],
-        ], attributes: [
-            'filterInput' => __('Filters'), 'filterInput.search' => __('Search foods and brands'),
-            'filterInput.category' => __('Category'), 'filterInput.source' => __('Catalog'),
-        ])['filterInput'];
-
-        $filters = ['search' => trim($fields['search'] ?? ''), 'category' => $fields['category'] ?? '', 'source' => $fields['source']];
-        $this->filtersPending = false;
-        if ($filters !== $this->filters) {
-            $this->filters = $filters;
-            $this->resetPage('foodsPage');
-            unset($this->pickerFoods);
-        }
-    }
-
-    public function resetFilters(): void
-    {
-        $this->owner();
-        $this->filterInput = $this->filters = self::FILTERS;
-        $this->filtersPending = false;
-        $this->resetValidation(['filterInput', 'filterInput.*']);
-        $this->resetPage('foodsPage');
-        unset($this->pickerFoods);
-    }
-
-    /** @return LengthAwarePaginator<int, Food> */
-    #[Computed]
-    public function pickerFoods(): LengthAwarePaginator
-    {
-        return FoodCatalog::browse($this->owner(), $this->filters, app()->getLocale())
-            ->paginate(8, FoodCatalog::BROWSE_COLUMNS, 'foodsPage');
-    }
-
-    public function selectFood(int $id, ManageFoodDiaryEntry $action): void
+    public function selectFood(int $id): void
     {
         $owner = $this->owner();
         abort_unless($this->choosingFood && isset($this->editorBaseline['token']), 404);
-        $food = $action->activeFood($owner, $id);
+        $food = FoodCatalog::activeFood($owner, $id);
         abort_if($food === null, 404);
 
         if ($this->selection === null || $this->selection['food_id'] !== $food->id) {
@@ -241,7 +172,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         }
         $this->choosingFood = false;
         $this->resetValidation();
-        $this->refreshPreview();
+        $this->refreshFoodSelection();
         $this->dispatch('food-diary-step');
     }
 
@@ -254,57 +185,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         $this->dispatch('food-diary-step');
     }
 
-    #[Computed]
-    public function selectedFood(): ?Food
-    {
-        return $this->selection === null ? null : app(ManageFoodDiaryEntry::class)->activeFood($this->owner(), $this->selection['food_id']);
-    }
-
-    #[Computed]
-    public function selectedServing(): ?FoodServing
-    {
-        $food = $this->selectedFood;
-
-        return $food === null || ($this->selection['serving_id'] ?? null) === null
-            ? null : app(ManageFoodDiaryEntry::class)->activeServing($this->owner(), $food, $this->selection['serving_id']);
-    }
-
-    #[Computed]
-    public function sourceChanged(): bool
-    {
-        return $this->selection === null || $this->selection['food_version'] !== $this->selectedFood?->snapshot()
-            || $this->selection['serving_version'] !== $this->selectedServing?->snapshot();
-    }
-
-    /** @return LengthAwarePaginator<int, FoodServing>|null */
-    #[Computed]
-    public function portionOptions(): ?LengthAwarePaginator
-    {
-        $food = $this->selectedFood;
-        if ($food === null) {
-            return null;
-        }
-
-        $query = FoodServing::query()->readableOn($this->owner(), $food)->whereNull('archived_at')
-            ->where('reference_unit', $food->reference_unit);
-        if ($food->reference_unit === 'serving') {
-            $query->where('reference_amount', $food->reference_amount);
-            if ($food->reference_label === null) {
-                $query->whereNull('reference_label');
-            } else {
-                $query->whereRaw('HEX(reference_label) = HEX(?)', [$food->reference_label]);
-            }
-        }
-        if (app()->isLocale('km')) {
-            $query->orderByRaw("COALESCE(NULLIF(name_km, ''), name)");
-        } else {
-            $query->orderBy('name');
-        }
-
-        return $query->orderBy('id')->paginate(5, pageName: 'servingsPage');
-    }
-
-    public function selectServing(?int $id, ManageFoodDiaryEntry $action): void
+    public function selectServing(?int $id): void
     {
         $owner = $this->owner();
         abort_unless($this->selection !== null && isset($this->editorBaseline['token']) && ! $this->choosingFood, 404);
@@ -314,7 +195,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
 
             return;
         }
-        $serving = $id === null ? null : $action->activeServing($owner, $food, $id);
+        $serving = $id === null ? null : FoodCatalog::activeServing($owner, $food, $id);
         abort_if($id !== null && $serving === null, 404);
 
         $this->selection['serving_id'] = $serving?->id;
@@ -322,7 +203,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         $this->draft['quantity'] = $serving === null ? FoodCatalog::format($food->reference_amount) : '1';
         $this->quantityUnit = $serving === null ? $food->reference_unit : 'portion';
         $this->resetValidation();
-        $this->refreshPreview();
+        $this->refreshFoodSelection();
     }
 
     public function reviewSources(): void
@@ -345,24 +226,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         }
         $this->resetValidation();
         $this->resetPage('servingsPage');
-        $this->refreshPreview();
-    }
-
-    /** @return list<string> */
-    #[Computed]
-    public function quantityUnits(): array
-    {
-        return $this->selectedFood === null ? [] : $this->units($this->selectedFood, $this->selectedServing);
-    }
-
-    /** @return list<string> */
-    private function units(Food $food, ?FoodServing $serving): array
-    {
-        if ($serving === null) {
-            return [$food->reference_unit];
-        }
-
-        return $serving->measure_unit === null ? ['portion'] : ['portion', $serving->measure_unit];
+        $this->refreshFoodSelection();
     }
 
     #[Computed]
@@ -409,12 +273,7 @@ new #[Title('Food Diary')] class extends FoodDiaryPage
         parent::closeForm();
         $this->selection = null;
         $this->choosingFood = false;
-        $this->refreshPreview();
-    }
-
-    private function refreshPreview(): void
-    {
-        unset($this->selectedFood, $this->selectedServing, $this->sourceChanged, $this->preview, $this->portionOptions, $this->quantityUnits);
+        $this->refreshFoodSelection();
     }
 
     protected function refreshEntries(): void

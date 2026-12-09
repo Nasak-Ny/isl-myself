@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\FoodDiaryEntry;
+use App\Models\MealTemplateItem;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -67,10 +68,24 @@ final class FoodDiaryTotals
     }
 
     /**
+     * @param  iterable<MealTemplateItem>  $items
+     * @return Summary
+     */
+    public static function forItems(iterable $items): array
+    {
+        $summary = self::emptySummary();
+        foreach ($items as $item) {
+            $summary = self::addEntry($summary, $item);
+        }
+
+        return $summary;
+    }
+
+    /**
      * @param  Summary  $summary
      * @return Summary
      */
-    private static function addEntry(array $summary, FoodDiaryEntry $entry): array
+    private static function addEntry(array $summary, FoodDiaryEntry|MealTemplateItem $entry): array
     {
         $summary['count']++;
         $summary['estimated'] = $summary['estimated'] || $entry->is_estimated;

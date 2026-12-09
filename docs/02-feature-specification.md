@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.30 | Status: Phase 5 is accepted for local development through `0905cd9`. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.31 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 begins with P6-001 Meal Template Management. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -927,3 +927,17 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Compatibility and security.** The existing step IDs remain stable. The three new steps use IDs 5–7, and the stored summary remains ID 4. Users already at the summary can finish there or go back through the new steps. Completed users retain their completion timestamp. The account lock serializes step transitions and creation. The two onboarding-only creation permissions require the matching step, a visible module, current eligibility, and the existing account access policy. Ordinary fitness routes continue to require completed onboarding. Draft confirmation protects language changes on editable steps. No migration is required. Khmer copy remains subject to native-speaker review.
 
 **Verification.** The focused SQLite suite passed 199 tests with 1,606 assertions. Coverage included both locales, skipping, resuming, backtracking, existing accounts, independently hidden modules, stale submissions, and account isolation. The asset build, Pint, PHPStan, and `git diff --check` passed. The final hosted regression result and pending visual checks are recorded in P5-012. [Verification evidence](#verification-evidence) · [Pending visual verification](#pending-visual-verification)
+
+## 14. Phase 6 — Fitness Extensions
+
+### P6-001 — Meal Template Management (FT-11)
+
+**Workflow.** Open Meal Templates from Food Diary. The private list uses reactive name search, Active and Archived filters, and pages of 12. Create a named template and add up to 50 ordered foods. The editor reuses the Food Library picker, named servings, measured equivalents, and quantity validation. Drag the handle or choose Move up or Move down to save order. Archive makes the template read-only. Restore reopens it for edits. Duplicate creates an active copy with the same item order and saved nutrition.
+
+**Snapshots and calculations.** Each item stores its quantity, unit, resolved equivalent, nullable calories and macronutrients, estimate flag, and the reviewed food and serving snapshots. Totals preserve zero, distinguish unknown amounts from incomplete known subtotals, and mark estimates when any item is estimated. Changed sources are flagged. Archived, missing, or incompatible sources are shown as unavailable. Opening a template preserves its saved nutrition. Quantity edits use its saved snapshots. Reviewing current sources or selecting a replacement previews the proposed nutrition, and Save item applies the review. A source change between preview and save rejects the request.
+
+**Storage and access.** `meal_templates` belongs to the authenticated owner. Its ordered `meal_template_items` have unique positions within the template. Account deletion cascades through the template and its items. Food and serving deletion clear their references and preserve the saved items. Catalog selection uses the existing shared-or-owned scope. Mutations lock the account and template, check the revision, and preserve order and snapshots in the same transaction. Create and duplicate use owner-scoped request tokens. Account export includes private templates, item positions, and readable shared references, with existing snapshot redaction for foreign records.
+
+**Setup and boundaries.** Apply `php artisan migrate --no-interaction` to the intended database. Logging templates and saving diary meals as templates belong to P6-002. Recipe management and logging remain separate work. Native-speaker Khmer review remains pending.
+
+**Verification.** The focused SQLite run passed 172 tests with 1,733 assertions, including template lifecycle, serving conversion, order, source review and repair, stale edits, owner isolation, export, and account deletion. The asset build, Pint, PHPStan, and `git diff --check` passed. Disposable MariaDB 10.4.32 applied all 34 migrations and verified unique positions, owner-scoped creation tokens, parent constraints, source deletion with intact snapshots, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable. Hosted CI will run the full suite.

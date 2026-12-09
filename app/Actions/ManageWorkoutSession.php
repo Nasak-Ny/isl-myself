@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\WorkoutSession;
 use App\Models\WorkoutSessionExercise;
 use App\Models\WorkoutSet;
-use App\Support\WorkoutOrder;
+use App\Support\SiblingOrder;
 use App\Support\WorkoutSetValues;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +44,7 @@ class ManageWorkoutSession
             if (! $confirmed && $exercise->sets()->where('status', 'completed')->exists()) {
                 throw ValidationException::withMessages(['workout' => __('Confirm removal of this exercise and its recorded sets.')]);
             }
-            WorkoutOrder::remove($session->exercises(), $exercise, $exercise->position);
+            SiblingOrder::remove($session->exercises(), $exercise, $exercise->position);
         });
     }
 
@@ -53,7 +53,7 @@ class ManageWorkoutSession
         return $this->change($user, $id, $revision, function (WorkoutSession $session) use ($exerciseId, $destination): bool {
             $exercise = $session->exercises()->findOrFail($exerciseId);
 
-            return WorkoutOrder::move($session->exercises(), $exercise, $destination, 'workout');
+            return SiblingOrder::move($session->exercises(), $exercise, $destination, 'workout');
         });
     }
 
@@ -120,7 +120,7 @@ class ManageWorkoutSession
             if ($set->status === 'completed' && ! $confirmed) {
                 throw ValidationException::withMessages(['workout' => __('Confirm removal of the recorded set.')]);
             }
-            WorkoutOrder::remove($set->workoutSessionExercise->sets(), $set, $set->position);
+            SiblingOrder::remove($set->workoutSessionExercise->sets(), $set, $set->position);
         });
     }
 

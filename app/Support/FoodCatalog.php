@@ -3,10 +3,14 @@
 namespace App\Support;
 
 use App\Models\Food;
+use App\Models\FoodServing;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
+/** @phpstan-type SelectedSource array{food_id: int, food_version: string, serving_id: ?int, serving_version: ?string} */
 final class FoodCatalog
 {
     public const CATEGORIES = [
@@ -102,6 +106,63 @@ final class FoodCatalog
     public static function format(string $value): string
     {
         return (string) BigDecimal::of($value)->strippedOfTrailingZeros();
+    }
+
+    /** @return list<string> */
+    public static function quantityRules(): array
+    {
+        return ['bail', 'required', 'string', self::DECIMAL, 'numeric', 'min:0.001', 'max:'.self::MAX_REFERENCE];
+    }
+
+    public static function activeFood(User $user, int $id, bool $lock = false): ?Food
+    {
+        $query = Food::query()->readableBy($user)->whereNull('archived_at');
+        $food = ($lock ? $query->lockForUpdate() : $query)->find($id);
+        if ($food !== null) {
+            Gate::forUser($user)->authorize('view', $food);
+        }
+
+        return $food;
+    }
+
+    public static function activeServing(User $user, Food $food, int $id, bool $lock = false): ?FoodServing
+    {
+        $query = FoodServing::query()->readableOn($user, $food)->whereNull('archived_at');
+        $serving = ($lock ? $query->lockForUpdate() : $query)->find($id);
+        if ($serving === null || ! $serving->isCompatibleWith($food)) {
+            return null;
+        }
+
+        Gate::forUser($user)->authorize('view', [$serving, $food]);
+
+        return $serving;
+    }
+
+    /**
+     * @param  SelectedSource  $selection
+     * @return array{Food, ?FoodServing}
+     */
+    public static function lockReviewedSelection(User $user, array $selection): array
+    {
+        $food = self::activeFood($user, $selection['food_id'], lock: true);
+        if ($food === null || $food->snapshot() !== $selection['food_version']) {
+            throw self::staleSource();
+        }
+
+        $serving = null;
+        if ($selection['serving_id'] !== null) {
+            $serving = self::activeServing($user, $food, $selection['serving_id'], lock: true);
+            if ($serving === null || $serving->snapshot() !== $selection['serving_version']) {
+                throw self::staleSource();
+            }
+        }
+
+        return [$food, $serving];
+    }
+
+    private static function staleSource(): ValidationException
+    {
+        return ValidationException::withMessages(['entry' => __('The food or serving changed. Review the current selection before saving.')]);
     }
 
     public static function quantityLabel(string $value, string $unit): string

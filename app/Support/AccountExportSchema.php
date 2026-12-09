@@ -154,6 +154,15 @@ final class AccountExportSchema
             'quantity' => 3, 'quantity_unit' => 'text', 'equivalent_amount' => 6, ...self::NUTRIENTS,
             'is_estimated' => 'bool', 'notes' => 'text', ...self::TIMESTAMPS,
         ],
+        'meal_templates' => [
+            'id' => 'id', 'name' => 'text', 'archived_at' => 'instant', ...self::TIMESTAMPS,
+        ],
+        'meal_template_items' => [
+            'id' => 'id', 'meal_template_id' => 'id', 'position' => 'id', 'food_id' => 'id', 'food_serving_id' => 'id',
+            'food_snapshot' => self::FOOD_SNAPSHOT, 'serving_snapshot' => self::SERVING_SNAPSHOT,
+            'quantity' => 3, 'quantity_unit' => 'text', 'equivalent_amount' => 6, ...self::NUTRIENTS,
+            'is_estimated' => 'bool', ...self::TIMESTAMPS,
+        ],
         'nutrition_targets' => [
             'id' => 'id', 'effective_from' => 'date', ...self::NUTRIENTS, 'notes' => 'text',
             'source_type' => 'text', 'estimation_snapshot' => self::ESTIMATE, 'created_at' => 'instant',

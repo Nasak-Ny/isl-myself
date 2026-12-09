@@ -2,9 +2,7 @@
 
 namespace App\Actions;
 
-use App\Models\Food;
 use App\Models\FoodDiaryEntry;
-use App\Models\FoodServing;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodNutritionCalculator;
@@ -18,8 +16,7 @@ use InvalidArgumentException;
 
 /**
  * @phpstan-import-type Calculation from FoodNutritionCalculator
- *
- * @phpstan-type SelectedSource array{food_id: int, food_version: string, serving_id: ?int, serving_version: ?string}
+ * @phpstan-import-type SelectedSource from FoodCatalog
  */
 class ManageFoodDiaryEntry
 {
@@ -40,18 +37,7 @@ class ManageFoodDiaryEntry
 
             $this->validateDate($owner, $date);
             $values = $this->validateDraft($draft);
-            $food = $this->activeFood($owner, $selection['food_id'], lock: true);
-            if ($food === null || $food->snapshot() !== $selection['food_version']) {
-                $this->staleSource();
-            }
-
-            $serving = null;
-            if ($selection['serving_id'] !== null) {
-                $serving = $this->activeServing($owner, $food, $selection['serving_id'], lock: true);
-                if ($serving === null || $serving->snapshot() !== $selection['serving_version']) {
-                    $this->staleSource();
-                }
-            }
+            [$food, $serving] = FoodCatalog::lockReviewedSelection($owner, $selection);
 
             try {
                 $calculation = FoodNutritionCalculator::calculate($food, $values['quantity'], $unit, $serving);
@@ -106,30 +92,6 @@ class ManageFoodDiaryEntry
         }, attempts: 3);
     }
 
-    public function activeFood(User $user, int $id, bool $lock = false): ?Food
-    {
-        $query = Food::query()->readableBy($user)->whereNull('archived_at');
-        $food = ($lock ? $query->lockForUpdate() : $query)->find($id);
-        if ($food !== null) {
-            Gate::forUser($user)->authorize('view', $food);
-        }
-
-        return $food;
-    }
-
-    public function activeServing(User $user, Food $food, int $id, bool $lock = false): ?FoodServing
-    {
-        $query = FoodServing::query()->readableOn($user, $food)->whereNull('archived_at');
-        $serving = ($lock ? $query->lockForUpdate() : $query)->find($id);
-        if ($serving === null || ! $serving->isCompatibleWith($food)) {
-            return null;
-        }
-
-        Gate::forUser($user)->authorize('view', [$serving, $food]);
-
-        return $serving;
-    }
-
     public function validateDate(User $user, mixed $date, bool $allowExistingDate = false): string
     {
         return Validator::make(['diaryDate' => $date], [
@@ -155,7 +117,7 @@ class ManageFoodDiaryEntry
         $draft = array_map(fn (mixed $value): mixed => is_string($value) ? trim($value) : $value, $draft);
         $values = Validator::make(['draft' => $draft], [
             'draft' => ['required', 'array:quantity,meal_type,notes'.($dateOwner === null ? '' : ',diary_date')],
-            'draft.quantity' => ['bail', 'required', 'string', FoodCatalog::DECIMAL, 'numeric', 'min:0.001', 'max:'.FoodCatalog::MAX_REFERENCE],
+            'draft.quantity' => FoodCatalog::quantityRules(),
             'draft.meal_type' => ['required', 'string', Rule::in(array_keys(FoodDiaryEntry::MEALS))],
             'draft.notes' => ['nullable', 'string', 'max:2000'],
             ...($dateOwner === null ? [] : ['draft.diary_date' => $this->dateRules($dateOwner)]),
@@ -195,11 +157,6 @@ class ManageFoodDiaryEntry
             'quantity' => $calculation['quantity'], 'equivalent_amount' => $calculation['equivalent_amount'],
             ...$calculation['nutrients'],
         ];
-    }
-
-    private function staleSource(): never
-    {
-        throw ValidationException::withMessages(['entry' => __('The food or serving changed. Review the current selection before saving.')]);
     }
 
     private function invalidQuantity(): never

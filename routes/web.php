@@ -39,6 +39,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/exercises', 'pages::fitness.exercises')->name('fitness.exercises');
         Route::livewire('fitness/foods', 'pages::fitness.foods')->name('fitness.foods');
         Route::livewire('fitness/nutrition', 'pages::fitness.nutrition')->name('fitness.nutrition');
+        Route::livewire('fitness/nutrition/templates', 'pages::fitness.meal-templates')->name('fitness.nutrition.templates');
+        Route::livewire('fitness/nutrition/templates/{templateId}', 'pages::fitness.meal-template')->whereNumber('templateId')->name('fitness.nutrition.templates.show');
         Route::livewire('fitness/nutrition/history', 'pages::fitness.food-history')->name('fitness.nutrition.history');
         Route::livewire('fitness/nutrition/targets', 'pages::fitness.nutrition-targets')->name('fitness.nutrition.targets');
         Route::livewire('fitness/nutrition/analytics', 'pages::fitness.nutrition-analytics')->name('fitness.nutrition.analytics');

@@ -1,4 +1,4 @@
-const reorderActions = ['sortDay', 'sortExercise', 'moveDay', 'moveExercise'];
+const reorderActions = ['sortDay', 'sortExercise', 'moveDay', 'moveExercise', 'sortItem', 'moveItem'];
 
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('workoutOrdering', (reloadAction = 'reloadProgram') => ({

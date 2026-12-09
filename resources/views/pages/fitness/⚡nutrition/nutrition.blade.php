@@ -16,6 +16,7 @@
         <div class="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto">
             <flux:heading size="xl" level="1">{{ __('Food Diary') }}</flux:heading>
             <flux:button :href="route('fitness.nutrition.history')" size="sm" variant="ghost" icon="clock" wire:navigate>{{ __('Food History') }}</flux:button>
+            <flux:button :href="route('fitness.nutrition.templates')" size="sm" variant="ghost" wire:navigate>{{ __('Meal Templates') }}</flux:button>
         </div>
         <div class="flex w-full min-w-0 items-center gap-1.5 sm:w-auto" role="group" aria-label="{{ __('Diary date') }}">
             <flux:button variant="ghost" icon="chevron-left" :aria-label="__('Previous day')" class="min-h-10 shrink-0"

@@ -29,6 +29,7 @@ class ExportAccountData
         ],
         'nutrition' => [
             'foods' => 'foods', 'servings' => 'food_servings', 'diary_entries' => 'food_diary_entries', 'target_revisions' => 'nutrition_targets',
+            'meal_templates' => 'meal_templates', 'meal_template_items' => 'meal_template_items',
         ],
         'journal' => ['entries' => 'journal_entries'],
         'current_shared_references' => [
@@ -46,6 +47,7 @@ class ExportAccountData
         'workout_program_exercises' => ['workout_program_day_id', 'workout_program_days'],
         'workout_session_exercises' => ['workout_session_id', 'workout_sessions'],
         'workout_sets' => ['workout_session_exercise_id', 'workout_session_exercises'],
+        'meal_template_items' => ['meal_template_id', 'meal_templates'],
     ];
 
     private const REFERENCES = [
@@ -55,6 +57,7 @@ class ExportAccountData
         'workout_session_exercises' => ['exercise_id' => 'exercises', 'workout_program_exercise_id' => 'workout_program_exercises'],
         'food_servings' => ['food_id' => 'foods'],
         'food_diary_entries' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
+        'meal_template_items' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
     ];
 
     private const COPIED_FIELDS = [
@@ -70,9 +73,12 @@ class ExportAccountData
             ],
         ],
         'food_diary_entries' => ['food_id' => ['food_snapshot'], 'food_serving_id' => ['serving_snapshot']],
+        'meal_template_items' => ['food_id' => ['food_snapshot', 'serving_snapshot'], 'food_serving_id' => ['serving_snapshot']],
     ];
 
-    private const DIARY_SNAPSHOT_REFERENCES = ['food_snapshot' => 'foods', 'serving_snapshot' => 'food_servings'];
+    private const FOOD_SNAPSHOT_REFERENCES = ['food_snapshot' => 'foods', 'serving_snapshot' => 'food_servings'];
+
+    private const FOOD_SNAPSHOT_COLLECTIONS = ['food_diary_entries', 'meal_template_items'];
 
     /** @param resource $stream */
     public function write(int $ownerId, $stream, CarbonInterface $generatedAt): void
@@ -169,6 +175,7 @@ class ExportAccountData
             'shared_foods' => $db->table('foods')->whereNull('user_id')
                 ->where(fn (Builder $refs) => $refs
                     ->whereIn('id', $this->owned($db, $ownerId, 'food_diary_entries')->select('food_id'))
+                    ->orWhereIn('id', $this->owned($db, $ownerId, 'meal_template_items')->select('food_id'))
                     ->orWhereIn('id', $this->owned($db, $ownerId, 'food_servings')->select('food_id'))
                     ->orWhereIn('id', $this->sharedServings($db, $ownerId)->select('food_id'))),
             'shared_food_servings' => $this->sharedServings($db, $ownerId),
@@ -179,8 +186,8 @@ class ExportAccountData
             $query->addSelect(['allowed_'.$foreignKey => $this->readableReference($db, $ownerId, $related)
                 ->select('id')->whereColumn('id', $dataset.'.'.$foreignKey)]);
         }
-        if ($dataset === 'food_diary_entries') {
-            foreach (self::DIARY_SNAPSHOT_REFERENCES as $field => $related) {
+        if (in_array($dataset, self::FOOD_SNAPSHOT_COLLECTIONS, true)) {
+            foreach (self::FOOD_SNAPSHOT_REFERENCES as $field => $related) {
                 $allowed = $this->readableReference($db, $ownerId, $related)->select('id');
                 $query->addSelect(['blocked_'.$field => $db->table($related)->select('id')
                     ->whereColumn('id', $dataset.'.'.$field.'->id')->whereNotIn('id', $allowed)]);
@@ -229,7 +236,9 @@ class ExportAccountData
     {
         return $db->table('food_servings')->whereNull('user_id')
             ->whereIn('food_id', $db->table('foods')->whereNull('user_id')->select('id'))
-            ->whereIn('id', $this->owned($db, $ownerId, 'food_diary_entries')->select('food_serving_id'));
+            ->where(fn (Builder $references) => $references
+                ->whereIn('id', $this->owned($db, $ownerId, 'food_diary_entries')->select('food_serving_id'))
+                ->orWhereIn('id', $this->owned($db, $ownerId, 'meal_template_items')->select('food_serving_id')));
     }
 
     /**
@@ -249,12 +258,15 @@ class ExportAccountData
                 $row[$copiedField] = null;
             }
         }
-        if ($dataset === 'food_diary_entries') {
-            foreach (self::DIARY_SNAPSHOT_REFERENCES as $field => $related) {
+        if (in_array($dataset, self::FOOD_SNAPSHOT_COLLECTIONS, true)) {
+            foreach (self::FOOD_SNAPSHOT_REFERENCES as $field => $related) {
                 if ($row['blocked_'.$field] !== null) {
                     $row[$field] = null;
                     $unavailable[] = $field.'.id';
                 }
+            }
+            if ($dataset === 'meal_template_items' && $row['food_snapshot'] === null) {
+                $row['serving_snapshot'] = null;
             }
         }
 

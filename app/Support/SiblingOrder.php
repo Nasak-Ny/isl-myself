@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
-final class WorkoutOrder
+final class SiblingOrder
 {
     /**
      * @template TChild of Model
