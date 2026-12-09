@@ -90,11 +90,18 @@ final class AccountExportSchema
         'user_feature_preferences' => ['id' => 'id', 'feature_key' => 'text', 'is_enabled' => 'bool', ...self::TIMESTAMPS],
         'goals' => [
             'id' => 'id', 'domain_key' => 'text', 'kind' => 'text', 'title' => 'text', 'notes' => 'text', 'status' => 'text',
-            'start_date' => 'date', 'target_date' => 'date', 'completed_at' => 'instant', 'archived_at' => 'instant', ...self::TIMESTAMPS,
+            'start_date' => 'date', 'target_date' => 'date', 'completed_at' => 'instant', 'archived_at' => 'instant',
+            'recurrence_timezone' => 'text', ...self::TIMESTAMPS,
         ],
         'fitness_goal_targets' => [
             'id' => 'id', 'goal_id' => 'id', 'comparison' => 'text', 'target_value' => 2, 'target_upper_value' => 2,
             'effective_from' => 'date', 'created_at' => 'instant',
+        ],
+        'goal_schedule_windows' => [
+            'id' => 'id', 'goal_id' => 'id', 'frequency' => 'text', 'paused' => 'bool', 'starts_at' => 'instant', 'ends_at' => 'instant',
+        ],
+        'goal_period_completions' => [
+            'id' => 'id', 'goal_id' => 'id', 'period_start' => 'date', 'period_end' => 'date', 'completed_at' => 'instant',
         ],
         'fitness_phases' => [
             'id' => 'id', 'type' => 'text', 'title' => 'text', 'notes' => 'text', 'start_date' => 'date', 'end_date' => 'date',

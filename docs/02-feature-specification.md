@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.27 | Status: Phases 1 through 4 are complete for local development. P5-001 through P5-011 are delivered for local development. The P5-012 review is recorded, and initial release acceptance remains open. Public deployment is deferred.
+Version: 0.28 | Status: Phases 1 through 4 are complete for local development. P5-001 through P5-011 and P5-012A are delivered for local development. The P5-012 review is recorded. Onboarding scope and public-release acceptance remain open. Public deployment is deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -209,7 +209,7 @@ P2-001 through P2-008 are implemented. P2-009 verified the Phase 2 exit criteria
 
 **Acceptance criteria.** Owners can create and edit goals in the supported types and units, use lifecycle actions and filters, and view their own history. Invalid and denied changes leave stored records intact. Atomic writes, date boundaries, conversion round-trips, status timestamps, visibility and account deletion are covered by isolated database tests. No goal is required during onboarding.
 
-**Progress and deferred requirements.** P2-007 evaluates numeric goals against saved weight and waist readings and shows summaries on active and paused cards while Body Progress is visible. Goals may be linked to fitness phases using the optional association in P2-004. Recurring goals remain pending under PL-06, and exercise-specific, nutrition and other specialized goals remain pending until their data sources exist. Khmer wording requires native-speaker review. Apply both migrations to the intended development database before using the Goals page.
+**Progress and deferred requirements.** P2-007 evaluates numeric goals against saved weight and waist readings and shows summaries on active and paused cards while Body Progress is visible. Goals may be linked to fitness phases using the optional association in P2-004. P5-012A extends custom goals with recurrence. Exercise-specific, nutrition, and other specialized goals remain deferred. Khmer wording requires native-speaker review. Apply the migrations to the intended development database before using the Goals page. [Recurring Goals](#p5-012a--recurring-goals-pl-06)
 
 ### P2-004 — Fitness phases (FT-09)
 
@@ -667,6 +667,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-010 | Product Review & Polish |
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
+| P5-012A | Recurring Goals |
 
 P5-001 through P5-011 are the approved Phase 5 implementation scope. P5-012 records the review against that scope and the broader product requirements. Later tasks require separate approval.
 
@@ -857,7 +858,7 @@ These are proposed operating limits. The owner must approve the periods, secure 
 
 ### P5-012 — Phase 5 Closeout
 
-**Status.** The approved P5-001 through P5-011 work is delivered and verified for continued localhost development. The review found no blocker to using the delivered workflows locally. Full Phase 5 acceptance remains open because recurring goals are a Must under PL-06 and were deferred in P2-003. The PRD also places goal and module selection and optional baseline measurements in onboarding, while those controls are available after the wizard. Resolve the recurring-goal requirement and confirm the intended onboarding scope before signing off on the initial fitness release. An approved deferral would need to be recorded in the product requirements. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
+**Status.** The approved P5-001 through P5-011 work is delivered and verified for continued localhost development. The review found no blocker to using the delivered workflows locally. It identified recurring goals as an open PL-06 requirement, delivered in P5-012A. The PRD also places goal and module selection and optional baseline measurements in onboarding. Those controls are available after the wizard, and the onboarding scope still needs confirmation before signing off on the initial fitness release. Record any approved deferral in the product requirements. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
 
 | Scope reviewed | Delivered locally |
 | --- | --- |
@@ -890,3 +891,15 @@ The Phase 1–4 evidence supports separate account access, onboarding and persis
 - Choose maintained infrastructure and configure HTTPS, trusted host and proxy settings, SMTP, storage, and the final passkey origin. Verify registration, recovery, email verification, and supported account security on the intended deployment, including physical-device smoke tests. The local verification bypass applies only to the eligible development routes. Administration and self-service account export and deletion require actual verification.
 - Enforce administrator MFA and apply reviewed abuse controls to registration and both verification resend paths. Align remembered sign-in and session lifetimes with the approved retention policy.
 - Publish and rehearse an identity-verified exceptional export and deletion channel with secure delivery and limited operator access. Approve retention and handling for sessions, audits, backups, and exceptional requests. Rehearse deletion-safe restoration, including reconciliation of accounts deleted after the restore point. [Retention proposal](#proposed-retention-and-restoration) · [Pre-launch checklist](deployment-guide.md#pre-launch-verification)
+
+### P5-012A — Recurring Goals (PL-06)
+
+**Workflow.** New custom goals offer One time, Daily, or Weekly. One time is the default, and the choice between one-time and recurring remains fixed after creation. Recurring goals start on the day they are created and have no one-time deadline. Weekly periods run Monday through Sunday. A midweek start gives the first period a shorter display range. Active recurring goals support **Mark done** and **Undo completion** during the current period. Completion leaves the goal active. Numeric goals retain their existing targets, history, and lifecycle.
+
+**Schedules and history.** The schedule captures the owner's IANA timezone at creation. Later changes to account preferences leave its boundaries intact. Schedule edits take effect at the next Monday midnight in the captured timezone. Pause, resume, and archive take effect immediately. Resuming within a period reuses the same check-in, including a completion already recorded. Paginated history shows **Completed** for recorded completions, **Not recorded** for an uncompleted period that closed while active, and **Skipped** for an uncompleted period that ended paused or was cut short by archiving. A current period appears in history once marked done. Skipped and unrecorded periods are derived as needed, with no background jobs.
+
+**Storage and integrity.** The additive migration gives `goals` a nullable `recurrence_timezone`. Existing records keep their values and have a null timezone. `goal_schedule_windows` records active and paused intervals, frequency, and the pending schedule boundary. `goal_period_completions` stores the civil start and exclusive end dates, nullable completion instant, and an internal revision. The unique goal/period-start key, owner-scoped transaction, and checks of the displayed schedule window, period, and revision reject stale and duplicate requests, including after an undo. Schedule and completion timestamps use the existing application/database clock.
+
+**Integration and setup.** Workout, nutrition, measurement analytics, and Daily Activity keep their existing behavior. The Overview still counts recurring goals by the goal's lifecycle status. Account export includes schedules and period records for owned goals, including archived goals. Civil dates remain dates, timestamps export in UTC, and the internal revision is excluded. Both new tables cascade through the goal on account deletion. Apply `php artisan migrate --no-interaction` on the intended development database before using the feature. Native-speaker Khmer review remains pending.
+
+**Verification.** The focused SQLite suite passed 135 tests with 1,265 assertions. The asset build, Pint, PHPStan, and `git diff --check` passed. Disposable MariaDB 10.4.32 applied all 33 migrations, preserved a pre-existing one-time goal across the upgrade, rejected duplicate completions and an invalid schedule parent, and removed schedules and completions when their owner was deleted. Automated views covered English and Khmer. Desktop and mobile visual verification remains pending because the browser connection was unavailable.

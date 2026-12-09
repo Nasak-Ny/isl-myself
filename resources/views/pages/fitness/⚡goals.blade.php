@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\ManageRecurringGoal;
 use App\Actions\SaveFitnessGoal;
 use App\Models\FitnessGoalTarget;
 use App\Models\Goal;
@@ -8,6 +9,8 @@ use App\Models\UserPreference;
 use App\Support\FeatureRegistry;
 use App\Support\FitnessGoalMeasurement;
 use App\Support\FitnessGoalProgress;
+use App\Support\RecurringGoalCalendar;
+use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +39,12 @@ new #[Title('Fitness goals')] class extends Component {
     public ?int $editingGoalId = null;
 
     #[Locked]
+    public ?int $scheduleVersion = null;
+
+    #[Locked]
+    public ?string $goalTimezone = null;
+
+    #[Locked]
     public ?int $historyGoalId = null;
 
     #[Locked]
@@ -46,6 +55,7 @@ new #[Title('Fitness goals')] class extends Component {
     public mixed $notes = null;
     public mixed $startDate = null;
     public mixed $targetDate = null;
+    public mixed $frequency = 'once';
     public mixed $comparison = 'at_least';
     public mixed $targetValue = null;
     public mixed $targetUpperValue = null;
@@ -79,11 +89,23 @@ new #[Title('Fitness goals')] class extends Component {
     #[Computed]
     public function goals(): Paginator
     {
+        $now = $this->goalClock;
+
         return $this->authorizeOwner()->goals()->fitness()
             ->where('status', $this->statusFilter)
             ->withTargetOn($this->preferences->localDate()->toDateString())
+            ->with([
+                'scheduleWindows' => fn ($query) => $query->remainingAt($now)->oldest('starts_at')->oldest('id'),
+                'periodCompletions' => fn ($query) => $query->where('period_start', '>=', $now->subDays(8)->toDateString()),
+            ])
             ->latest('id')
             ->simplePaginate(8);
+    }
+
+    #[Computed]
+    public function goalClock(): CarbonImmutable
+    {
+        return RecurringGoalCalendar::now();
     }
 
     #[Computed]
@@ -118,7 +140,7 @@ new #[Title('Fitness goals')] class extends Component {
         $this->openShortcut = false;
 
         $this->resetValidation();
-        $this->reset('editingGoalId', 'kind', 'title', 'notes', 'targetDate', 'comparison', 'targetValue', 'targetUpperValue');
+        $this->reset('editingGoalId', 'kind', 'title', 'notes', 'targetDate', 'frequency', 'goalTimezone', 'scheduleVersion', 'comparison', 'targetValue', 'targetUpperValue');
         $this->startDate = $user->preferences->localDate()->toDateString();
         $this->formMeasurementSystem = $user->preferences->measurement_system;
         $this->openGoalForm();
@@ -138,6 +160,15 @@ new #[Title('Fitness goals')] class extends Component {
         $this->notes = $goal->notes;
         $this->startDate = $goal->start_date->toDateString();
         $this->targetDate = $goal->target_date?->toDateString();
+        $this->goalTimezone = $goal->recurrence_timezone;
+        $this->frequency = 'once';
+        $this->scheduleVersion = null;
+        if ($this->goalTimezone !== null) {
+            $now = $this->goalClock;
+            $windows = $goal->scheduleWindows()->remainingAt($now)->latest('starts_at')->latest('id')->get();
+            $this->frequency = $windows->firstOrFail()->frequency;
+            $this->scheduleVersion = (int) $windows->max('id');
+        }
         $this->formMeasurementSystem = $units = $user->preferences->measurement_system;
         $target = $goal->targetOn(max($this->startDate, $user->preferences->localDate()->toDateString()));
         $this->comparison = $target?->comparison ?? 'at_least';
@@ -154,6 +185,7 @@ new #[Title('Fitness goals')] class extends Component {
             'notes' => $this->notes,
             'startDate' => $this->startDate,
             'targetDate' => $this->targetDate,
+            ...($this->kind === 'custom' ? ['frequency' => $this->frequency] : []),
             ...($this->kind === 'custom' ? [] : ['comparison' => $this->comparison, 'targetValue' => $this->targetValue]),
             ...($this->kind !== 'custom' && $this->comparison === 'range' ? ['targetUpperValue' => $this->targetUpperValue] : []),
         ]];
@@ -165,6 +197,13 @@ new #[Title('Fitness goals')] class extends Component {
         $this->authorizeOwner();
         $this->editorBaseline = null;
         Flux::modal('goal-form')->close();
+    }
+
+    public function updatedKind(): void
+    {
+        if ($this->kind !== 'custom') {
+            $this->frequency = 'once';
+        }
     }
 
     public function save(SaveFitnessGoal $action): void
@@ -179,28 +218,35 @@ new #[Title('Fitness goals')] class extends Component {
 
         $preferences = $user->load('preferences')->preferences;
         $today = $preferences->localDate()->toDateString();
+        $frequencies = $this->kind === 'custom' ? array_keys(RecurringGoalCalendar::FREQUENCIES) : [];
+        if ($goal?->recurrence_timezone === null) {
+            $frequencies = $goal === null ? ['once', ...$frequencies] : ['once'];
+        }
+
         $rules = [
             'title' => ['required', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'kind' => ['required', 'string', Rule::in($goal === null ? array_keys(Goal::KINDS) : [$goal->kind])],
+            'frequency' => ['required', 'string', Rule::in($frequencies)],
         ];
 
-        if ($goal === null) {
+        if ($goal === null && $this->frequency === 'once') {
             $rules['startDate'] = ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.Goal::EARLIEST_DATE, 'before_or_equal:'.$today];
         }
 
         $details = $this->validate($rules, messages: [
             'startDate.before_or_equal' => __('The start date cannot be in the future.'),
         ], attributes: [
-            'title' => __('Goal title'), 'notes' => __('Notes'), 'kind' => __('Goal type'), 'startDate' => __('Start date'),
+            'title' => __('Goal title'), 'notes' => __('Notes'), 'kind' => __('Goal type'), 'startDate' => __('Start date'), 'frequency' => __('Repeat'),
         ]);
 
-        $startDate = $goal?->start_date->toDateString() ?? $details['startDate'];
-        $deadline = $this->validate([
+        $frequency = $details['frequency'];
+        $startDate = $goal?->start_date->toDateString() ?? ($details['startDate'] ?? $today);
+        $deadline = $frequency !== 'once' ? null : $this->validate([
             'targetDate' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.$startDate],
         ], messages: [
             'targetDate.after_or_equal' => __('The target date must be on or after the start date.'),
-        ], attributes: ['targetDate' => __('Target date')]);
+        ], attributes: ['targetDate' => __('Target date')])['targetDate'];
 
         $kind = $details['kind'];
         if ($kind !== 'custom' && $preferences->measurement_system !== $this->formMeasurementSystem) {
@@ -210,8 +256,8 @@ new #[Title('Fitness goals')] class extends Component {
         $action->execute($user, $goal?->id, $kind, $startDate, [
             'title' => trim($details['title']),
             'notes' => filled($details['notes']) ? trim($details['notes']) : null,
-            'target_date' => filled($deadline['targetDate']) ? $deadline['targetDate'] : null,
-        ], $kind === 'custom' ? null : $this->validatedTarget($kind), $today);
+            'target_date' => filled($deadline) ? $deadline : null,
+        ], $kind === 'custom' ? null : $this->validatedTarget($kind), $today, $frequency, $this->scheduleVersion);
 
         if ($goal === null) {
             $this->filter('active');
@@ -227,6 +273,13 @@ new #[Title('Fitness goals')] class extends Component {
         $this->resetErrorBag('lifecycle');
         $this->resetPage();
         Flux::toast(variant: 'success', text: __('Goal status updated.'));
+    }
+
+    public function checkIn(int $goalId, int $windowId, string $periodStart, int $revision, bool $complete, ManageRecurringGoal $action): void
+    {
+        $action->checkIn($this->authorizeOwner(), $goalId, $windowId, $periodStart, $revision, $complete);
+        $this->resetErrorBag('checkIn');
+        Flux::toast(variant: 'success', text: $complete ? __('Period marked done.') : __('Period completion undone.'));
     }
 
     public function showHistory(int $goalId): void
@@ -246,7 +299,17 @@ new #[Title('Fitness goals')] class extends Component {
     #[Computed]
     public function targetHistory(): ?Paginator
     {
-        return $this->historyGoal?->targets()->latest('effective_from')->latest('id')->simplePaginate(8, pageName: 'historyPage');
+        $goal = $this->historyGoal;
+
+        return $goal?->recurrence_timezone === null ? $goal?->targets()->latest('effective_from')->latest('id')->simplePaginate(8, pageName: 'historyPage') : null;
+    }
+
+    #[Computed]
+    public function completionHistory(): ?Paginator
+    {
+        $goal = $this->historyGoal;
+
+        return $goal?->recurrence_timezone === null ? null : RecurringGoalCalendar::history($goal);
     }
 
     private function authorizeOwner(): User
@@ -262,7 +325,7 @@ new #[Title('Fitness goals')] class extends Component {
     {
         $goal = $this->authorizeOwner()->goals()->fitness()->findOrFail($goalId);
         Gate::authorize('view', $goal);
-        abort_if($goal->kind === 'custom', 404);
+        abort_if($goal->kind === 'custom' && $goal->recurrence_timezone === null, 404);
 
         return $goal;
     }
@@ -330,12 +393,14 @@ new #[Title('Fitness goals')] class extends Component {
     </div>
 
     <flux:error name="lifecycle" />
+    <flux:error name="checkIn" />
 
     <div class="grid min-w-0 gap-4 lg:grid-cols-2">
         @forelse ($this->goals as $goal)
             @include('fitness.goal-card', [
                 'goal' => $goal, 'units' => $this->preferences->measurement_system,
                 'analyticsVisible' => $this->analyticsVisible, 'progress' => $this->cardProgress[$goal->id] ?? null,
+                'goalClock' => $this->goalClock,
             ])
         @empty
             <flux:card class="flex flex-col items-start gap-2 lg:col-span-2">
@@ -362,19 +427,24 @@ new #[Title('Fitness goals')] class extends Component {
         </flux:modal>
     </div>
 
-    <flux:modal name="goal-target-history" class="w-full max-w-xl">
-        <flux:heading size="lg" level="2">{{ __('Target history') }}</flux:heading>
+    <flux:modal name="goal-target-history" class="w-[calc(100%-2rem)] min-w-0 max-w-xl p-4 sm:p-6"
+        x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'goal-history-heading')">
+        <flux:heading size="lg" level="2" id="goal-history-heading">{{ $this->historyGoal?->recurrence_timezone === null ? __('Target history') : __('Completion history') }}</flux:heading>
         @if ($this->historyGoal)
             <flux:text class="mt-1 wrap-anywhere">{{ $this->historyGoal->title }}</flux:text>
-            <ul class="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
-                @foreach ($this->targetHistory as $target)
-                    <li wire:key="target-{{ $target->id }}" class="flex flex-wrap items-baseline justify-between gap-2 py-3">
-                        <span class="text-sm font-medium">{{ FitnessGoalMeasurement::describe($target, $this->historyGoal->kind, $this->preferences->measurement_system) }}</span>
-                        <flux:text>{{ __('Effective :date', ['date' => DateDisplay::general($target->effective_from)]) }}</flux:text>
-                    </li>
-                @endforeach
-            </ul>
-            {{ $this->targetHistory->links(data: ['scrollTo' => false]) }}
+            @if ($this->historyGoal->recurrence_timezone !== null)
+                @include('fitness.goal-completion-history', ['goal' => $this->historyGoal, 'history' => $this->completionHistory])
+            @else
+                <ul class="mt-4 divide-y divide-zinc-200 dark:divide-white/10">
+                    @foreach ($this->targetHistory as $target)
+                        <li wire:key="target-{{ $target->id }}" class="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                            <span class="text-sm font-medium">{{ FitnessGoalMeasurement::describe($target, $this->historyGoal->kind, $this->preferences->measurement_system) }}</span>
+                            <flux:text>{{ __('Effective :date', ['date' => DateDisplay::general($target->effective_from)]) }}</flux:text>
+                        </li>
+                    @endforeach
+                </ul>
+                {{ $this->targetHistory->links(data: ['scrollTo' => false]) }}
+            @endif
         @endif
     </flux:modal>
 </div>

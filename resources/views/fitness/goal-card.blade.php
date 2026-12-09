@@ -9,7 +9,7 @@
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div class="flex min-w-0 flex-1 basis-36 flex-col gap-1">
             <flux:heading level="2" size="lg" class="leading-snug font-semibold wrap-anywhere">{{ $goal->title }}</flux:heading>
-            <flux:text class="text-zinc-600 dark:text-zinc-400">{{ __(Goal::KINDS[$goal->kind]) }}</flux:text>
+            <flux:text class="text-zinc-600 dark:text-zinc-400">{{ $goal->recurrence_timezone === null ? __(Goal::KINDS[$goal->kind]) : __('Recurring goal') }}</flux:text>
         </div>
         <flux:badge size="sm" rounded
             :color="match ($goal->status) {
@@ -27,7 +27,9 @@
         >{{ __(Goal::STATUSES[$goal->status]) }}</flux:badge>
     </div>
 
-    @if ($goal->kind !== 'custom')
+    @if ($goal->recurrence_timezone !== null && $goal->isEditable())
+        @include('fitness.recurring-goal-check-in')
+    @elseif ($goal->kind !== 'custom')
         <div class="flex min-w-0 flex-col gap-1 rounded-xl border border-zinc-200/70 border-s-2 border-s-emerald-500/50 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:border-s-emerald-400/35 dark:bg-white/5">
             <flux:text class="text-zinc-600 dark:text-zinc-400">{{ __('Current target') }}</flux:text>
             @if ($goal->effectiveTarget !== null)
@@ -64,14 +66,14 @@
         @endif
     </dl>
 
-    @if ($goal->isEditable() || $goal->kind !== 'custom' || $transitions !== [])
+    @if ($goal->isEditable() || $goal->kind !== 'custom' || $goal->recurrence_timezone !== null || $transitions !== [])
         <div class="mt-auto flex items-start justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-white/10">
             <div class="flex min-w-0 flex-wrap items-center gap-1">
                 @if ($goal->isEditable())
                     <flux:button wire:click="edit({{ $goal->id }})" variant="ghost" size="sm" icon="pencil-square">{{ __('Edit goal') }}</flux:button>
                 @endif
-                @if ($goal->kind !== 'custom')
-                    <flux:button wire:click="showHistory({{ $goal->id }})" variant="ghost" size="sm" icon="clock">{{ __('Target history') }}</flux:button>
+                @if ($goal->kind !== 'custom' || $goal->recurrence_timezone !== null)
+                    <flux:button wire:click="showHistory({{ $goal->id }})" variant="ghost" size="sm" icon="clock">{{ $goal->recurrence_timezone === null ? __('Target history') : __('Completion history') }}</flux:button>
                 @endif
             </div>
 

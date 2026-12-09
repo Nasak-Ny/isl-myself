@@ -83,6 +83,18 @@ class Goal extends Model
         return $this->hasMany(FitnessGoalTarget::class);
     }
 
+    /** @return HasMany<GoalScheduleWindow, $this> */
+    public function scheduleWindows(): HasMany
+    {
+        return $this->hasMany(GoalScheduleWindow::class);
+    }
+
+    /** @return HasMany<GoalPeriodCompletion, $this> */
+    public function periodCompletions(): HasMany
+    {
+        return $this->hasMany(GoalPeriodCompletion::class);
+    }
+
     /** @return BelongsTo<FitnessGoalTarget, $this> */
     public function effectiveTarget(): BelongsTo
     {
@@ -120,8 +132,8 @@ class Goal extends Model
     public function allowedTransitions(): array
     {
         return match ($this->status) {
-            'active' => ['paused', 'completed', 'archived'],
-            'paused' => ['active', 'completed', 'archived'],
+            'active' => $this->recurrence_timezone === null ? ['paused', 'completed', 'archived'] : ['paused', 'archived'],
+            'paused' => $this->recurrence_timezone === null ? ['active', 'completed', 'archived'] : ['active', 'archived'],
             'completed' => ['archived'],
             default => [],
         };

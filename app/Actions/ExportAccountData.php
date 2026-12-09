@@ -20,6 +20,7 @@ class ExportAccountData
         'goals_and_body_progress' => [
             'goals' => 'goals', 'target_revisions' => 'fitness_goal_targets', 'phases' => 'fitness_phases',
             'phase_goals' => 'fitness_phase_goal', 'measurements' => 'body_measurements',
+            'schedule_windows' => 'goal_schedule_windows', 'period_completions' => 'goal_period_completions',
         ],
         'workouts' => [
             'exercises' => 'exercises', 'exercise_muscles' => 'exercise_muscles', 'programs' => 'workout_programs',
@@ -37,6 +38,8 @@ class ExportAccountData
 
     private const PARENTS = [
         'fitness_goal_targets' => ['goal_id', 'goals'],
+        'goal_schedule_windows' => ['goal_id', 'goals'],
+        'goal_period_completions' => ['goal_id', 'goals'],
         'fitness_phase_goal' => ['fitness_phase_id', 'fitness_phases'],
         'exercise_muscles' => ['exercise_id', 'exercises'],
         'workout_program_days' => ['workout_program_id', 'workout_programs'],

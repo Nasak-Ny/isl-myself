@@ -5,12 +5,15 @@ namespace App\Actions;
 use App\Models\Goal;
 use App\Models\User;
 use App\Support\FeatureRegistry;
+use App\Support\RecurringGoalCalendar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class SaveFitnessGoal
 {
+    public function __construct(private ManageRecurringGoal $recurringGoals) {}
+
     /**
      * @param  array{title: string, notes: ?string, target_date: ?string}  $details
      * @param  array{comparison: string, target_value: string, target_upper_value: ?string}|null  $target
@@ -23,25 +26,43 @@ class SaveFitnessGoal
         array $details,
         ?array $target,
         string $today,
+        string $frequency = 'once',
+        ?int $scheduleVersion = null,
     ): void {
         if (! isset(Goal::KINDS[$kind]) || (($kind === 'custom') !== ($target === null))) {
             throw ValidationException::withMessages(['kind' => __('Choose a supported goal type and its required target.')]);
         }
 
-        DB::transaction(function () use ($user, $goalId, $kind, $startDate, $details, $target, $today): void {
+        $recurring = $frequency !== 'once';
+        if ($recurring && ($kind !== 'custom' || ! isset(RecurringGoalCalendar::FREQUENCIES[$frequency]))) {
+            throw ValidationException::withMessages(['frequency' => __('Choose a supported repeat schedule for a custom goal.')]);
+        }
+
+        DB::transaction(function () use ($user, $goalId, $kind, $startDate, $details, $target, $today, $recurring, $frequency, $scheduleVersion): void {
+            if ($recurring) {
+                $details['target_date'] = null;
+            }
+
             if ($goalId === null) {
                 Gate::forUser($user)->authorize('create', Goal::class);
 
+                $now = RecurringGoalCalendar::now();
+                $timezone = $recurring ? $user->preferences->timezone : null;
                 $goal = $user->goals()->make($details);
                 $goal->forceFill([
                     'domain_key' => FeatureRegistry::HEALTH_FITNESS,
                     'kind' => $kind,
                     'status' => 'active',
-                    'start_date' => $startDate,
+                    'start_date' => $timezone === null ? $startDate : $now->setTimezone($timezone)->toDateString(),
+                    'recurrence_timezone' => $timezone,
                 ])->save();
 
                 if ($target !== null) {
                     $goal->targets()->create([...$target, 'effective_from' => $startDate]);
+                }
+
+                if ($recurring) {
+                    $goal->scheduleWindows()->create(['frequency' => $frequency, 'paused' => false, 'starts_at' => $now]);
                 }
 
                 return;
@@ -58,7 +79,15 @@ class SaveFitnessGoal
                 throw ValidationException::withMessages(['kind' => __('The goal type is fixed after creation.')]);
             }
 
+            if (($goal->recurrence_timezone !== null) !== $recurring) {
+                throw ValidationException::withMessages(['frequency' => __('A goal stays one time or recurring after creation.')]);
+            }
+
             $goal->fill($details)->save();
+
+            if ($recurring) {
+                $this->recurringGoals->changeFrequency($goal, $frequency, $scheduleVersion);
+            }
 
             if ($target === null) {
                 return;
@@ -101,8 +130,13 @@ class SaveFitnessGoal
                 $goal->completed_at = now();
             }
 
+            if ($goal->recurrence_timezone !== null) {
+                $now = RecurringGoalCalendar::now();
+                $this->recurringGoals->changeStatus($goal, $status, $now);
+            }
+
             if ($status === 'archived') {
-                $goal->archived_at = now();
+                $goal->archived_at = $now ?? now();
             }
 
             $goal->save();
