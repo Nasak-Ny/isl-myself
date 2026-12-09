@@ -154,7 +154,8 @@ test('preferences can be saved and later edits preserve the selected timezone', 
         ->set('measurement_system', 'imperial')
         ->set('time_format', '24h')
         ->call('save')
-        ->assertHasNoErrors();
+        ->assertHasNoErrors()
+        ->assertSet('editorBaseline.values', ['timezone' => 'Asia/Tokyo', 'measurement_system' => 'imperial', 'time_format' => '24h']);
 
     $this->assertDatabaseHas('user_preferences', [
         'user_id' => $user->id,

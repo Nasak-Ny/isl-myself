@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -19,13 +20,22 @@ new #[Title('Account settings')] class extends Component {
     public string $name = '';
     public string $email = '';
 
+    #[Locked]
+    public int $ownerId;
+
+    #[Locked]
+    public bool $returnToVerification = false;
+
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        $this->name = Auth::user()->name;
-        $this->email = Auth::user()->email;
+        $user = Auth::user();
+        $this->ownerId = $user->id;
+        $this->name = $user->name;
+        $this->email = $user->email;
+        $this->returnToVerification = request()->query('from') === 'verification' && ! $user->hasVerifiedEmail();
     }
 
     /**
@@ -34,6 +44,7 @@ new #[Title('Account settings')] class extends Component {
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
+        abort_unless($user->id === $this->ownerId, 403);
 
         if (config('fortify.lowercase_usernames')) {
             $this->email = Str::lower($this->email);
@@ -54,6 +65,15 @@ new #[Title('Account settings')] class extends Component {
         }, attempts: 3);
         Auth::setUser($updated);
 
+        if ($this->returnToVerification) {
+            if ($updated->wasChanged('email')) {
+                Session::flash('status', 'verification-email-updated');
+            }
+            $this->redirectRoute('verification.notice');
+
+            return;
+        }
+
         Flux::toast(variant: 'success', text: __('Account updated.'));
     }
 
@@ -63,6 +83,7 @@ new #[Title('Account settings')] class extends Component {
     public function resendVerificationNotification(): void
     {
         $user = Auth::user();
+        abort_unless($user->id === $this->ownerId, 403);
 
         if ($user->hasVerifiedEmail()) {
             $this->redirectIntended(default: route('dashboard', absolute: false));
@@ -90,10 +111,10 @@ new #[Title('Account settings')] class extends Component {
 
     <x-pages::settings.layout :heading="__('Account')" :subheading="__('Update your name and email address')">
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+            <flux:input wire:model="name" :label="__('Name')" type="text" required :autofocus="! $returnToVerification" autocomplete="name" />
 
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                <flux:input wire:model="email" :label="__('Email')" type="email" required :autofocus="$returnToVerification" autocomplete="email" />
 
                 @if ($this->hasUnverifiedEmail)
                     <div>

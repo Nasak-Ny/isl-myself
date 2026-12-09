@@ -124,7 +124,12 @@
         </div>
 
         @if ($active && ! $stale)
-            <flux:button icon="plus" wire:click="openPicker" :disabled="$workout->exercises->count() >= WorkoutSession::MAX_EXERCISES" class="self-start">{{ __('Add exercise') }}</flux:button>
+            <div class="flex flex-wrap justify-between gap-2">
+                <flux:button icon="plus" wire:click="openPicker" :disabled="$workout->exercises->count() >= WorkoutSession::MAX_EXERCISES">{{ __('Add exercise') }}</flux:button>
+                @if ($workout->exercises->isNotEmpty())
+                    <flux:button variant="primary" icon="flag" wire:click="reviewWorkout('finish')" class="min-h-11">{{ __('Finish workout') }}</flux:button>
+                @endif
+            </div>
 
             <aside x-cloak x-show="remaining() > 0" class="pointer-events-none fixed inset-x-3 bottom-20 z-20 sm:inset-x-auto sm:right-6 sm:bottom-6">
                 <div class="pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-3 shadow-md dark:border-white/10 dark:bg-zinc-800">

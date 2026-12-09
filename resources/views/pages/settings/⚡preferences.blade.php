@@ -16,6 +16,9 @@ new #[Title('Preferences')] class extends Component {
     public string $measurement_system = '';
     public string $time_format = '';
 
+    #[Locked]
+    public ?array $editorBaseline = null;
+
     public function mount(): void
     {
         Gate::authorize('manage-personal-settings');
@@ -26,6 +29,7 @@ new #[Title('Preferences')] class extends Component {
         $this->timezone = $preferences->timezone;
         $this->measurement_system = $preferences->measurement_system;
         $this->time_format = $preferences->time_format;
+        $this->editorBaseline = ['values' => $this->only(['timezone', 'measurement_system', 'time_format'])];
     }
 
     public function save(): void
@@ -38,24 +42,32 @@ new #[Title('Preferences')] class extends Component {
         $user = Auth::user();
         $preferences = $user->preferences()->updateOrCreate([], $validated);
         $user->setRelation('preferences', $preferences);
+        $this->editorBaseline = ['values' => $validated];
 
         Flux::toast(variant: 'success', text: __('Preferences saved.'));
     }
 }; ?>
 
-<section class="w-full">
+<section class="w-full" x-data="workoutDraftGuard(null, [], { inline: true })"
+    x-on:submit.window="guardLanguageSwitch($event)">
     @include('partials.settings-heading')
 
     <x-pages::settings.layout :heading="__('Preferences')" :subheading="__('Choose your language, timezone, units, and time display.')">
-        <div class="mb-6 space-y-2">
-            <flux:heading>{{ __('Language') }}</flux:heading>
-            <x-language-switcher />
+        <div data-draft-editor wire:ignore.self x-bind:hidden="confirmation !== null" class="space-y-6">
+            <div class="space-y-2">
+                <flux:heading>{{ __('Language') }}</flux:heading>
+                <x-language-switcher />
+            </div>
+
+            <form wire:submit="save" class="space-y-6">
+                @include('partials.personal-preference-fields')
+
+                <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+            </form>
         </div>
-
-        <form wire:submit="save" class="space-y-6">
-            @include('partials.personal-preference-fields')
-
-            <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
-        </form>
+        @include('fitness.workout-draft-confirmation', [
+            'confirmationId' => 'discard-settings-preferences',
+            'confirmationMessage' => __('Switching languages will discard your unsaved choices.'),
+        ])
     </x-pages::settings.layout>
 </section>

@@ -1,4 +1,4 @@
-const editorSelector = ':is([data-program-form], [data-food-form])';
+const editorSelector = ':is([data-program-form], [data-food-form], [data-draft-modal])';
 
 function normalize(field, value, decimalFields) {
     if (value == null) return '';
@@ -36,6 +36,7 @@ document.addEventListener('alpine:init', () => {
         confirmation: null,
         closing: false,
         returnFocus: null,
+        submittingLanguage: false,
         editorScope: null,
 
         init() {
@@ -46,7 +47,9 @@ document.addEventListener('alpine:init', () => {
             const baseline = this.$wire.$get('editorBaseline');
             if (!baseline) return false;
 
-            const draft = this.$wire.$get(baseline.property);
+            const draft = baseline.property
+                ? this.$wire.$get(baseline.property)
+                : Object.fromEntries(Object.keys(baseline.values).map(field => [field, this.$wire.$get(field)]));
             const fieldsChanged = draftValuesChanged(baseline.values, draft, decimalFields, preserveWhitespace);
 
             if (fieldsChanged || baseline.property !== 'prescription') return fieldsChanged;
@@ -87,8 +90,8 @@ document.addEventListener('alpine:init', () => {
             this.confirmation = null;
             if (inline) {
                 this.$nextTick(() => {
-                    const form = this.editorScope.querySelector('[data-journal-editor]');
-                    (form?.contains(focus) ? focus : form?.querySelector('textarea'))?.focus();
+                    const editor = this.editorScope.querySelector('[data-journal-editor], [data-draft-editor]');
+                    (editor?.contains(focus) ? focus : editor?.querySelector('input, textarea, select'))?.focus();
                 });
                 return;
             }
@@ -110,6 +113,12 @@ document.addEventListener('alpine:init', () => {
         async finishClose(action, destination) {
             this.closing = true;
             try {
+                if (typeof action === 'function') {
+                    await action();
+                    if (this.confirmation) this.continueEditing();
+                    return;
+                }
+
                 await this.$wire[action]();
                 if (inline && !this.$wire.$get('editorBaseline')) this.confirmation = null;
                 if (destination && !this.$wire.$get('editorBaseline')) {
@@ -126,6 +135,27 @@ document.addEventListener('alpine:init', () => {
 
             if (this.confirmation?.label) dialog.setAttribute('aria-labelledby', this.confirmation.label);
             this.confirmation = null;
+        },
+
+        guardLanguageSwitch(event) {
+            const form = event.target;
+            const submitter = event.submitter;
+            if (!form.matches('[data-language-switcher]') || this.submittingLanguage) return;
+            if (submitter?.getAttribute('aria-pressed') === 'true') {
+                event.preventDefault();
+                return;
+            }
+            if (!this.isDirty()) return;
+
+            event.preventDefault();
+            this.requestDiscard(() => {
+                this.submittingLanguage = true;
+                try {
+                    form.requestSubmit(submitter ?? undefined);
+                } finally {
+                    this.submittingLanguage = false;
+                }
+            });
         },
 
         guardNavigation(event) {

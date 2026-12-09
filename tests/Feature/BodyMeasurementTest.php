@@ -38,11 +38,12 @@ test('recent records can be edited and selecting their day loads existing fields
     ]);
     $page = Livewire::actingAs($user)->test('pages::fitness.body-progress')->call('newMeasurement')
         ->set('measurementDate', '2026-06-01')->assertSet('editingMeasurementId', $old->id)
+        ->assertSet('editorBaseline.values', fn (array $values): bool => $values['values.weight_kg'] === '62' && $values['notes'] === '<b>Saved on day one</b>')
         ->assertSet('values.weight_kg', '62')->assertSet('values.neck_cm', '33.25')
         ->assertSet('notes', '<b>Saved on day one</b>')->assertSeeText('A saved record was loaded for this date. You can edit its measurements.')
         ->assertSeeHtml('wire:key="measurement-section-upper" open')
         ->set('values.waist_cm', '')->set('values.right_upper_arm_cm', '29.25')
-        ->call('saveMeasurement')->assertHasNoErrors();
+        ->call('saveMeasurement')->assertHasNoErrors()->assertSet('editorBaseline', null);
 
     expect($old->refresh()->waist_cm)->toBeNull()
         ->and($old->weight_kg)->toBe('62.00')

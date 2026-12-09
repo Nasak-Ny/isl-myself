@@ -1,12 +1,19 @@
 <x-layouts::auth :title="__('Email verification')">
     <div class="mt-4 flex flex-col gap-6">
-        <flux:text class="text-center">
-            {{ __('Please verify your email address by clicking on the link we just emailed to you.') }}
-        </flux:text>
+        <x-auth-header :title="__('Email verification')" :description="__('Verify your email address to continue.')" />
 
-        @if (session('status') == 'verification-link-sent')
-            <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
-                {{ __('A new verification link has been sent to the email address you provided during registration.') }}
+        <div class="space-y-2 text-center">
+            <p class="text-sm font-medium wrap-anywhere">{{ auth()->user()->getEmailForVerification() }}</p>
+            <flux:link :href="route('profile.edit', ['from' => 'verification'])">{{ __('Change email address') }}</flux:link>
+        </div>
+
+        @if (session('status') === 'verification-email-updated')
+            <flux:text role="status" class="text-center">
+                {{ __('Email address updated. Use Resend verification email to send a link to the new address.') }}
+            </flux:text>
+        @elseif (session('status') === 'verification-link-sent')
+            <flux:text role="status" class="text-center font-medium text-green-600 dark:text-green-400">
+                {{ __('A new verification link has been sent to your email address.') }}
             </flux:text>
         @endif
 

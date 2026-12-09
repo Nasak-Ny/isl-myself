@@ -30,11 +30,12 @@ test('an onboarded account can create multiple private custom goals and edit opt
 
     $page->call('newGoal')->set('title', 'Build consistency')->call('save')->assertHasNoErrors();
     $page->call('edit', $goal->id)
+        ->assertSet('editorBaseline.values.title', 'Walk most mornings')
         ->set('title', 'Walk before work')
         ->set('notes', '<b>Personal note</b>')
         ->set('startDate', '2026-05-01')
         ->set('targetDate', '2026-07-15')
-        ->call('save')->assertHasNoErrors();
+        ->call('save')->assertHasNoErrors()->assertSet('editorBaseline', null);
 
     $this->get(route('fitness.goals'))->assertOk()
         ->assertSeeText(['Walk before work', 'Build consistency', '01/06/2026', '15/07/2026'])

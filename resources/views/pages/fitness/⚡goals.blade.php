@@ -50,6 +50,9 @@ new #[Title('Fitness goals')] class extends Component {
     public mixed $targetValue = null;
     public mixed $targetUpperValue = null;
 
+    #[Locked]
+    public ?array $editorBaseline = null;
+
     public function mount(): void
     {
         Gate::authorize('viewAny', Goal::class);
@@ -118,7 +121,7 @@ new #[Title('Fitness goals')] class extends Component {
         $this->reset('editingGoalId', 'kind', 'title', 'notes', 'targetDate', 'comparison', 'targetValue', 'targetUpperValue');
         $this->startDate = $user->preferences->localDate()->toDateString();
         $this->formMeasurementSystem = $user->preferences->measurement_system;
-        Flux::modal('goal-form')->show();
+        $this->openGoalForm();
     }
 
     public function edit(int $goalId): void
@@ -140,7 +143,28 @@ new #[Title('Fitness goals')] class extends Component {
         $this->comparison = $target?->comparison ?? 'at_least';
         $this->targetValue = $target === null ? null : FitnessGoalMeasurement::forDisplay($target->target_value, $goal->kind, $units);
         $this->targetUpperValue = $target?->target_upper_value === null ? null : FitnessGoalMeasurement::forDisplay($target->target_upper_value, $goal->kind, $units);
+        $this->openGoalForm();
+    }
+
+    private function openGoalForm(): void
+    {
+        $this->editorBaseline = ['values' => [
+            'kind' => $this->kind,
+            'title' => $this->title,
+            'notes' => $this->notes,
+            'startDate' => $this->startDate,
+            'targetDate' => $this->targetDate,
+            ...($this->kind === 'custom' ? [] : ['comparison' => $this->comparison, 'targetValue' => $this->targetValue]),
+            ...($this->kind !== 'custom' && $this->comparison === 'range' ? ['targetUpperValue' => $this->targetUpperValue] : []),
+        ]];
         Flux::modal('goal-form')->show();
+    }
+
+    public function closeGoalForm(): void
+    {
+        $this->authorizeOwner();
+        $this->editorBaseline = null;
+        Flux::modal('goal-form')->close();
     }
 
     public function save(SaveFitnessGoal $action): void
@@ -193,7 +217,7 @@ new #[Title('Fitness goals')] class extends Component {
             $this->filter('active');
         }
 
-        Flux::modal('goal-form')->close();
+        $this->closeGoalForm();
         Flux::toast(variant: 'success', text: __('Goal saved.'));
     }
 
@@ -323,9 +347,20 @@ new #[Title('Fitness goals')] class extends Component {
 
     {{ $this->goals->links(data: ['scrollTo' => false]) }}
 
-    <flux:modal name="goal-form" class="w-full max-w-xl">
-        @include('fitness.goal-form')
-    </flux:modal>
+    <div x-data="workoutDraftGuard('closeGoalForm', ['targetValue', 'targetUpperValue'])"
+        x-on:close.capture="handleEditorClose($event)" x-on:livewire:navigate.window="guardNavigation($event)" x-on:beforeunload.window="guardUnload($event)">
+        <flux:modal name="goal-form" :closable="false" :dismissible="false" :escapable="false" data-draft-modal
+            x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'goal-form-heading')"
+            x-on:keydown.escape.stop.prevent="if (!closing) confirmation ? continueEditing() : requestDiscard()"
+            class="w-[calc(100%-2rem)] min-w-0 max-w-xl p-4 sm:p-6">
+            @if ($editorBaseline !== null)
+                <div wire:ignore.self x-bind:hidden="confirmation !== null">
+                    @include('fitness.goal-form')
+                </div>
+                @include('fitness.workout-draft-confirmation', ['confirmationId' => 'discard-goal'])
+            @endif
+        </flux:modal>
+    </div>
 
     <flux:modal name="goal-target-history" class="w-full max-w-xl">
         <flux:heading size="lg" level="2">{{ __('Target history') }}</flux:heading>

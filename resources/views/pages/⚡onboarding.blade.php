@@ -29,6 +29,9 @@ new #[Layout('layouts::onboarding'), Title('Set up your account')] class extends
     public string $measurement_system = '';
     public string $time_format = '';
 
+    #[Locked]
+    public ?array $editorBaseline = null;
+
     public function mount(): void
     {
         Gate::authorize('manage-personal-settings');
@@ -145,6 +148,7 @@ new #[Layout('layouts::onboarding'), Title('Set up your account')] class extends
     private function loadStep(User $user): void
     {
         $this->step = $user->currentOnboardingStep();
+        $this->editorBaseline = null;
         $this->resetValidation();
         $this->reset(['display_name', 'date_of_birth', 'gender', 'timezone', 'measurement_system', 'time_format']);
 
@@ -156,11 +160,13 @@ new #[Layout('layouts::onboarding'), Title('Set up your account')] class extends
             $this->timezone = $user->preferences->timezone;
             $this->measurement_system = $user->preferences->measurement_system;
             $this->time_format = $user->preferences->time_format;
+            $this->editorBaseline = ['values' => $this->only(['timezone', 'measurement_system', 'time_format'])];
         }
     }
 }; ?>
 
-<section class="min-w-0 space-y-6">
+<section class="min-w-0 space-y-6" x-data="workoutDraftGuard(null, [], { inline: true })"
+    x-on:submit.window="guardLanguageSwitch($event)">
     <div class="space-y-2">
         <flux:text>{{ __('Step :step of :total', ['step' => $step, 'total' => 4]) }}</flux:text>
         <div
@@ -178,44 +184,50 @@ new #[Layout('layouts::onboarding'), Title('Set up your account')] class extends
     </div>
 
     @if ($step < 4)
-        @if ($step === 3)
-            <div class="space-y-2">
-                <flux:heading size="xl" level="1">{{ __('Preferences') }}</flux:heading>
-                <x-language-switcher />
-            </div>
-        @endif
+        <div data-draft-editor wire:ignore.self x-bind:hidden="confirmation !== null" class="space-y-6">
+            @if ($step === 3)
+                <div class="space-y-2">
+                    <flux:heading size="xl" level="1">{{ __('Preferences') }}</flux:heading>
+                    <x-language-switcher />
+                </div>
+            @endif
 
-        <form wire:submit="continueSetup" wire:key="onboarding-form-{{ $step }}" class="space-y-6">
-            @switch($step)
-                @case(1)
-                    <div class="space-y-3">
-                        <flux:heading size="xl" level="1">{{ __('Welcome to ISL MYself') }}</flux:heading>
-                        <flux:text>{{ __('I Sror Lanh Myself means I Love Myself.') }}</flux:text>
-                        <flux:text>{{ __('This is your private space to organize the parts of life that matter to you. Start by choosing how the app should feel for you.') }}</flux:text>
-                    </div>
-                    @break
-                @case(2)
-                    <div class="space-y-2">
-                        <flux:heading size="xl" level="1">{{ __('Personal profile') }}</flux:heading>
-                        <flux:text>{{ __('These details are private. You can leave any field blank.') }}</flux:text>
-                    </div>
-                    @include('partials.personal-profile-fields')
-                    @break
-                @case(3)
-                    @include('partials.personal-preference-fields')
-                    @break
-            @endswitch
+            <form wire:submit="continueSetup" wire:key="onboarding-form-{{ $step }}" class="space-y-6">
+                @switch($step)
+                    @case(1)
+                        <div class="space-y-3">
+                            <flux:heading size="xl" level="1">{{ __('Welcome to ISL MYself') }}</flux:heading>
+                            <flux:text>{{ __('I Sror Lanh Myself means I Love Myself.') }}</flux:text>
+                            <flux:text>{{ __('This is your private space to organize the parts of life that matter to you. Start by choosing how the app should feel for you.') }}</flux:text>
+                        </div>
+                        @break
+                    @case(2)
+                        <div class="space-y-2">
+                            <flux:heading size="xl" level="1">{{ __('Personal profile') }}</flux:heading>
+                            <flux:text>{{ __('These details are private. You can leave any field blank.') }}</flux:text>
+                        </div>
+                        @include('partials.personal-profile-fields')
+                        @break
+                    @case(3)
+                        @include('partials.personal-preference-fields')
+                        @break
+                @endswitch
 
-            <div class="flex flex-wrap items-center gap-2">
-                @if ($step > 1)
-                    <flux:button type="button" wire:click="back" wire:loading.attr="disabled">{{ __('Back') }}</flux:button>
-                    <flux:button type="button" variant="ghost" wire:click="skipStep" wire:loading.attr="disabled">{{ __('Skip this step') }}</flux:button>
-                @endif
-                <flux:button variant="primary" type="submit">{{ $step === 1 ? __('Begin setup') : __('Continue') }}</flux:button>
-            </div>
-        </form>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($step > 1)
+                        <flux:button type="button" wire:click="back" wire:loading.attr="disabled">{{ __('Back') }}</flux:button>
+                        <flux:button type="button" variant="ghost" wire:click="skipStep" wire:loading.attr="disabled">{{ __('Skip this step') }}</flux:button>
+                    @endif
+                    <flux:button variant="primary" type="submit">{{ $step === 1 ? __('Begin setup') : __('Continue') }}</flux:button>
+                </div>
+            </form>
 
-        <flux:button type="button" variant="ghost" wire:click="skipSetup" wire:loading.attr="disabled">{{ __('Skip setup') }}</flux:button>
+            <flux:button type="button" variant="ghost" wire:click="skipSetup" wire:loading.attr="disabled">{{ __('Skip setup') }}</flux:button>
+        </div>
+        @include('fitness.workout-draft-confirmation', [
+            'confirmationId' => 'discard-onboarding-preferences',
+            'confirmationMessage' => __('Switching languages will discard your unsaved choices.'),
+        ])
     @else
         @php($user = auth()->user()->load(['profile', 'preferences']))
 

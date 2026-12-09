@@ -329,14 +329,18 @@ test('exercise removal rejects foreign IDs, unrequested confirmation, stale revi
 test('the active header and finish review receive the same clock anchored to server time', function () {
     $this->freezeSecond();
     $workout = WorkoutSession::factory()->create(['started_at' => now()->subSeconds(32)]);
+    WorkoutSessionExercise::factory()->for($workout)->create();
     $timer = 'x-text="elapsed()"';
     $page = Livewire::actingAs($workout->user)->test('pages::fitness.workout-session', ['session' => $workout->id])
         ->assertSet('startedAt', $workout->started_at->getTimestamp())
         ->assertSet('serverClock', now()->getTimestampMs())->assertSeeHtml($timer)->assertSee('0:00:32');
+    $finishAction = 'wire:click="reviewWorkout(\'finish\')"';
+    expect(substr_count($page->html(), $finishAction))->toBe(2);
     $this->travel(6)->seconds();
     $page->call('reviewWorkout', 'finish')->assertSet('serverClock', now()->getTimestampMs())->assertSee('0:00:38');
     expect(substr_count($page->html(), $timer))->toBe(2);
-    $page->call('reviewWorkout', 'cancel')->call('confirmEnd')->assertDontSeeHtml($timer)->assertSee('0:00:38');
+    $page->call('reviewWorkout', 'cancel')->call('confirmEnd')->assertDontSeeHtml($timer)
+        ->assertDontSeeHtml($finishAction)->assertSee('0:00:38');
     $this->travel(1)->minutes();
     expect($workout->fresh()->elapsedSeconds())->toBe(38);
 });

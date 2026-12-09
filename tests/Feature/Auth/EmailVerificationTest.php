@@ -4,7 +4,9 @@ use App\Models\User;
 use App\Support\AccountEligibility;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
 use Livewire\Livewire;
@@ -18,7 +20,28 @@ test('email verification screen can be rendered', function () {
 
     $response = $this->actingAs($user)->get(route('verification.notice'));
 
-    $response->assertOk();
+    $response->assertOk()->assertSeeText($user->email)->assertSee(route('profile.edit', ['from' => 'verification']));
+});
+
+test('an unverified account can correct its email and return to the verification flow', function () {
+    Notification::fake();
+    $user = User::factory()->unverified()->create();
+    $oldLink = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+    $this->actingAs($user)->get(route('profile.edit', ['from' => 'verification']))->assertOk();
+
+    Livewire::withQueryParams(['from' => 'verification'])->test('pages::settings.profile')
+        ->set('email', 'not-an-email')->call('updateProfileInformation')->assertHasErrors(['email'])
+        ->set('email', 'corrected@example.test')->call('updateProfileInformation')->assertHasNoErrors()
+        ->assertRedirect(route('verification.notice'));
+    Notification::assertNothingSent();
+
+    $user->refresh();
+    expect($user->email)->toBe('corrected@example.test');
+    expect($user->email_verified_at)->toBeNull();
+    $this->get(route('verification.notice'))->assertOk()->assertSeeText('corrected@example.test');
+    $this->get($oldLink)->assertForbidden();
+    $this->post(route('verification.send'))->assertRedirect();
+    Notification::assertSentTo($user, VerifyEmail::class, fn (VerifyEmail $notification, array $channels, User $recipient): bool => $recipient->email === 'corrected@example.test');
 });
 
 test('unverified users are redirected to the email verification prompt', function () {

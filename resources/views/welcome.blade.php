@@ -26,7 +26,7 @@
 
                 <nav aria-label="{{ __('Account') }}" class="flex flex-wrap gap-3">
                     @auth
-                        <flux:button variant="primary" :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:button>
+                        <flux:button variant="primary" :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:button>
                     @else
                         <flux:button variant="primary" :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:button>
 

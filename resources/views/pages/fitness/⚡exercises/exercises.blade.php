@@ -1,6 +1,6 @@
 <section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
     <flux:breadcrumbs>
-        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item>{{ __('Exercise Library') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>

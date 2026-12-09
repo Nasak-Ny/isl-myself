@@ -242,7 +242,8 @@ test('switching language on preferences keeps progress and localizes the next Li
     $this->get(route('onboarding.index'))->assertSeeHtml('<html lang="km"');
 
     Livewire::test('pages::onboarding')->assertSet('step', 3)
-        ->call('continueSetup')->assertSet('step', 4)
+        ->assertSet('editorBaseline.values.timezone', 'Asia/Phnom_Penh')
+        ->call('continueSetup')->assertSet('step', 4)->assertSet('editorBaseline', null)
         ->assertSee('សូមស្វាគមន៍ Dara');
     expect($user->fresh()->locale)->toBe('km');
 });

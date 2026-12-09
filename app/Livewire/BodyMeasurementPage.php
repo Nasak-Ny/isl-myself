@@ -38,6 +38,10 @@ abstract class BodyMeasurementPage extends Component
     #[Locked]
     public int $draftVersion = 0;
 
+    /** @var array{values: array<string, string|null>}|null */
+    #[Locked]
+    public ?array $editorBaseline = null;
+
     public mixed $measurementDate = null;
 
     public mixed $notes = null;
@@ -115,6 +119,8 @@ abstract class BodyMeasurementPage extends Component
     {
         $this->authorizeOwner();
         $this->formOpen = false;
+        $this->editorBaseline = null;
+        Flux::modal('body-measurement-form')->close();
     }
 
     public function saveMeasurement(SaveBodyMeasurement $action): void
@@ -144,9 +150,8 @@ abstract class BodyMeasurementPage extends Component
             $this->editingMeasurementId, $this->measurementSnapshot,
         );
 
-        $this->formOpen = false;
+        $this->closeMeasurement();
         $this->refreshMeasurements();
-        Flux::modal('body-measurement-form')->close();
         Flux::toast(variant: 'success', text: __('Measurements saved.'));
     }
 
@@ -168,12 +173,15 @@ abstract class BodyMeasurementPage extends Component
         $this->measurementSnapshot = $measurement?->snapshot();
         $this->notes = $measurement?->notes;
         $this->values = [];
+        $baseline = ['notes' => $this->notes];
         foreach (array_keys(BodyMeasurement::labels()) as $field) {
             $value = $measurement?->getAttribute($field);
             $this->values[$field] = $value === null ? null : FitnessMeasurementUnits::forDisplay(
                 $value, BodyMeasurement::quantity($field), $this->formSystem, BodyMeasurement::bounds($field),
             );
+            $baseline['values.'.$field] = $this->values[$field];
         }
+        $this->editorBaseline = ['values' => $baseline];
         $this->draftVersion++;
     }
 

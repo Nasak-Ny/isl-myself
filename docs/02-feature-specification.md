@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.24 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, and Privacy & Eligibility.
+Version: 0.25 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, Privacy & Eligibility, and Product Review & Polish.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-009 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-010 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -831,3 +831,18 @@ These are proposed operating limits. The owner must approve the periods, secure 
 **Public-release blockers.** Approve both draft policies with the owner and an appropriate legal reviewer. Complete native-speaker Khmer review. Publish and rehearse the verified exception process, approve and configure the retention schedule, and demonstrate deletion-safe restoration in the intended deployment environment. Existing production authentication and hosting prerequisites also apply.
 
 **Verification.** The asset build, Pint, PHPStan, and `git diff --check` passed. The focused suite passed 160 Pest tests with 1,307 assertions on isolated SQLite. Disposable MariaDB 10.4.32 applied the 31 baseline migrations, preserved a pre-existing account with null values after migration 32, and recorded current acknowledgements for both a new and existing account through Chromium. Chromium verified policy links, registration validation, and the existing-account prompt, including desktop English light and 360 px Khmer dark layouts. The full regression suite remains for hosted CI.
+
+### P5-010 — Product Review & Polish
+
+**Dashboard layout.** Life Domains and Workouts span the full width. Quick Access and Daily Journal sit side by side on desktop and stack on mobile. Nutrition and Goals stack independently from Body Progress, Phases, and Fitness Profile on the shared fitness overview. A single visible column fills the available width. Hosted CI passed the dashboard layout change.
+
+**Final review.** The review covered workspace navigation, registration, onboarding, workout and nutrition logging, goals, body progress, journal, settings, and Administration. It found no high-severity usage blocker. The selected findings concerned unguarded drafts, email verification recovery, the location of the workout finish action, and inconsistent naming for the main workspace.
+
+- Body Progress and Fitness Goals use the existing draft confirmation for meaningful unsaved edits. Changing a measurement date also checks the draft before loading readings for the new date. Continue editing retains the original date and draft. Confirming the date change loads the selected date and refreshes the baseline.
+- Onboarding and Preferences use the same confirmation before switching languages with unsaved choices. The user can continue editing or explicitly discard the choices and switch.
+- The verification page displays the current email and links to the existing Account editor. Saving from that flow returns to verification. A changed address stays unverified, and the existing resend action sends its link under Fortify's throttling.
+- An active workout with exercises has a Finish workout action above and below the exercise list. Both use the same review and completion checks. Navigation uses **Overview** for the main workspace while preserving the existing destination.
+
+**Deferred improvements.** Add a Food Diary path for creating a missing food and returning to the original date and meal. Replace the native reopen-set confirmation with the shared Flux dialog. Public deployment prerequisites remain open.
+
+**Closeout.** P5-010 is complete for local development. The focused suite passed 333 Pest tests with 2,521 assertions. The asset build, Pint, PHPStan, and `git diff --check` passed. Chromium verified clean and dirty modal dismissal, measurement date confirmation and focus restoration, keeping a draft or explicitly discarding it when prompted to switch languages, email correction and resend, and completing a workout through the footer at 360 px with the rest timer visible. The targeted review covered desktop light and mobile system dark, including switching the onboarding and settings forms to Khmer. The full regression suite remains for hosted CI.

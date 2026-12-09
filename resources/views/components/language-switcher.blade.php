@@ -1,4 +1,4 @@
-<form method="POST" action="{{ route('locale.update') }}" {{ $attributes->class('min-w-0') }}>
+<form method="POST" action="{{ route('locale.update') }}" data-language-switcher {{ $attributes->class('min-w-0') }}>
     @csrf
 
     <div role="group" aria-label="{{ __('Language') }}" class="flex flex-wrap gap-1">

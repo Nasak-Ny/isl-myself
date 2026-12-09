@@ -3,7 +3,7 @@
     x-on:livewire:navigate.window="guardNavigation($event)"
     x-on:beforeunload.window="guardUnload($event)">
     <flux:breadcrumbs class="flex-wrap">
-        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Dashboard') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item aria-current="page">{{ __('Workout Programs') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
