@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Goal;
 use App\Models\User;
 use App\Support\FeatureRegistry;
+use App\Support\OnboardingStep;
 use Illuminate\Auth\Access\Response;
 
 class GoalPolicy
@@ -24,6 +25,11 @@ class GoalPolicy
     public function create(User $user): bool
     {
         return $this->viewAny($user);
+    }
+
+    public function createDuringOnboarding(User $user): bool
+    {
+        return OnboardingStep::Goal->permitsRecording($user);
     }
 
     public function update(User $user, Goal $goal): Response

@@ -2,7 +2,6 @@
 
 use App\Actions\ManageRecurringGoal;
 use App\Actions\SaveFitnessGoal;
-use App\Models\FitnessGoalTarget;
 use App\Models\Goal;
 use App\Models\User;
 use App\Models\UserPreference;
@@ -224,7 +223,7 @@ new #[Title('Fitness goals')] class extends Component {
         }
 
         $rules = [
-            'title' => ['required', 'string', 'max:120'],
+            'title' => Goal::titleRules(),
             'notes' => ['nullable', 'string', 'max:2000'],
             'kind' => ['required', 'string', Rule::in($goal === null ? array_keys(Goal::KINDS) : [$goal->kind])],
             'frequency' => ['required', 'string', Rule::in($frequencies)],
@@ -253,11 +252,15 @@ new #[Title('Fitness goals')] class extends Component {
             throw ValidationException::withMessages(['goal' => __('Your measurement units changed. Reload this page before saving.')]);
         }
 
+        $target = $kind === 'custom' ? null : FitnessGoalMeasurement::validateTarget(
+            $kind, $this->formMeasurementSystem, $this->comparison, $this->targetValue, $this->targetUpperValue,
+        );
+
         $action->execute($user, $goal?->id, $kind, $startDate, [
             'title' => trim($details['title']),
             'notes' => filled($details['notes']) ? trim($details['notes']) : null,
             'target_date' => filled($deadline) ? $deadline : null,
-        ], $kind === 'custom' ? null : $this->validatedTarget($kind), $today, $frequency, $this->scheduleVersion);
+        ], $target, $today, $frequency, $this->scheduleVersion);
 
         if ($goal === null) {
             $this->filter('active');
@@ -330,33 +333,6 @@ new #[Title('Fitness goals')] class extends Component {
         return $goal;
     }
 
-    /** @return array{comparison: string, target_value: string, target_upper_value: ?string} */
-    private function validatedTarget(string $kind): array
-    {
-        $units = $this->formMeasurementSystem;
-        $decimalPlaces = $units === 'imperial' ? 3 : 2;
-        $numberRules = ['bail', 'required', 'numeric', 'decimal:0,'.$decimalPlaces];
-        $values = $this->validate([
-            'comparison' => ['required', 'string', Rule::in(array_keys(FitnessGoalTarget::COMPARISONS))],
-            'targetValue' => $numberRules,
-            'targetUpperValue' => $this->comparison === 'range' ? $numberRules : ['exclude'],
-        ], attributes: [
-            'comparison' => __('Target condition'),
-            'targetValue' => $this->comparison === 'range' ? __('Lower target') : __('Target value'),
-            'targetUpperValue' => __('Upper target'),
-        ]);
-
-        $value = FitnessGoalMeasurement::forStorage((string) $values['targetValue'], $kind, $units, 'targetValue');
-        $upper = $values['comparison'] === 'range'
-            ? FitnessGoalMeasurement::forStorage((string) $values['targetUpperValue'], $kind, $units, 'targetUpperValue')
-            : null;
-
-        if ($upper !== null && $upper <= $value) {
-            throw ValidationException::withMessages(['targetUpperValue' => __('The upper target must be greater than the lower target at saved precision.')]);
-        }
-
-        return ['comparison' => $values['comparison'], 'target_value' => $value, 'target_upper_value' => $upper];
-    }
 }; ?>
 
 @use('App\Support\DateDisplay')

@@ -16,10 +16,10 @@ test('new and existing incomplete accounts enter the wizard from the dashboard',
     $existing = User::factory()->create(['onboarding_step' => 3]);
 
     $this->actingAs($newUser)->get(route('dashboard'))->assertRedirect(route('onboarding.index'));
-    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 1 of 4');
+    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 1 of 7');
 
     $this->actingAs($existing)->get(route('dashboard'))->assertRedirect(route('onboarding.index'));
-    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 3 of 4');
+    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 3 of 7');
     $this->get(route('profile.edit'))->assertOk();
     $this->get(route('preferences.edit'))->assertOk();
 });
@@ -50,7 +50,7 @@ test('steps advance and backtracking reloads saved information after a new sign-
     $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])
         ->assertRedirect(route('dashboard', absolute: false));
     $this->get(route('dashboard'))->assertRedirect(route('onboarding.index'));
-    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 2 of 4')->assertSee('Saved name');
+    $this->get(route('onboarding.index'))->assertOk()->assertSee('Step 2 of 7')->assertSee('Saved name');
 });
 
 test('the optional profile accepts either supported gender or an unset value and preserves biography', function (?string $gender) {
@@ -109,7 +109,8 @@ test('saved preferences are prefilled and the summary displays the saved choices
         ->assertSet('timezone', 'UTC')
         ->assertSet('time_format', '24h')
         ->set('measurement_system', 'imperial')
-        ->call('continueSetup')->assertSet('step', 4)
+        ->call('continueSetup')->assertSet('step', 5)
+        ->call('skipStep')->call('skipStep')->call('skipStep')->assertSet('step', 4)
         ->assertSee('Welcome, Account Fallback')
         ->assertSee('UTC')
         ->assertSee('Imperial (lb, ft, in, mi)')
@@ -130,7 +131,8 @@ test('skipping optional steps discards invalid drafts and preserves saved values
         ->call('skipStep')->assertSet('step', 3)
         ->assertSet('timezone', 'Asia/Phnom_Penh')
         ->set('timezone', 'Invalid/Unsaved')
-        ->call('skipStep')->assertSet('step', 4)
+        ->call('skipStep')->assertSet('step', 5)
+        ->call('skipStep')->call('skipStep')->call('skipStep')->assertSet('step', 4)
         ->assertSee('Welcome, Already saved')
         ->assertSee('Asia/Phnom_Penh')
         ->assertSee('Metric (kg, cm, km)')
@@ -165,6 +167,9 @@ test('completion requires the final step and repeated submissions keep its origi
 
     $wizard = Livewire::test('pages::onboarding')
         ->call('continueSetup')
+        ->call('skipStep')
+        ->call('skipStep')
+        ->call('skipStep')
         ->call('skipStep')
         ->call('skipStep')
         ->call('complete')->assertRedirect(route('dashboard'));
@@ -235,7 +240,7 @@ test('onboarding respects the local-only verification bypass', function () {
 test('switching language on preferences keeps progress and localizes the next Livewire step', function () {
     $user = User::factory()->create(['onboarding_step' => 3, 'name' => 'Dara', 'locale' => 'en']);
     $this->actingAs($user);
-    $this->get(route('onboarding.index'))->assertSee('Step 3 of 4');
+    $this->get(route('onboarding.index'))->assertSee('Step 3 of 7');
 
     $this->from(route('onboarding.index'))->post(route('locale.update'), ['locale' => 'km'])
         ->assertRedirect(route('onboarding.index'));
@@ -243,7 +248,8 @@ test('switching language on preferences keeps progress and localizes the next Li
 
     Livewire::test('pages::onboarding')->assertSet('step', 3)
         ->assertSet('editorBaseline.values.timezone', 'Asia/Phnom_Penh')
-        ->call('continueSetup')->assertSet('step', 4)->assertSet('editorBaseline', null)
+        ->call('continueSetup')->assertSet('step', 5)->assertSee('ជ្រើសរើសមុខងាររបស់អ្នក')
+        ->call('skipStep')->call('skipStep')->call('skipStep')->assertSet('step', 4)->assertSet('editorBaseline', null)
         ->assertSee('សូមស្វាគមន៍ Dara');
     expect($user->fresh()->locale)->toBe('km');
 });

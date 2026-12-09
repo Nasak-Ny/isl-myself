@@ -23,10 +23,42 @@ class SaveBodyMeasurement
         ?int $measurementId = null,
         ?string $snapshot = null,
     ): void {
+        $this->save($user, $date, $system, $values, $notes, $measurementId, $snapshot, baseline: false);
+    }
+
+    /** @param array<string, string|null> $values */
+    public function createDuringOnboarding(User $user, string $date, string $system, array $values): void
+    {
+        $this->save($user, $date, $system, $values, null, null, null, baseline: true);
+    }
+
+    /** @param array<string, string|null> $values */
+    private function save(
+        User $user,
+        string $date,
+        string $system,
+        array $values,
+        ?string $notes,
+        ?int $measurementId,
+        ?string $snapshot,
+        bool $baseline,
+    ): void {
         try {
-            DB::transaction(function () use ($user, $date, $system, $values, $notes, $measurementId, $snapshot): void {
+            DB::transaction(function () use ($user, $date, $system, $values, $notes, $measurementId, $snapshot, $baseline): void {
                 $owner = User::query()->lockForUpdate()->findOrFail($user->id);
-                Gate::forUser($owner)->authorize('viewAny', BodyMeasurement::class);
+                $gate = Gate::forUser($owner);
+                if ($baseline) {
+                    $gate->authorize('createDuringOnboarding', BodyMeasurement::class);
+
+                    if ($owner->bodyMeasurements()->exists()) {
+                        return;
+                    }
+                } else {
+                    $gate->authorize('viewAny', BodyMeasurement::class);
+                    if ($measurementId === null) {
+                        $gate->authorize('create', BodyMeasurement::class);
+                    }
+                }
                 $preferences = $owner->preferences()->lockForUpdate()->first() ?? new UserPreference;
                 $measurement = $measurementId === null
                     ? $this->newRecord($owner, $date, $preferences)
@@ -62,8 +94,6 @@ class SaveBodyMeasurement
 
     private function newRecord(User $owner, string $date, UserPreference $preferences): BodyMeasurement
     {
-        Gate::forUser($owner)->authorize('create', BodyMeasurement::class);
-
         if ($owner->bodyMeasurements()->onDate($date)->exists()) {
             throw $this->duplicateDate();
         }

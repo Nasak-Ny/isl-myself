@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\AccountEligibility;
 use App\Support\AdminCapability;
+use App\Support\OnboardingStep;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -50,9 +51,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
-    public const FIRST_ONBOARDING_STEP = 1;
+    public const FIRST_ONBOARDING_STEP = OnboardingStep::Welcome->value;
 
-    public const FINAL_ONBOARDING_STEP = 4;
+    public const FINAL_ONBOARDING_STEP = OnboardingStep::Summary->value;
 
     protected $attributes = [
         'onboarding_step' => self::FIRST_ONBOARDING_STEP,
@@ -85,7 +86,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function currentOnboardingStep(): int
     {
-        return max(self::FIRST_ONBOARDING_STEP, min(self::FINAL_ONBOARDING_STEP, $this->onboarding_step));
+        return OnboardingStep::tryFrom($this->onboarding_step)->value
+            ?? ($this->onboarding_step < self::FIRST_ONBOARDING_STEP ? self::FIRST_ONBOARDING_STEP : self::FINAL_ONBOARDING_STEP);
     }
 
     public function preferredLocale(): ?string

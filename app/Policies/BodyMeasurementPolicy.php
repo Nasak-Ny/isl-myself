@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\BodyMeasurement;
 use App\Models\User;
+use App\Support\OnboardingStep;
 use Illuminate\Auth\Access\Response;
 
 class BodyMeasurementPolicy
@@ -23,6 +24,11 @@ class BodyMeasurementPolicy
     public function create(User $user): bool
     {
         return $this->viewAny($user);
+    }
+
+    public function createDuringOnboarding(User $user): bool
+    {
+        return OnboardingStep::Measurements->permitsRecording($user);
     }
 
     public function update(User $user, BodyMeasurement $bodyMeasurement): Response

@@ -1506,5 +1506,22 @@
     "Choose a supported repeat schedule for a custom goal.": "ជ្រើសរើសកាលវិភាគធ្វើឡើងវិញដែលមានសម្រាប់គោលដៅផ្ទាល់ខ្លួន។",
     "A goal stays one time or recurring after creation.": "មិនអាចប្តូររវាងគោលដៅម្តង និងគោលដៅធ្វើឡើងវិញ បន្ទាប់ពីបង្កើតរួចទេ។",
     "The schedule changed. Reopen this goal before editing.": "កាលវិភាគបានផ្លាស់ប្តូរ។ សូមបើកគោលដៅនេះម្តងទៀតមុននឹងកែប្រែ។",
-    "This check-in changed. Review the current period and try again.": "កំណត់ត្រានេះបានផ្លាស់ប្តូរ។ សូមពិនិត្យរយៈពេលបច្ចុប្បន្ន ហើយព្យាយាមម្តងទៀត។"
+    "This check-in changed. Review the current period and try again.": "កំណត់ត្រានេះបានផ្លាស់ប្តូរ។ សូមពិនិត្យរយៈពេលបច្ចុប្បន្ន ហើយព្យាយាមម្តងទៀត។",
+    "Choose your modules": "ជ្រើសរើសមុខងាររបស់អ្នក",
+    "Show the features you want in your workspace. Hiding a feature keeps its data.": "បង្ហាញមុខងារដែលអ្នកចង់ប្រើក្នុងកន្លែងធ្វើការរបស់អ្នក។ ការលាក់មុខងារនឹងរក្សាទុកទិន្នន័យរបស់វា។",
+    "Modules in this group appear when the workspace is shown.": "មុខងារក្នុងក្រុមនេះបង្ហាញនៅពេលបើកបង្ហាញកន្លែងធ្វើការ។",
+    "Module visibility": "ការបង្ហាញមុខងារ",
+    "Set an initial fitness goal": "កំណត់គោលដៅសម្បទាដំបូង",
+    "You can skip this step and set a goal later.": "អ្នកអាចរំលងជំហាននេះ ហើយកំណត់គោលដៅនៅពេលក្រោយ។",
+    "Your existing goal is saved.": "គោលដៅដែលមានស្រាប់របស់អ្នកបានរក្សាទុក។",
+    "Record baseline measurements": "កត់ត្រាការវាស់រាងកាយដំបូង",
+    "You can enter your weight, waist measurement, or both. You can also skip this step.": "អ្នកអាចបញ្ចូលទម្ងន់ ទំហំចង្កេះ ឬទាំងពីរ។ អ្នកក៏អាចរំលងជំហាននេះបានដែរ។",
+    "Your existing measurements are saved.": "ការវាស់រាងកាយដែលមានស្រាប់របស់អ្នកបានរក្សាទុក។",
+    "Measurement date: :date": "ថ្ងៃវាស់៖ :date",
+    "You can change your preferences and modules later in Settings.": "អ្នកអាចកែចំណូលចិត្ត និងមុខងាររបស់អ្នកនៅពេលក្រោយក្នុងការកំណត់។",
+    "Visible modules": "មុខងារដែលបង្ហាញ",
+    "No modules selected.": "មិនបានជ្រើសមុខងារណាមួយទេ។",
+    "No goal added during setup.": "មិនបានបន្ថែមគោលដៅអំឡុងពេលរៀបចំទេ។",
+    "Baseline measurements": "ការវាស់រាងកាយដំបូង",
+    "No measurements added during setup.": "មិនបានបន្ថែមការវាស់រាងកាយអំឡុងពេលរៀបចំទេ។"
 }

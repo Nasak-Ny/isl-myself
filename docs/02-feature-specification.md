@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.28 | Status: Phases 1 through 4 are complete for local development. P5-001 through P5-011 and P5-012A are delivered for local development. The P5-012 review is recorded. Onboarding scope and public-release acceptance remain open. Public deployment is deferred.
+Version: 0.29 | Status: Phases 1 through 5 are complete for local development. P5-012A and P5-012B address the local product gaps identified in the P5-012 review. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -73,6 +73,8 @@ Existing values are left as written. A legacy application write that sent a UTC 
 
 ## 5. P1-004 — Onboarding (PL-02)
 
+P5-012B extends the original flow described below with module selection, an optional first fitness goal, and optional baseline measurements. [Current onboarding flow](#p5-012b--onboarding-integration-pl-02)
+
 `/onboarding` (`onboarding.index`) guides eligible users through Welcome, Personal Profile, Preferences, and a final summary. Incomplete accounts entering the dashboard are sent to their saved step. Completed accounts go directly to the dashboard. Both routes use the existing authentication and email verification policy, including the local-only bypass. The onboarding redirect is applied to the dashboard entry point and can be reused for future protected modules. Logout, locale switching, verification, and settings retain their existing access rules.
 
 The migration adds `users.onboarding_step` (steps 1–4, default 1) and nullable `users.onboarding_completed_at`. Existing accounts start incomplete without fabricated personal data. Profile and preference edits use the existing records and the same validation as Settings. Display name, birth date, and gender are optional and prefilled when saved. Biography remains in Settings. Birth dates use localized month names for display and DATE storage, while general dates retain DD/MM/YYYY.
@@ -83,7 +85,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Acceptance criteria.** Incomplete eligible accounts can resume, backtrack, skip optional steps, or finish. Invalid input and cross-account requests cannot change saved information. Guests are sent to sign-in, and unverified users outside local development must verify before onboarding. Completed accounts can open the dashboard and do not return to the wizard. The interface and validation are available in English and Khmer.
 
-**Limitations.** Unsaved edits are kept on the open page and are discarded on reload, including a language switch. Native date and timezone controls can vary by browser. Khmer copy still needs native-speaker review. Choosing modules belongs to P1-005.
+**Limitations.** An ordinary reload discards unsaved edits. P5-010 added a confirmation before switching language with an unsaved preferences draft. P5-012B applies it to the other editable onboarding steps. Native date and timezone controls can vary by browser. Khmer copy still needs native-speaker review.
 
 ## 6. P1-005 — Life domains and module management (PL-04)
 
@@ -95,7 +97,7 @@ The summary uses the effective display name and saved preferences. Get started o
 
 **Settings and authorization.** My Modules (`/settings/modules`, `modules.edit`) uses the existing settings layout. The Health & Fitness switch is labeled in English and Khmer, explains that hiding keeps data, and shows a confirmation after Save. Route and Livewire access follow the existing authentication and verification policy, including the local-only bypass. Saves use the current user's relationship and reject stale requests from another account. Visibility controls presentation. Each domain route and action still enforces its own policies and scopes queries to authorized records.
 
-**Integration.** Navigation and the dashboard use `FeatureRegistry::visibleTo()` through `WorkspaceNavigation` as documented in P1-006. Data and individual preferences are retained when a feature is hidden. Onboarding remains a separate four-step flow.
+**Integration.** Navigation and the dashboard use `FeatureRegistry::visibleTo()` through `WorkspaceNavigation` as documented in P1-006. Data and individual preferences are retained when a feature is hidden. P5-012B uses the same visibility preferences during onboarding.
 
 **Acceptance criteria.** The default applies without inserting records. Eligible users can hide and restore the workspace and see the choice after reopening settings. Parent visibility and availability override display of child modules while preserving their individual choices. Invalid keys, duplicate overrides, and unauthorized or stale writes are rejected. Deleting an account removes its overrides. Both locales render the settings page and confirmation, and existing onboarding and personal settings tests pass on isolated SQLite.
 
@@ -668,6 +670,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 | P5-012A | Recurring Goals |
+| P5-012B | Onboarding Integration |
 
 P5-001 through P5-011 are the approved Phase 5 implementation scope. P5-012 records the review against that scope and the broader product requirements. Later tasks require separate approval.
 
@@ -858,7 +861,7 @@ These are proposed operating limits. The owner must approve the periods, secure 
 
 ### P5-012 — Phase 5 Closeout
 
-**Status.** The approved P5-001 through P5-011 work is delivered and verified for continued localhost development. The review found no blocker to using the delivered workflows locally. It identified recurring goals as an open PL-06 requirement, delivered in P5-012A. The PRD also places goal and module selection and optional baseline measurements in onboarding. Those controls are available after the wizard, and the onboarding scope still needs confirmation before signing off on the initial fitness release. Record any approved deferral in the product requirements. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
+**Status.** Phase 5 is complete for local development. The review identified recurring goals and onboarding setup as the remaining local product gaps. P5-012A delivers recurring goals for PL-06. P5-012B delivers module selection, initial fitness goals, and optional baseline measurements within the wizard for PL-02. Public release remains subject to the separate requirements below. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
 
 | Scope reviewed | Delivered locally |
 | --- | --- |
@@ -887,7 +890,7 @@ The Phase 1–4 evidence supports separate account access, onboarding and persis
 
 #### Mandatory public-release work
 
-- Resolve the product acceptance items above. Approve the adult eligibility and bilingual policy wording with the owner and an appropriate legal reviewer. Complete native-speaker Khmer review and qualified nutrition review of the estimator and its safeguards.
+- Approve the adult eligibility and bilingual policy wording with the owner and an appropriate legal reviewer. Complete native-speaker Khmer review and qualified nutrition review of the estimator and its safeguards.
 - Choose maintained infrastructure and configure HTTPS, trusted host and proxy settings, SMTP, storage, and the final passkey origin. Verify registration, recovery, email verification, and supported account security on the intended deployment, including physical-device smoke tests. The local verification bypass applies only to the eligible development routes. Administration and self-service account export and deletion require actual verification.
 - Enforce administrator MFA and apply reviewed abuse controls to registration and both verification resend paths. Align remembered sign-in and session lifetimes with the approved retention policy.
 - Publish and rehearse an identity-verified exceptional export and deletion channel with secure delivery and limited operator access. Approve retention and handling for sessions, audits, backups, and exceptional requests. Rehearse deletion-safe restoration, including reconciliation of accounts deleted after the restore point. [Retention proposal](#proposed-retention-and-restoration) · [Pre-launch checklist](deployment-guide.md#pre-launch-verification)
@@ -903,3 +906,13 @@ The Phase 1–4 evidence supports separate account access, onboarding and persis
 **Integration and setup.** Workout, nutrition, measurement analytics, and Daily Activity keep their existing behavior. The Overview still counts recurring goals by the goal's lifecycle status. Account export includes schedules and period records for owned goals, including archived goals. Civil dates remain dates, timestamps export in UTC, and the internal revision is excluded. Both new tables cascade through the goal on account deletion. Apply `php artisan migrate --no-interaction` on the intended development database before using the feature. Native-speaker Khmer review remains pending.
 
 **Verification.** The focused SQLite suite passed 135 tests with 1,265 assertions. The asset build, Pint, PHPStan, and `git diff --check` passed. Disposable MariaDB 10.4.32 applied all 33 migrations, preserved a pre-existing one-time goal across the upgrade, rejected duplicate completions and an invalid schedule parent, and removed schedules and completions when their owner was deleted. Automated views covered English and Khmer. Desktop and mobile visual verification remains pending because the browser connection was unavailable.
+
+### P5-012B — Onboarding Integration (PL-02)
+
+**Workflow.** Eligible accounts progress through Welcome, Personal Profile, Preferences, Choose your modules, the applicable optional fitness steps, and a saved summary. The modules step uses the available features in `FeatureRegistry` and writes changes through the existing per-user visibility preferences. Disabling Health & Fitness skips both fitness steps. Disabling Fitness Goals or Body Progress skips its corresponding step independently. Back, resume, and the progress indicator use the currently visible steps. Users may skip any optional step or finish without entering fitness data.
+
+**Initial fitness data.** The wizard can create one one-time custom, body-weight, or waist goal with the existing goal validation and target rules. It can record weight, waist, or both for the displayed date in the account's timezone, using the saved units and the same metric conversion as Body Progress. The summary shows visible modules and saved goal and measurement information where applicable. Existing goals and measurements are displayed without edit controls. A repeated or revisited submission preserves existing records. Recurring goals and other measurement fields are available in the regular fitness workspace after setup.
+
+**Compatibility and security.** The existing step IDs remain stable. The three new steps use IDs 5–7, and the stored summary remains ID 4. Users already at the summary can finish there or go back through the new steps. Completed users retain their completion timestamp. The account lock serializes step transitions and creation. The two onboarding-only creation permissions require the matching step, a visible module, current eligibility, and the existing account access policy. Ordinary fitness routes continue to require completed onboarding. Draft confirmation protects language changes on editable steps. No migration is required. Khmer copy remains subject to native-speaker review.
+
+**Verification.** The focused SQLite suite passed 199 tests with 1,606 assertions. Coverage included both locales, skipping, resuming, backtracking, existing accounts, independently hidden modules, stale submissions, and account isolation. The asset build, Pint, PHPStan, and `git diff --check` passed. Desktop and mobile visual checks remain pending because the browser controls were unavailable. The full regression suite is reserved for hosted CI.

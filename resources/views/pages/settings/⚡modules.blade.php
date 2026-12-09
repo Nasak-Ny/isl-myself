@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Support\FeatureRegistry;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -126,6 +127,9 @@ new #[Title('My Modules')] class extends Component {
         $user = Auth::user();
 
         DB::transaction(function () use ($registry, $user, $validated): void {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            Gate::forUser($user)->authorize('manage-personal-settings');
+
             $registry->setVisibility($user, FeatureRegistry::HEALTH_FITNESS, $validated['showHealthFitness']);
             $registry->setVisibility($user, FeatureRegistry::FITNESS_PROFILE, $validated['showFitnessProfile']);
             $registry->setVisibility($user, FeatureRegistry::FITNESS_GOALS, $validated['showFitnessGoals']);

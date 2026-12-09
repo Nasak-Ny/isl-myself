@@ -137,8 +137,7 @@ abstract class BodyMeasurementPage extends Component
         $attributes = ['measurementDate' => __('Measurement date'), 'notes' => __('Notes'), 'values' => __('Measurements')];
 
         foreach ($labels as $field => $label) {
-            $precision = $this->formSystem === 'imperial' && $field !== 'body_fat_percentage' ? 3 : 2;
-            $rules['values.'.$field] = ['bail', 'nullable', 'numeric', 'decimal:0,'.$precision];
+            $rules['values.'.$field] = BodyMeasurement::valueRules($field, $this->formSystem);
             $attributes['values.'.$field] = __($label);
         }
 

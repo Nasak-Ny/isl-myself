@@ -57,6 +57,14 @@ class BodyMeasurement extends Model
         return ['bail', $presence, 'date_format:Y-m-d', 'after_or_equal:'.self::EARLIEST_DATE];
     }
 
+    /** @return list<string> */
+    public static function valueRules(string $field, string $system): array
+    {
+        $precision = $system === 'imperial' && $field !== 'body_fat_percentage' ? 3 : 2;
+
+        return ['bail', 'nullable', 'numeric', 'decimal:0,'.$precision];
+    }
+
     /** @return array<string, string> */
     public static function labels(): array
     {

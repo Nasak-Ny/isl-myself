@@ -41,6 +41,12 @@ class Goal extends Model
 
     public const EARLIEST_DATE = '1000-01-01';
 
+    /** @return list<string> */
+    public static function titleRules(): array
+    {
+        return ['required', 'string', 'max:120'];
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
