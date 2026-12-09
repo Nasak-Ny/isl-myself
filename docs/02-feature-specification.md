@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.25 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, Privacy & Eligibility, and Product Review & Polish.
+Version: 0.26 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, Privacy & Eligibility, Product Review & Polish, and Deployment Readiness preparation.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-010 are the approved Phase 5 implementation scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-011 are the approved Phase 5 scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -846,3 +846,11 @@ These are proposed operating limits. The owner must approve the periods, secure 
 **Deferred improvements.** Add a Food Diary path for creating a missing food and returning to the original date and meal. Replace the native reopen-set confirmation with the shared Flux dialog. Public deployment prerequisites remain open.
 
 **Closeout.** P5-010 is complete for local development. The focused suite passed 333 Pest tests with 2,521 assertions. The asset build, Pint, PHPStan, and `git diff --check` passed. Chromium verified clean and dirty modal dismissal, measurement date confirmation and focus restoration, keeping a draft or explicitly discarding it when prompted to switch languages, email correction and resend, and completing a workout through the footer at 360 px with the rest timer visible. The targeted review covered desktop light and mobile system dark, including switching the onboarding and settings forms to Khmer. The full regression suite remains for hosted CI.
+
+### P5-011 — Deployment Readiness
+
+**Complete for local development preparation.** The repository review documented the PHP and database baseline, production environment and HTTPS settings, authentication and email setup, named catalog seeds and public storage, background work, backup and recovery, and checks for a future launch. Production readiness requires a separate verification on the chosen hosting stack. [Deployment guide](deployment-guide.md)
+
+**Public-release gaps.** Administrator MFA is available through Fortify authentication options but is not enforced by the admin routes. Registration lacks a dedicated throttle, and the Account settings resend action sends outside the throttled Fortify endpoint. The default remembered sign-in cookie lifetime exceeds the proposed retention policy. Resolve these gaps together with the P5-009 policy approval, identity-verified request channel, retention and restoration controls, maintained infrastructure, and deployed-origin authentication checks.
+
+**Verification.** Repository configuration, locked production requirements, authentication routes, scheduled task definitions, and seeders were reviewed. Documentation changed only. `git diff --check` passed.

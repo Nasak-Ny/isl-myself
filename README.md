@@ -42,7 +42,7 @@ Before an administrator can delete their account, an operator should confirm con
 
 The [release roadmap](docs/01-product-requirements.md#11-release-roadmap) continues with **Phase 6 — Fitness Extensions**, **Phase 7 — Additional Life Domains**, and **Phase 8 — Social Sharing**. This sequence expands the platform beyond fitness before introducing social features. Specific domains and sharing capabilities require separate planning and approval.
 
-Public deployment requirements remain open, including production authentication and email delivery, maintained hosting and database infrastructure, backups, and the full account data lifecycle. [Phase 2 closeout and verification](docs/02-feature-specification.md#p2-009--review-and-exit-criteria)
+P5-011 completes local deployment preparation. Public release still requires production configuration and verification, stronger administrator authentication and abuse controls, and approval of the privacy, retention, and recovery procedures.
 
 ## Stack and requirements
 
@@ -88,6 +88,7 @@ GitHub Actions installs from both lockfiles, prepares a disposable application k
 
 - [Product Requirements Document](docs/01-product-requirements.md)
 - [Feature specification](docs/02-feature-specification.md)
+- [Deployment guide](docs/deployment-guide.md)
 - [Release roadmap](docs/01-product-requirements.md#11-release-roadmap)
 - [Engineering guidelines](docs/engineering-guidelines.md)
 - [UI/UX guidelines and acceptance checklist](docs/04-ui-ux-guidelines.md)
