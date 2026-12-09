@@ -8,7 +8,9 @@ ISL MYself stands for **I Sror Lanh Myself**, meaning **I Love Myself**. It is a
 
 **Phase 4 — Nutrition Tracking** is complete for local development. It includes the [Food Library](docs/02-feature-specification.md#p4-001--food-catalog-ft-05), [Serving Units and Nutritional Calculations](docs/02-feature-specification.md#p4-002--serving-units-and-nutritional-calculations), [Daily Food Diary](docs/02-feature-specification.md#p4-003--daily-food-diary-ft-06), [Food History](docs/02-feature-specification.md#p4-004--food-history-and-historical-corrections), [Nutrition Targets](docs/02-feature-specification.md#p4-005--nutrition-targets-ft-07-manual-scope), [Nutrition Analytics](docs/02-feature-specification.md#p4-006--nutrition-analytics-ft-10), and [Nutrition Dashboard Integration](docs/02-feature-specification.md#p4-007--nutrition-dashboard-integration). Both dashboards show today's logged intake and targets when Food Diary is visible. The Health & Fitness workspace also shows seven days of intake and logging coverage. [Phase 4 closeout and verification](docs/02-feature-specification.md#p4-008--review-and-exit-criteria)
 
-**Phase 5 — Initial Fitness Release** includes the private [Daily Journal](docs/02-feature-specification.md#p5-001--daily-journal-pl-07) at `/journal`. Save one plain-text entry per local date and search, edit, or delete past entries through Journal History. My Modules controls journal visibility independently of Health & Fitness. Existing installations need to apply the journal migration with `php artisan migrate --no-interaction` on the intended database. Later Phase 5 tasks require separate approval.
+P5-001 through P5-011 of **Phase 5 — Initial Fitness Release** are delivered and verified for continued localhost development. Initial release acceptance remains open because the PRD requires recurring goals and the workspace supports one-time goals. Goal, module, and baseline measurement setup also takes place after onboarding. [Phase 5 closeout](docs/02-feature-specification.md#p5-012--phase-5-closeout)
+
+The private [Daily Journal](docs/02-feature-specification.md#p5-001--daily-journal-pl-07) at `/journal` saves one plain-text entry per local date. Search, edit, or delete past entries through Journal History. My Modules controls journal visibility independently of Health & Fitness. Apply the journal migration with `php artisan migrate --no-interaction` on the intended database.
 
 The [Daily Overview](docs/02-feature-specification.md#p5-002--daily-overview-pl-05-and-pl-07) shows activity for the date selected in Daily Journal, including workouts, nutrition, measurements, and recorded goal milestones from visible modules. The main dashboard shows today's journal status and links to writing and activity.
 
@@ -42,7 +44,11 @@ Before an administrator can delete their account, an operator should confirm con
 
 The [release roadmap](docs/01-product-requirements.md#11-release-roadmap) continues with **Phase 6 — Fitness Extensions**, **Phase 7 — Additional Life Domains**, and **Phase 8 — Social Sharing**. This sequence expands the platform beyond fitness before introducing social features. Specific domains and sharing capabilities require separate planning and approval.
 
-P5-011 completes local deployment preparation. Public release still requires production configuration and verification, stronger administrator authentication and abuse controls, and approval of the privacy, retention, and recovery procedures.
+**Verification.** Hosted CI passed on `3699786`, including the asset build, Pint, PHPStan, and 911 tests with 8,710 assertions. The closeout also reviewed earlier Chromium and disposable MariaDB results. [GitHub Actions run](https://github.com/Nasak-Ny/isl-myself/actions/runs/48210247191)
+
+**Known limits.** The Food Diary still requires a separate visit to create a missing food, and reopening a workout set uses the native browser confirmation. Reviewed exercise demonstrations are optional and remain pending. [Deferred improvements](docs/02-feature-specification.md#known-limitations-and-deferred-improvements)
+
+**Public release is deferred.** Local deployment preparation is documented. Launch depends on the product acceptance decisions, maintained hosting and database infrastructure, deployed authentication and email checks, administrator MFA and abuse controls, policy and translation review, approved account lifecycle procedures, and a deletion-safe restore rehearsal. [Deployment guide](docs/deployment-guide.md)
 
 ## Stack and requirements
 

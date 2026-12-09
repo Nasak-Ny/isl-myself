@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.26 | Status: Phases 1 through 4 are complete for local development. Phase 5 includes Daily Journal, Daily Overview, Nutrition Estimation, the Administration Foundation, User Management, Shared Catalog Management, Account Data Export, Account Deletion, Privacy & Eligibility, Product Review & Polish, and Deployment Readiness preparation.
+Version: 0.27 | Status: Phases 1 through 4 are complete for local development. P5-001 through P5-011 are delivered for local development. The P5-012 review is recorded, and initial release acceptance remains open. Public deployment is deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -668,7 +668,7 @@ Editing the private reference to 160 kcal left its recorded 60 kcal entry intact
 | P5-011 | Deployment Readiness |
 | P5-012 | Phase 5 Closeout |
 
-P5-001 through P5-011 are the approved Phase 5 scope of this specification. Later tasks require separate scope and policy approval. The outstanding public deployment requirements in the phase closeouts remain open.
+P5-001 through P5-011 are the approved Phase 5 implementation scope. P5-012 records the review against that scope and the broader product requirements. Later tasks require separate approval.
 
 ### P5-001 — Daily Journal (PL-07)
 
@@ -854,3 +854,39 @@ These are proposed operating limits. The owner must approve the periods, secure 
 **Public-release gaps.** Administrator MFA is available through Fortify authentication options but is not enforced by the admin routes. Registration lacks a dedicated throttle, and the Account settings resend action sends outside the throttled Fortify endpoint. The default remembered sign-in cookie lifetime exceeds the proposed retention policy. Resolve these gaps together with the P5-009 policy approval, identity-verified request channel, retention and restoration controls, maintained infrastructure, and deployed-origin authentication checks.
 
 **Verification.** Repository configuration, locked production requirements, authentication routes, scheduled task definitions, and seeders were reviewed. Documentation changed only. `git diff --check` passed.
+
+### P5-012 — Phase 5 Closeout
+
+**Status.** The approved P5-001 through P5-011 work is delivered and verified for continued localhost development. The review found no blocker to using the delivered workflows locally. Full Phase 5 acceptance remains open because recurring goals are a Must under PL-06 and were deferred in P2-003. The PRD also places goal and module selection and optional baseline measurements in onboarding, while those controls are available after the wizard. Resolve the recurring-goal requirement and confirm the intended onboarding scope before signing off on the initial fitness release. An approved deferral would need to be recorded in the product requirements. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
+
+| Scope reviewed | Delivered locally |
+| --- | --- |
+| P5-001 and P5-002 · PL-05, PL-07 | Private date-based journal and history, activity by selected date, and Overview status and shortcuts. Hidden modules suppress their summaries and preserve saved records. |
+| P5-003 · FT-07 | Optional nutrition estimates for eligible adults, user review before applying, and effective-dated history for both estimated and manual targets. |
+| P5-004 through P5-006 · PL-09 | Separate Administration, least-privilege capabilities, audited suspension and reactivation, and shared exercise, food, serving, and illustration management. Personal records stay owner-scoped and catalog edits preserve logged snapshots. |
+| P5-007 and P5-008 · PL-08 | Owner-scoped JSON export and transactional live deletion, including dependent records, reset tokens, and database sessions. Both flows require a verified active account and recent reauthentication. The release stores no user-owned private files. |
+| P5-009 · PL-01, PL-08 | Server-validated adult self-attestation and acceptance of the current Terms, including existing accounts. Account Data remains accessible under its security rules. English and Khmer policies are available as drafts. |
+| P5-010 · Product usability | Responsive Overview layout, draft confirmation, verification email recovery, a second workout finish action, and consistent Overview terminology. |
+| P5-011 · Deployment preparation | Repository configuration review and a guide for a future deployment, including production setup, recovery, and verification. [Deployment guide](deployment-guide.md) |
+
+The Phase 1–4 evidence supports separate account access, onboarding and persistent language, appearance, and module preferences, plus logging, correction, and history for workouts, nutrition, and body measurements. Workout and food history preserve recorded values after catalog or template edits. Dashboard and analytics comparisons use saved records, label estimates, and distinguish missing logs from zero. One-time weight, waist, and custom goals work independently of optional tracking modules. Earlier phase closeouts retain the integration and data-isolation evidence.
+
+#### Verification evidence
+
+- The hosted `tests` workflow passed on `3699786`, including locked dependency and Composer platform checks, the asset build, Pint, PHPStan, and the full guarded SQLite Pest suite with **911 tests and 8,710 assertions**. The build retained the optional `fontaine` advisory. [GitHub Actions run](https://github.com/Nasak-Ny/isl-myself/actions/runs/48210247191)
+- The P5-010 focused run passed 333 tests and 2,521 assertions. Existing Chromium checks covered English and Khmer, desktop and 360 px mobile layouts, appearance, registration and policies, verification email correction, meaningful draft changes, workout completion, administration, and export and deletion. The P5-010 review found no high-severity usability issue. These checks used emulated mobile layouts.
+- Disposable MariaDB 10.4.32 checks applied all 32 migrations by P5-009 and verified acknowledgement handling for existing and newly registered accounts. Prior checks covered administrative concurrency, repeatable export snapshots, and transactional deletion. This evidence applies to the tested development engine. A maintained production database requires its own migration and recovery rehearsal.
+- P5-012 reused this evidence. `git diff --check` passed for its documentation changes.
+
+#### Known limitations and deferred improvements
+
+- Daily Activity shows recorded goal starts and completions. The current goal data cannot reconstruct all historical status changes or prior titles. Specialized goals and approved exercise demonstration assets remain pending. P3-009 records the limits of workout history and offline use.
+- P5-010 deferred an in-context Food Diary flow to create a missing food and return to the selected date and meal, and a Flux dialog for reopening workout sets.
+- Historical development timestamp anomalies remain unresolved. Any correction requires explicit approval. Validate timestamp interpretation if existing data will be imported. [Phase 3 closeout](#p3-009--review-and-exit-criteria)
+
+#### Mandatory public-release work
+
+- Resolve the product acceptance items above. Approve the adult eligibility and bilingual policy wording with the owner and an appropriate legal reviewer. Complete native-speaker Khmer review and qualified nutrition review of the estimator and its safeguards.
+- Choose maintained infrastructure and configure HTTPS, trusted host and proxy settings, SMTP, storage, and the final passkey origin. Verify registration, recovery, email verification, and supported account security on the intended deployment, including physical-device smoke tests. The local verification bypass applies only to the eligible development routes. Administration and self-service account export and deletion require actual verification.
+- Enforce administrator MFA and apply reviewed abuse controls to registration and both verification resend paths. Align remembered sign-in and session lifetimes with the approved retention policy.
+- Publish and rehearse an identity-verified exceptional export and deletion channel with secure delivery and limited operator access. Approve retention and handling for sessions, audits, backups, and exceptional requests. Rehearse deletion-safe restoration, including reconciliation of accounts deleted after the restore point. [Retention proposal](#proposed-retention-and-restoration) · [Pre-launch checklist](deployment-guide.md#pre-launch-verification)
