@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.29 | Status: Phases 1 through 5 are complete for local development. P5-012A and P5-012B address the local product gaps identified in the P5-012 review. Public release and deployment remain deferred.
+Version: 0.30 | Status: Phase 5 is accepted for local development through `0905cd9`. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -861,7 +861,7 @@ These are proposed operating limits. The owner must approve the periods, secure 
 
 ### P5-012 — Phase 5 Closeout
 
-**Status.** Phase 5 is complete for local development. The review identified recurring goals and onboarding setup as the remaining local product gaps. P5-012A delivers recurring goals for PL-06. P5-012B delivers module selection, initial fitness goals, and optional baseline measurements within the wizard for PL-02. Public release remains subject to the separate requirements below. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
+**Final acceptance.** Phase 5 is complete for local development on `0905cd9`. P5-012A and P5-012B close the remaining PL-06 and PL-02 gaps. The reviewed verification evidence showed no significant functional blocker. The follow-up visual checks and public-release requirements remain open. [PRD functional requirements](01-product-requirements.md#6-functional-requirements-and-priorities) · [Initial release acceptance criteria](01-product-requirements.md#12-initial-release-acceptance-criteria)
 
 | Scope reviewed | Delivered locally |
 | --- | --- |
@@ -872,15 +872,26 @@ These are proposed operating limits. The owner must approve the periods, secure 
 | P5-009 · PL-01, PL-08 | Server-validated adult self-attestation and acceptance of the current Terms, including existing accounts. Account Data remains accessible under its security rules. English and Khmer policies are available as drafts. |
 | P5-010 · Product usability | Responsive Overview layout, draft confirmation, verification email recovery, a second workout finish action, and consistent Overview terminology. |
 | P5-011 · Deployment preparation | Repository configuration review and a guide for a future deployment, including production setup, recovery, and verification. [Deployment guide](deployment-guide.md) |
+| P5-012A · PL-06 | Daily and weekly custom goals with current-period completion and undo, history, pause and resume, and owner-scoped export and deletion. |
+| P5-012B · PL-02 | Resumable onboarding with module selection, an optional first fitness goal and baseline measurements, conditional skipping, and a summary of saved choices. Existing progress and saved records are preserved. |
 
 The Phase 1–4 evidence supports separate account access, onboarding and persistent language, appearance, and module preferences, plus logging, correction, and history for workouts, nutrition, and body measurements. Workout and food history preserve recorded values after catalog or template edits. Dashboard and analytics comparisons use saved records, label estimates, and distinguish missing logs from zero. One-time weight, waist, and custom goals work independently of optional tracking modules. Earlier phase closeouts retain the integration and data-isolation evidence.
 
 #### Verification evidence
 
-- The hosted `tests` workflow passed on `3699786`, including locked dependency and Composer platform checks, the asset build, Pint, PHPStan, and the full guarded SQLite Pest suite with **911 tests and 8,710 assertions**. The build retained the optional `fontaine` advisory. [GitHub Actions run](https://github.com/Nasak-Ny/isl-myself/actions/runs/48210247191)
+- The hosted `tests` workflow passed on `0905cd9`, including locked dependency and Composer platform checks, the asset build, Pint, PHPStan, and the full guarded SQLite Pest suite with **931 tests and 9,008 assertions**. The build retained the optional `fontaine` advisory. [Final acceptance GitHub Actions run](https://github.com/Nasak-Ny/isl-myself/actions/runs/48230069427)
+- The existing P5-012A and P5-012B focused runs passed 135 tests with 1,265 assertions and 199 tests with 1,606 assertions, respectively. They cover recurring check-ins, undo and history, module visibility, the saved onboarding summary, and safeguards for stale requests and account isolation. P5-012A also verified the upgrade through all 33 migrations, recurrence constraints, and deletion cascades on disposable MariaDB 10.4.32. P5-012B uses the existing schema.
 - The P5-010 focused run passed 333 tests and 2,521 assertions. Existing Chromium checks covered English and Khmer, desktop and 360 px mobile layouts, appearance, registration and policies, verification email correction, meaningful draft changes, workout completion, administration, and export and deletion. The P5-010 review found no high-severity usability issue. These checks used emulated mobile layouts.
 - Disposable MariaDB 10.4.32 checks applied all 32 migrations by P5-009 and verified acknowledgement handling for existing and newly registered accounts. Prior checks covered administrative concurrency, repeatable export snapshots, and transactional deletion. This evidence applies to the tested development engine. A maintained production database requires its own migration and recovery rehearsal.
-- P5-012 reused this evidence. `git diff --check` passed for its documentation changes.
+- Final acceptance reused these results. `git diff --check` passed for the documentation changes.
+
+#### Pending visual verification
+
+Browser controls were unavailable during final acceptance. Check these workflows at desktop and 360 px in English and Khmer.
+
+- Recurring goals. Create a recurring goal, mark the period done, undo completion, and open and paginate history.
+- Onboarding. Save module choices, skip hidden modules, enter or skip the initial goal and baseline measurements, and check the saved summary.
+- In both workflows, check draft confirmation and focus, text wrapping, and access to actions on narrow screens. Earlier browser results cover the workflows tested at those checkpoints.
 
 #### Known limitations and deferred improvements
 
@@ -915,4 +926,4 @@ The Phase 1–4 evidence supports separate account access, onboarding and persis
 
 **Compatibility and security.** The existing step IDs remain stable. The three new steps use IDs 5–7, and the stored summary remains ID 4. Users already at the summary can finish there or go back through the new steps. Completed users retain their completion timestamp. The account lock serializes step transitions and creation. The two onboarding-only creation permissions require the matching step, a visible module, current eligibility, and the existing account access policy. Ordinary fitness routes continue to require completed onboarding. Draft confirmation protects language changes on editable steps. No migration is required. Khmer copy remains subject to native-speaker review.
 
-**Verification.** The focused SQLite suite passed 199 tests with 1,606 assertions. Coverage included both locales, skipping, resuming, backtracking, existing accounts, independently hidden modules, stale submissions, and account isolation. The asset build, Pint, PHPStan, and `git diff --check` passed. Desktop and mobile visual checks remain pending because the browser controls were unavailable. The full regression suite is reserved for hosted CI.
+**Verification.** The focused SQLite suite passed 199 tests with 1,606 assertions. Coverage included both locales, skipping, resuming, backtracking, existing accounts, independently hidden modules, stale submissions, and account isolation. The asset build, Pint, PHPStan, and `git diff --check` passed. The final hosted regression result and pending visual checks are recorded in P5-012. [Verification evidence](#verification-evidence) · [Pending visual verification](#pending-visual-verification)
