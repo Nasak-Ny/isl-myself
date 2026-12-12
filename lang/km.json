@@ -1609,5 +1609,19 @@
     "Recipe saved.": "បានរក្សាទុករូបមន្ត។",
     "This recipe changed elsewhere. Reload it before saving.": "រូបមន្តនេះត្រូវបានកែពីកន្លែងផ្សេង។ ផ្ទុកឡើងវិញមុននឹងរក្សាទុក។",
     "Reload recipe": "ផ្ទុករូបមន្តឡើងវិញ",
-    "The order could not be confirmed. Reload the recipe to check the saved order.": "មិនអាចបញ្ជាក់លំដាប់បានទេ។ ផ្ទុករូបមន្តឡើងវិញដើម្បីពិនិត្យលំដាប់ដែលបានរក្សាទុក។"
+    "The order could not be confirmed. Reload the recipe to check the saved order.": "មិនអាចបញ្ជាក់លំដាប់បានទេ។ ផ្ទុករូបមន្តឡើងវិញដើម្បីពិនិត្យលំដាប់ដែលបានរក្សាទុក។",
+    "Diary picker": "ជ្រើសរើសធាតុសម្រាប់កំណត់ត្រាអាហារ",
+    "Select recipe": "ជ្រើសរើសរូបមន្ត",
+    "Back to recipe selection": "ត្រឡប់ទៅជម្រើសរូបមន្ត",
+    "Saved recipe": "រូបមន្តដែលបានរក្សាទុក",
+    "Uses the saved recipe and yield.": "ប្រើរូបមន្ត និងចំនួនចំណែកដែលបានរក្សាទុក។",
+    "Diary date: :date": "កាលបរិច្ឆេទកំណត់ត្រា៖ :date",
+    "Review recipe": "ពិនិត្យរូបមន្ត",
+    "Log recipe": "កត់ត្រារូបមន្ត",
+    "This recipe changed. Reopen the preview before logging.": "រូបមន្តនេះត្រូវបានកែប្រែ។ បើកមើលជាមុនឡើងវិញមុនពេលកត់ត្រា។",
+    "Review or repair the recipe’s ingredient sources before logging.": "ពិនិត្យ ឬកែប្រភពគ្រឿងផ្សំក្នុងរូបមន្ត មុនពេលកត់ត្រា។",
+    "Enter a serving quantity within the supported nutrition range.": "បញ្ចូលចំនួនចំណែកដែលស្ថិតក្នុងជួរអាហារូបត្ថម្ភដែលអាចកត់ត្រាបាន។",
+    "Search foods and recipes": "ស្វែងរកអាហារ និងរូបមន្ត",
+    "Foods and recipes you log will appear here.": "អាហារ និងរូបមន្តដែលអ្នកកត់ត្រានឹងបង្ហាញនៅទីនេះ។",
+    "Select food entries": "ជ្រើសរើសកំណត់ត្រាអាហារ"
 }

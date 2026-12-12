@@ -77,7 +77,7 @@
                         @endif
                     </div>
                     @php($canLog = $diaryDate <= $this->today && Gate::allows('create', FoodDiaryEntry::class))
-                    @php($canCapture = $this->totals[$meal]['count'] > 0 && Gate::allows('create', MealTemplate::class))
+                    @php($canCapture = in_array($meal, $this->capturableMeals, true) && Gate::allows('create', MealTemplate::class))
                     <div class="flex min-w-0 flex-wrap items-center gap-1">
                         @if ($canLog)
                             <flux:button size="sm" variant="subtle" icon="plus" class="min-h-10" wire:click="addFood('{{ $meal }}')"
@@ -114,5 +114,6 @@
         @endforeach
     </div>
 
+    @include('fitness.food-diary-details-modal')
     @include('fitness.food-diary-modals', ['allowsDateCorrection' => false])
 </section>

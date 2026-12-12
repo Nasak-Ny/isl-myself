@@ -26,13 +26,13 @@ final class FoodHistory
             $pattern = '%'.strtr(Str::lower($filters['search']), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $sqlite = $query->getQuery()->getGrammar() instanceof SQLiteGrammar;
             $query->where(function (Builder $names) use ($pattern, $sqlite): void {
-                foreach (['name', 'name_km', 'brand'] as $field) {
+                foreach ([['food_snapshot', 'name'], ['food_snapshot', 'name_km'], ['food_snapshot', 'brand'], ['recipe_snapshot', 'name']] as [$column, $field]) {
                     $path = '$.'.$field;
                     if ($sqlite) {
-                        $names->orWhereRaw("LOWER(JSON_EXTRACT(food_snapshot, ?)) LIKE ? ESCAPE '!'", [$path, $pattern]);
+                        $names->orWhereRaw("LOWER(JSON_EXTRACT({$column}, ?)) LIKE ? ESCAPE '!'", [$path, $pattern]);
                     } else {
                         $names->orWhereRaw(
-                            "JSON_TYPE(JSON_EXTRACT(food_snapshot, ?)) = 'STRING' AND LOWER(JSON_UNQUOTE(JSON_EXTRACT(food_snapshot, ?))) LIKE ? ESCAPE '!'",
+                            "JSON_TYPE(JSON_EXTRACT({$column}, ?)) = 'STRING' AND LOWER(JSON_UNQUOTE(JSON_EXTRACT({$column}, ?))) LIKE ? ESCAPE '!'",
                             [$path, $path, $pattern],
                         );
                     }

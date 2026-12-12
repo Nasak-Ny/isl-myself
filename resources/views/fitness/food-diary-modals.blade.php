@@ -10,7 +10,9 @@
                     {{ match ($editorBaseline['templateMode'] ?? null) {
                         'capture' => __('Save as template'),
                         'log' => isset($editorBaseline['templateId']) ? __('Preview meal template') : __('Use template'),
-                        default => isset($editorBaseline['id']) ? __('Edit diary entry') : ($choosingFood ? __('Select food') : __('Configure portion')),
+                        default => isset($editorBaseline['id']) ? __('Edit diary entry') : (
+                            $choosingFood ? ($pickerTab === 'recipe' ? __('Select recipe') : __('Select food')) : __('Configure portion')
+                        ),
                     } }}
                 </flux:heading>
                 <flux:button type="button" variant="ghost" size="sm" icon="x-mark" :aria-label="__('Close modal')" x-on:click="requestDiscard()" />
@@ -20,7 +22,17 @@
             @elseif (($editorBaseline['templateMode'] ?? null) === 'log')
                 @include('fitness.food-diary-template-log')
             @elseif ($choosingFood)
-                @include('fitness.food-diary-picker')
+                <flux:radio.group variant="segmented" wire:model.live="pickerTab" :aria-label="__('Diary picker')">
+                    <flux:radio value="food">{{ __('Foods') }}</flux:radio>
+                    <flux:radio value="recipe">{{ __('Recipes') }}</flux:radio>
+                </flux:radio.group>
+                @if ($pickerTab === 'recipe')
+                    @include('fitness.recipe-diary-picker')
+                @else
+                    @include('fitness.food-diary-picker')
+                @endif
+            @elseif ((isset($editorBaseline['token']) && $recipeSelection !== null) || $this->editingEntry?->isRecipe())
+                @include('fitness.recipe-diary-editor')
             @else
                 @include('fitness.food-diary-editor', ['allowsDateCorrection' => $allowsDateCorrection])
             @endif

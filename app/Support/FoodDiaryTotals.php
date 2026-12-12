@@ -24,7 +24,7 @@ final class FoodDiaryTotals
         $groups = ['day', ...array_keys(FoodDiaryEntry::MEALS)];
         $summary = array_fill_keys($groups, self::emptySummary());
 
-        $rows = (clone $entries)->select(['id', 'meal_type', 'is_estimated', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
+        $rows = (clone $entries)->select(['id', 'meal_type', 'is_estimated', 'incomplete_nutrients', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
         foreach ($rows as $entry) {
             foreach (['day', $entry->meal_type] as $group) {
                 $summary[$group] = self::addEntry($summary[$group], $entry);
@@ -41,7 +41,7 @@ final class FoodDiaryTotals
     public static function forDates(Builder $entries): array
     {
         $totals = [];
-        $rows = (clone $entries)->select(['id', 'diary_date', 'is_estimated', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
+        $rows = (clone $entries)->select(['id', 'diary_date', 'is_estimated', 'incomplete_nutrients', ...array_keys(FoodCatalog::NUTRIENTS)])->lazyById(200);
         foreach ($rows as $entry) {
             $date = $entry->diary_date->toDateString();
             $totals[$date] = self::addEntry($totals[$date] ?? self::emptySummary(), $entry);
@@ -83,6 +83,12 @@ final class FoodDiaryTotals
         return $summary;
     }
 
+    /** @return Summary */
+    public static function forEntry(FoodDiaryEntry $entry): array
+    {
+        return self::addEntry(self::emptySummary(), $entry);
+    }
+
     /**
      * @param  Summary  $summary
      * @return Summary
@@ -95,7 +101,9 @@ final class FoodDiaryTotals
             $nutrients[$field] = $value === null ? null : (string) $value;
         }
 
-        return self::addNutrients($summary, $nutrients, $entry->is_estimated);
+        return self::addNutrients(
+            $summary, $nutrients, $entry->is_estimated, $entry instanceof FoodDiaryEntry ? ($entry->incomplete_nutrients ?? []) : [],
+        );
     }
 
     /**
@@ -117,9 +125,10 @@ final class FoodDiaryTotals
     /**
      * @param  Summary  $summary
      * @param  array<string, string|null>  $nutrients
+     * @param  array<string, bool>  $incomplete
      * @return Summary
      */
-    private static function addNutrients(array $summary, array $nutrients, bool $estimated): array
+    private static function addNutrients(array $summary, array $nutrients, bool $estimated, array $incomplete = []): array
     {
         $summary['count']++;
         $summary['estimated'] = $summary['estimated'] || $estimated;
@@ -127,7 +136,10 @@ final class FoodDiaryTotals
             $value = $nutrients[$field];
             $summary['nutrients'][$field] = $value === null
                 ? ['amount' => $total['amount'], 'incomplete' => true]
-                : ['amount' => (string) BigDecimal::of($total['amount'] ?? '0')->plus($value), 'incomplete' => $total['incomplete']];
+                : [
+                    'amount' => (string) BigDecimal::of($total['amount'] ?? '0')->plus($value),
+                    'incomplete' => $total['incomplete'] || ($incomplete[$field] ?? false),
+                ];
         }
 
         return $summary;

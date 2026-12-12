@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\RecipeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,5 +43,17 @@ class Recipe extends Model
     public function ingredients(): HasMany
     {
         return $this->hasMany(RecipeIngredient::class)->orderBy('position');
+    }
+
+    /** @param Builder<Recipe> $query */
+    #[Scope]
+    protected function withIngredientSources(Builder $query, User $owner): void
+    {
+        $query->with([
+            'ingredients.food' => fn ($foods) => $foods->readableBy($owner),
+            'ingredients.serving' => fn ($servings) => $servings->where(
+                fn ($scope) => $scope->whereNull('user_id')->orWhere('user_id', $owner->id),
+            ),
+        ]);
     }
 }

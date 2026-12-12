@@ -7,6 +7,7 @@ use App\Models\FoodDiaryEntry;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodNutritionCalculator;
+use App\Support\RecipeNutrition;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +19,7 @@ use Livewire\Component;
 
 /**
  * @phpstan-import-type Calculation from FoodNutritionCalculator
+ * @phpstan-import-type RecipeCalculation from RecipeNutrition
  *
  * @property-read FoodDiaryEntry|null $editingEntry
  */
@@ -36,6 +38,9 @@ abstract class FoodDiaryPage extends Component
     /** @var array{id: int, date: string, snapshot: string, name: string}|null */
     #[Locked]
     public ?array $pendingRemoval = null;
+
+    #[Locked]
+    public ?int $detailsId = null;
 
     public function mount(): void
     {
@@ -90,7 +95,7 @@ abstract class FoodDiaryPage extends Component
     {
         $entry = $this->editingEntry;
         $quantity = $this->draft['quantity'] ?? null;
-        if ($entry === null || ! is_string($quantity)) {
+        if ($entry === null || $entry->food_snapshot === null || ! is_string($quantity)) {
             return null;
         }
 
@@ -101,6 +106,53 @@ abstract class FoodDiaryPage extends Component
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /** @return RecipeCalculation|null */
+    #[Computed]
+    public function recipePreview(): ?array
+    {
+        $snapshot = $this->editingEntry?->recipe_snapshot;
+        $quantity = $this->draft['quantity'] ?? null;
+        if ($snapshot === null || ! is_string($quantity)) {
+            return null;
+        }
+
+        try {
+            return RecipeNutrition::forServings($snapshot, $quantity);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    public function showDetails(int $id): void
+    {
+        $this->findEntry($id, 'view');
+        $this->detailsId = $id;
+        unset($this->details);
+        Flux::modal('food-history-details')->show();
+    }
+
+    #[Computed]
+    public function details(): ?FoodDiaryEntry
+    {
+        if ($this->detailsId === null) {
+            return null;
+        }
+
+        $entry = $this->entryQuery($this->owner())->withSharedImage()->find($this->detailsId);
+        if ($entry !== null) {
+            Gate::authorize('view', $entry);
+        }
+
+        return $entry;
+    }
+
+    public function closeDetails(): void
+    {
+        $this->owner();
+        $this->detailsId = null;
+        unset($this->details);
     }
 
     public function saveEntry(ManageFoodDiaryEntry $action): void
@@ -117,7 +169,7 @@ abstract class FoodDiaryPage extends Component
         $this->owner();
         $this->editorBaseline = null;
         $this->resetValidation();
-        unset($this->editingEntry, $this->preview);
+        unset($this->editingEntry, $this->preview, $this->recipePreview);
         Flux::modal('diary-entry')->close();
     }
 
@@ -156,7 +208,7 @@ abstract class FoodDiaryPage extends Component
     {
         $this->resetValidation();
         $this->editorBaseline = [...$identity, 'date' => $date, 'property' => 'draft', 'values' => $this->draft];
-        unset($this->editingEntry, $this->preview);
+        unset($this->editingEntry, $this->preview, $this->recipePreview);
         Flux::modal('diary-entry')->show();
     }
 

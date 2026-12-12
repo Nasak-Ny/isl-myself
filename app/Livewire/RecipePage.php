@@ -56,12 +56,7 @@ abstract class RecipePage extends FoodPortionPage
     public function recipe(): Recipe
     {
         $owner = $this->owner();
-        $recipe = $owner->recipes()->with([
-            'ingredients.food' => fn ($foods) => $foods->readableBy($owner),
-            'ingredients.serving' => fn ($servings) => $servings->where(
-                fn ($scope) => $scope->whereNull('user_id')->orWhere('user_id', $owner->id),
-            ),
-        ])->findOrFail($this->recipeId);
+        $recipe = $owner->recipes()->withIngredientSources($owner)->findOrFail($this->recipeId);
         Gate::authorize('view', $recipe);
 
         return $recipe;

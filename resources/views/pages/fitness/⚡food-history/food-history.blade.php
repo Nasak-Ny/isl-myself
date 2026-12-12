@@ -15,7 +15,7 @@
 
     <flux:card class="min-w-0 space-y-3 p-4! sm:p-5!">
         <flux:input wire:model.live.debounce.400ms="filterInput.search" type="search" icon="magnifying-glass"
-            :label="__('Search foods and brands')" maxlength="120" />
+            :label="__('Search foods and recipes')" maxlength="120" />
         <div class="grid min-w-0 items-start gap-3 sm:grid-cols-2">
             @include('fitness.workout-history-date-filters')
         </div>
@@ -70,23 +70,14 @@
             <flux:card class="space-y-2">
                 <flux:heading level="2">{{ __('No matching diary entries') }}</flux:heading>
                 <flux:text>
-                    {{ $filters === FoodHistory::FILTERS ? __('Foods you log in the diary will appear here.') : __('Try changing or clearing the filters.') }}
+                    {{ $filters === FoodHistory::FILTERS ? __('Foods and recipes you log will appear here.') : __('Try changing or clearing the filters.') }}
                 </flux:text>
             </flux:card>
         @endforelse
         {{ $this->entries->links() }}
     </div>
 
-    <flux:modal name="food-history-details" wire:close="closeDetails" class="w-[calc(100%-2rem)] min-w-0 max-w-2xl p-4 sm:p-6"
-        x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'history-entry-heading')">
-        @if ($detailsId !== null)
-            @if ($this->details !== null)
-                @include('fitness.food-history-details', ['entry' => $this->details])
-            @else
-                <flux:heading level="2" id="history-entry-heading">{{ __('This entry is no longer available.') }}</flux:heading>
-            @endif
-        @endif
-    </flux:modal>
+    @include('fitness.food-diary-details-modal')
 
     @include('fitness.food-diary-modals', ['allowsDateCorrection' => true, 'choosingFood' => false])
 </section>

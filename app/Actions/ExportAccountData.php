@@ -58,7 +58,7 @@ class ExportAccountData
         'workout_sessions' => ['workout_program_id' => 'workout_programs', 'workout_program_day_id' => 'workout_program_days'],
         'workout_session_exercises' => ['exercise_id' => 'exercises', 'workout_program_exercise_id' => 'workout_program_exercises'],
         'food_servings' => ['food_id' => 'foods'],
-        'food_diary_entries' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
+        'food_diary_entries' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings', 'recipe_id' => 'recipes'],
         'meal_template_items' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
         'recipe_ingredients' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
     ];
@@ -75,7 +75,7 @@ class ExportAccountData
                 'planned_duration_seconds', 'planned_load_kg', 'rest_seconds',
             ],
         ],
-        'food_diary_entries' => ['food_id' => ['food_snapshot'], 'food_serving_id' => ['serving_snapshot']],
+        'food_diary_entries' => ['food_id' => ['food_snapshot'], 'food_serving_id' => ['serving_snapshot'], 'recipe_id' => ['recipe_snapshot']],
         'meal_template_items' => ['food_id' => ['food_snapshot', 'serving_snapshot'], 'food_serving_id' => ['serving_snapshot']],
         'recipe_ingredients' => ['food_id' => ['food_snapshot', 'serving_snapshot'], 'food_serving_id' => ['serving_snapshot']],
     ];

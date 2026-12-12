@@ -36,6 +36,15 @@ final class AccountExportSchema
         'source_reference' => 'text', 'reference_basis' => self::BASIS,
     ];
 
+    private const RECIPE_SNAPSHOT = [
+        'name' => 'text', 'serving_yield' => 3, 'is_yield_estimated' => 'bool',
+        'ingredients' => ['*' => [
+            'name' => 'text', 'name_km' => 'text', 'quantity' => 3, 'quantity_unit' => 'text',
+            'basis' => self::BASIS, 'nutrients' => self::NUTRIENTS, 'is_estimated' => 'bool',
+            'serving' => ['name' => 'text', 'name_km' => 'text', 'equivalent_amount' => 3, 'measure_amount' => 3, 'measure_unit' => 'text'],
+        ]],
+    ];
+
     private const ESTIMATE = [
         'calculator_version' => 'id', 'safety_policy_version' => 'id', 'equation' => 'text',
         'inputs' => ['age' => 'id', 'height_cm' => 'text', 'weight_kg' => 'text', 'coefficient' => 'text', 'activity_level' => 'text'],
@@ -150,6 +159,8 @@ final class AccountExportSchema
         'food_servings' => [...self::SERVING_REFERENCE, 'source_reference' => 'text', ...self::TIMESTAMPS],
         'food_diary_entries' => [
             'id' => 'id', 'food_id' => 'id', 'food_serving_id' => 'id', 'diary_date' => 'date', 'meal_type' => 'text',
+            'entry_type' => 'text', 'recipe_id' => 'id', 'recipe_snapshot' => self::RECIPE_SNAPSHOT,
+            'incomplete_nutrients' => ['calories_kcal' => 'bool', 'protein_g' => 'bool', 'carbohydrates_g' => 'bool', 'fat_g' => 'bool'],
             'food_snapshot' => self::FOOD_SNAPSHOT, 'serving_snapshot' => self::SERVING_SNAPSHOT,
             'quantity' => 3, 'quantity_unit' => 'text', 'equivalent_amount' => 6, ...self::NUTRIENTS,
             'is_estimated' => 'bool', 'notes' => 'text', ...self::TIMESTAMPS,
@@ -218,7 +229,9 @@ final class AccountExportSchema
                 if (! is_array($nested)) {
                     throw new RuntimeException('An export record has an invalid snapshot.');
                 }
-                $output[$field] = self::fields($nested, $format);
+                $output[$field] = isset($format['*'])
+                    ? array_map(static fn (array $item): array => self::fields($item, $format['*']), $nested)
+                    : self::fields($nested, $format);
 
                 continue;
             }

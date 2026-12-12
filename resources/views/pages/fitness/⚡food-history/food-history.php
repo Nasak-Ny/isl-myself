@@ -4,9 +4,7 @@ use App\Livewire\FoodDiaryPage;
 use App\Models\FoodDiaryEntry;
 use App\Support\FoodCatalog;
 use App\Support\FoodHistory;
-use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -24,9 +22,6 @@ new #[Title('Food History')] class extends FoodDiaryPage
 
     #[Locked]
     public bool $filtersPending = false;
-
-    #[Locked]
-    public ?int $detailsId = null;
 
     private bool $checkedFilters = false;
 
@@ -49,7 +44,7 @@ new #[Title('Food History')] class extends FoodDiaryPage
             'filterInput.category' => ['nullable', 'string', Rule::in(array_keys(FoodCatalog::CATEGORIES))],
             'filterInput.estimate' => ['nullable', 'string', Rule::in(array_keys(FoodHistory::ESTIMATES))],
         ], attributes: [
-            'filterInput' => __('Filters'), 'filterInput.search' => __('Search foods and brands'),
+            'filterInput' => __('Filters'), 'filterInput.search' => __('Search foods and recipes'),
             'filterInput.from' => __('Start date'), 'filterInput.to' => __('End date'),
             'filterInput.meal' => __('Meal'), 'filterInput.category' => __('Category'),
             'filterInput.estimate' => __('Estimate status'),
@@ -79,36 +74,6 @@ new #[Title('Food History')] class extends FoodDiaryPage
     public function entries(): LengthAwarePaginator
     {
         return FoodHistory::entries($this->owner(), $this->filters);
-    }
-
-    public function showDetails(int $id): void
-    {
-        $this->findEntry($id, 'view');
-        $this->detailsId = $id;
-        unset($this->details);
-        Flux::modal('food-history-details')->show();
-    }
-
-    #[Computed]
-    public function details(): ?FoodDiaryEntry
-    {
-        if ($this->detailsId === null) {
-            return null;
-        }
-
-        $entry = $this->entryQuery($this->owner())->withSharedImage()->find($this->detailsId);
-        if ($entry !== null) {
-            Gate::authorize('view', $entry);
-        }
-
-        return $entry;
-    }
-
-    public function closeDetails(): void
-    {
-        $this->owner();
-        $this->detailsId = null;
-        unset($this->details);
     }
 
     protected function allowsDateCorrection(): bool

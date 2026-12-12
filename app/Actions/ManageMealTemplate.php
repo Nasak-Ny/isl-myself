@@ -51,7 +51,7 @@ class ManageMealTemplate
                 ]);
             }
 
-            $entries = $owner->foodDiaryEntries()->where('diary_date', $date)->where('meal_type', $meal)
+            $entries = $owner->foodDiaryEntries()->where('entry_type', FoodDiaryEntry::FOOD)->where('diary_date', $date)->where('meal_type', $meal)
                 ->whereKey(array_keys($selection))->orderBy('id')->lockForUpdate()->get();
             if ($entries->count() !== count($selection) || $entries->contains(
                 fn (FoodDiaryEntry $entry): bool => $entry->snapshot() !== $selection[$entry->id],

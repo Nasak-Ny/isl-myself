@@ -12,7 +12,7 @@
     <flux:text>{{ __(FoodDiaryEntry::MEALS[$editorBaseline['meal']]) }} · {{ DateDisplay::general(CarbonImmutable::parse($editorBaseline['date'])) }}</flux:text>
     <flux:input wire:model="draft.name" :label="__('Template name')" maxlength="120" required />
     <fieldset class="min-w-0 space-y-2">
-        <legend class="text-sm font-medium">{{ __('Select diary entries') }}</legend>
+        <legend class="text-sm font-medium">{{ __('Select food entries') }}</legend>
         <flux:text size="sm" role="status">{{ trans_choice(':count entry selected|:count entries selected', count($selectedIds)) }}</flux:text>
         <flux:error name="templateEntries" />
         @if ($entries->isEmpty())

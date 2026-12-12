@@ -8,6 +8,7 @@ use App\Models\FoodServing;
 use App\Models\User;
 use App\Support\FoodCatalog;
 use App\Support\FoodNutritionCalculator;
+use App\Support\RecipeNutrition;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +21,7 @@ use InvalidArgumentException;
 /**
  * @phpstan-import-type Calculation from FoodNutritionCalculator
  * @phpstan-import-type SelectedSource from FoodCatalog
+ * @phpstan-import-type RecipeSnapshot from RecipeNutrition
  */
 class ManageFoodDiaryEntry
 {
@@ -49,6 +51,52 @@ class ManageFoodDiaryEntry
             }
 
             return $this->record($owner, $date, $values['meal_type'], $token, $food, $serving, $calculation, $values['notes']);
+        }, attempts: 3);
+    }
+
+    /** @param array<string, mixed> $draft */
+    public function createRecipe(User $user, string $date, string $token, int $recipeId, int $revision, array $draft): FoodDiaryEntry
+    {
+        Gate::forUser($user)->authorize('create', FoodDiaryEntry::class);
+
+        return DB::transaction(function () use ($user, $date, $token, $recipeId, $revision, $draft): FoodDiaryEntry {
+            $owner = User::query()->lockForUpdate()->findOrFail($user->id);
+            $existing = $owner->foodDiaryEntries()->where('creation_token', $token)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            $this->validateDate($owner, $date);
+            $values = $this->validateDraft($draft);
+            $recipe = $owner->recipes()->lockForUpdate()->findOrFail($recipeId);
+            Gate::forUser($owner)->authorize('view', $recipe);
+            if ($recipe->archived_at !== null || $recipe->revision !== $revision) {
+                throw ValidationException::withMessages(['entry' => __('This recipe changed. Reopen the preview before logging.')]);
+            }
+
+            $ingredients = $recipe->ingredients()->lockForUpdate()->get();
+            if ($ingredients->isEmpty()) {
+                throw ValidationException::withMessages(['entry' => __('This recipe has no ingredients yet.')]);
+            }
+
+            foreach ($ingredients as $ingredient) {
+                $food = $ingredient->food_id === null ? null : FoodCatalog::activeFood($owner, $ingredient->food_id, lock: true);
+                $serving = $food === null || $ingredient->food_serving_id === null
+                    ? null : FoodCatalog::activeServing($owner, $food, $ingredient->food_serving_id, lock: true);
+                $ingredient->setRelation('food', $food)->setRelation('serving', $serving);
+                if ($ingredient->sourceState() !== 'current') {
+                    throw ValidationException::withMessages(['entry' => __('Review or repair the recipe’s ingredient sources before logging.')]);
+                }
+            }
+
+            $snapshot = RecipeNutrition::snapshot($recipe->setRelation('ingredients', $ingredients));
+
+            return $owner->foodDiaryEntries()->forceCreate([
+                'diary_date' => $date, 'meal_type' => $values['meal_type'], 'notes' => $values['notes'],
+                'creation_token' => $token, 'entry_type' => FoodDiaryEntry::RECIPE, 'recipe_id' => $recipe->id,
+                'recipe_snapshot' => $snapshot, 'quantity_unit' => 'serving',
+                ...$this->recipeValues($snapshot, $values['quantity']),
+            ]);
         }, attempts: 3);
     }
 
@@ -131,14 +179,19 @@ class ManageFoodDiaryEntry
                 'notes' => $values['notes'],
             ]);
             if ($entry->quantity !== (string) BigDecimal::of($values['quantity'])->toScale(3)) {
-                try {
-                    $calculation = FoodNutritionCalculator::calculateFromSnapshot(
-                        $entry->food_snapshot, $values['quantity'], $entry->quantity_unit, $entry->serving_snapshot,
-                    );
-                } catch (InvalidArgumentException) {
-                    $this->invalidQuantity();
+                if ($entry->recipe_snapshot !== null) {
+                    $entry->forceFill($this->recipeValues($entry->recipe_snapshot, $values['quantity']));
+                } else {
+                    abort_if($entry->food_snapshot === null, 404);
+                    try {
+                        $calculation = FoodNutritionCalculator::calculateFromSnapshot(
+                            $entry->food_snapshot, $values['quantity'], $entry->quantity_unit, $entry->serving_snapshot,
+                        );
+                    } catch (InvalidArgumentException) {
+                        $this->invalidQuantity();
+                    }
+                    $entry->forceFill($this->calculatedValues($calculation));
                 }
-                $entry->forceFill($this->calculatedValues($calculation));
             }
 
             if ($entry->isDirty()) {
@@ -219,6 +272,25 @@ class ManageFoodDiaryEntry
         return [
             'quantity' => $calculation['quantity'], 'equivalent_amount' => $calculation['equivalent_amount'],
             ...$calculation['nutrients'],
+        ];
+    }
+
+    /**
+     * @param  RecipeSnapshot  $snapshot
+     * @return array<string, mixed>
+     */
+    private function recipeValues(array $snapshot, string $quantity): array
+    {
+        try {
+            $calculation = RecipeNutrition::forServings($snapshot, $quantity);
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['draft.quantity' => __('Enter a serving quantity within the supported nutrition range.')]);
+        }
+
+        return [
+            'quantity' => $calculation['quantity'], 'is_estimated' => $calculation['is_estimated'],
+            ...array_map(static fn (array $nutrient): ?string => $nutrient['amount'], $calculation['nutrients']),
+            'incomplete_nutrients' => array_map(static fn (array $nutrient): bool => $nutrient['incomplete'], $calculation['nutrients']),
         ];
     }
 

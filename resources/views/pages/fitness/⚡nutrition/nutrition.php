@@ -1,8 +1,7 @@
 <?php
 
 use App\Actions\ManageFoodDiaryEntry;
-use App\Livewire\FoodDiaryTemplatePage;
-use App\Livewire\PicksFood;
+use App\Livewire\FoodDiaryRecipePage;
 use App\Models\FoodDiaryEntry;
 use App\Models\NutritionTarget;
 use App\Models\User;
@@ -20,10 +19,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 
-new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
+new #[Title('Food Diary')] class extends FoodDiaryRecipePage
 {
-    use PicksFood;
-
     #[Locked]
     public bool $openShortcut = false;
 
@@ -64,7 +61,8 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
         foreach (array_keys(FoodDiaryEntry::MEALS) as $meal) {
             $this->resetPage($meal.'Page');
         }
-        unset($this->totals, $this->meals, $this->applicableTarget, $this->targetComparisons);
+        $this->closeDetails();
+        unset($this->totals, $this->meals, $this->applicableTarget, $this->targetComparisons, $this->capturableMeals);
     }
 
     public function moveDay(int $direction, ManageFoodDiaryEntry $action): void
@@ -112,6 +110,13 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
         return $meals;
     }
 
+    #[Computed]
+    public function capturableMeals(): array
+    {
+        return $this->entryQuery($this->owner())->where('entry_type', FoodDiaryEntry::FOOD)
+            ->distinct()->pluck('meal_type')->all();
+    }
+
     public function addFood(string $meal): void
     {
         $this->openFoodPicker($meal);
@@ -145,6 +150,7 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
         app(ManageFoodDiaryEntry::class)->validateDate($owner, $this->diaryDate);
         abort_unless($meal === null || isset(FoodDiaryEntry::MEALS[$meal]), 404);
         $this->resetFilters();
+        $this->resetRecipePicker();
         $this->selection = null;
         $this->quantityUnit = '';
         $this->choosingFood = true;
@@ -156,7 +162,7 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
     public function selectFood(int $id): void
     {
         $owner = $this->owner();
-        abort_unless($this->choosingFood && isset($this->editorBaseline['token']), 404);
+        abort_unless($this->choosingFood && $this->pickerTab === 'food' && isset($this->editorBaseline['token']), 404);
         $food = FoodCatalog::activeFood($owner, $id);
         abort_if($food === null, 404);
 
@@ -175,7 +181,7 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
     public function chooseAnotherFood(): void
     {
         $this->owner();
-        abort_unless(isset($this->editorBaseline['token']), 404);
+        abort_unless(isset($this->editorBaseline['token']) && $this->pickerTab === 'food', 404);
         $this->choosingFood = true;
         $this->resetValidation();
         $this->dispatch('food-diary-step');
@@ -255,6 +261,11 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
 
             return;
         }
+        if ($this->recipeSelection !== null) {
+            $this->savePickedRecipe($action);
+
+            return;
+        }
 
         $owner = $this->owner();
         $baseline = $this->editorBaseline;
@@ -269,12 +280,13 @@ new #[Title('Food Diary')] class extends FoodDiaryTemplatePage
         parent::closeForm();
         $this->selection = null;
         $this->choosingFood = false;
+        $this->resetRecipePicker();
         $this->refreshFoodSelection();
     }
 
     protected function refreshEntries(): void
     {
-        unset($this->meals, $this->totals, $this->targetComparisons);
+        unset($this->meals, $this->totals, $this->targetComparisons, $this->capturableMeals, $this->details);
         foreach ($this->meals as $meal => $entries) {
             if ($entries->currentPage() > $entries->lastPage()) {
                 $this->setPage($entries->lastPage(), $meal.'Page');

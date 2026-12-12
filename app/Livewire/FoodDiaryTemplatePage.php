@@ -76,7 +76,8 @@ abstract class FoodDiaryTemplatePage extends FoodDiaryPage
     {
         $baseline = $this->templateEditor('capture');
 
-        return $this->owner()->foodDiaryEntries()->where('diary_date', $baseline['date'])->where('meal_type', $baseline['meal'])
+        return $this->owner()->foodDiaryEntries()->where('entry_type', FoodDiaryEntry::FOOD)
+            ->where('diary_date', $baseline['date'])->where('meal_type', $baseline['meal'])
             ->orderBy('id')->paginate(8, pageName: 'templateEntriesPage');
     }
 
@@ -97,7 +98,8 @@ abstract class FoodDiaryTemplatePage extends FoodDiaryPage
             return;
         }
 
-        $entry = $this->owner()->foodDiaryEntries()->where('diary_date', $baseline['date'])->where('meal_type', $baseline['meal'])->findOrFail($id);
+        $entry = $this->owner()->foodDiaryEntries()->where('entry_type', FoodDiaryEntry::FOOD)
+            ->where('diary_date', $baseline['date'])->where('meal_type', $baseline['meal'])->findOrFail($id);
         if ($entry->snapshot() !== $snapshot) {
             $this->addError('templateEntries', __('The meal changed. Reopen the form and select the entries again.'));
 

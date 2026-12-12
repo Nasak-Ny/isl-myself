@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\FoodNutritionCalculator;
+use App\Support\RecipeNutrition;
 use Carbon\CarbonImmutable;
 use Database\Factories\FoodDiaryEntryFactory;
 use DateTimeInterface;
@@ -15,12 +16,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @phpstan-import-type FoodSnapshot from FoodNutritionCalculator
  * @phpstan-import-type Portion from FoodNutritionCalculator
+ * @phpstan-import-type RecipeSnapshot from RecipeNutrition
  *
- * @property FoodSnapshot $food_snapshot
+ * @property FoodSnapshot|null $food_snapshot
  * @property Portion|null $serving_snapshot
+ * @property RecipeSnapshot|null $recipe_snapshot
+ * @property array<string, bool>|null $incomplete_nutrients
  * @property CarbonImmutable $diary_date
  * @property string $quantity
- * @property string $equivalent_amount
+ * @property string|null $equivalent_amount
  */
 class FoodDiaryEntry extends Model
 {
@@ -29,6 +33,10 @@ class FoodDiaryEntry extends Model
 
     public const EARLIEST_DATE = '1000-01-01';
 
+    public const FOOD = 'food';
+
+    public const RECIPE = 'recipe';
+
     public const MEALS = [
         'breakfast' => 'Breakfast',
         'lunch' => 'Lunch',
@@ -36,7 +44,7 @@ class FoodDiaryEntry extends Model
         'snacks' => 'Snacks',
     ];
 
-    protected $attributes = ['revision' => 0];
+    protected $attributes = ['revision' => 0, 'entry_type' => self::FOOD];
 
     protected $hidden = ['creation_token', 'revision'];
 
@@ -47,6 +55,8 @@ class FoodDiaryEntry extends Model
             'diary_date' => 'immutable_date:Y-m-d',
             'food_snapshot' => 'array',
             'serving_snapshot' => 'array',
+            'recipe_snapshot' => 'array',
+            'incomplete_nutrients' => 'array',
             'quantity' => 'decimal:3',
             'equivalent_amount' => 'decimal:6',
             'calories_kcal' => 'decimal:3',
@@ -94,6 +104,17 @@ class FoodDiaryEntry extends Model
         return $this->belongsTo(FoodServing::class);
     }
 
+    /** @return BelongsTo<Recipe, $this> */
+    public function recipe(): BelongsTo
+    {
+        return $this->belongsTo(Recipe::class);
+    }
+
+    public function isRecipe(): bool
+    {
+        return $this->entry_type === self::RECIPE;
+    }
+
     /** @param  Builder<FoodDiaryEntry>  $query */
     #[Scope]
     protected function withSharedImage(Builder $query): void
@@ -103,14 +124,16 @@ class FoodDiaryEntry extends Model
 
     public function displayName(string $locale): string
     {
-        return $locale === 'km' && filled($this->food_snapshot['name_km'])
-            ? $this->food_snapshot['name_km'] : $this->food_snapshot['name'];
+        $name = $this->recipe_snapshot['name'] ?? $this->food_snapshot['name'] ?? '';
+
+        return $locale === 'km' && filled($this->food_snapshot['name_km'] ?? null)
+            ? $this->food_snapshot['name_km'] : $name;
     }
 
     public function snapshot(): string
     {
         return hash('sha256', serialize($this->only([
-            'revision', 'diary_date', 'quantity', 'meal_type', 'notes', 'food_snapshot', 'serving_snapshot',
+            'revision', 'diary_date', 'quantity', 'meal_type', 'notes', 'entry_type', 'food_snapshot', 'serving_snapshot', 'recipe_snapshot',
         ])));
     }
 }

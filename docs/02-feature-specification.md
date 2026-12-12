@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.33 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes meal templates, their Food Diary integration, and private recipe management. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.34 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates and recipes with Food Diary integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -963,3 +963,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Setup and scope.** Apply `php artisan migrate --no-interaction` to the intended database. Recipe diary logging belongs to P6-004. Nested recipes and cooking instructions remain outside scope. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite run passed 90 tests with 1,005 assertions. The full local CI check passed 954 tests with 9,367 assertions, including Pint and PHPStan. The asset build passed. Disposable MariaDB 10.4.32 applied all 36 migrations and verified scoped creation tokens, unique ingredient positions, foreign keys, exact nutrition totals, stale-edit protection, source deletion with intact snapshots, and account deletion cascades. Desktop and mobile visual checks remain pending because browser controls were unavailable.
+
+### P6-004 — Recipe Diary Integration (FT-11)
+
+**Workflow.** Open the diary picker and switch from Foods to Recipes. Search active private recipes and choose one to preview the meal, civil date, serving quantity, and calculated intake. Fractions and multiple servings are supported from 0.001 through 10,000, subject to the supported nutrient range. Each log saves one recipe entry. Review changed or unavailable ingredient sources in the recipe editor before logging. Empty and archived recipes cannot be logged.
+
+**Historical data.** The migration assigns existing rows the food type. Recipe entries keep their original name, yield, estimated-yield flag, and ordered ingredient quantities, conversion inputs, and nutrient references. Quantity corrections scale the unrounded snapshot totals and round only the result to three decimals. Food History can find the saved recipe name and supports the existing detail, quantity, meal, date, and removal actions. Recipe edits, archival, and source deletion preserve logged values. Deleting a recipe clears its optional diary link and retains the snapshot.
+
+**Integrity and integration.** Logging locks the owner, recipe, and ingredient sources, checks the displayed recipe revision, and reuses the owner-scoped diary creation token for retries. Known subtotals from partially unknown recipes contribute to totals while remaining incomplete for target and analytics comparisons. Export includes recipe calculation snapshots and incomplete flags. The diary's existing owner cascade removes recipe entries on account deletion. Save as template offers ordinary food entries from the meal without expanding recipe ingredients.
+
+**Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The migration protects logged recipe entries from rollback while they exist. Nested recipes and weight-based logging remain outside scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 131 tests with 1,673 assertions. The full local CI check passed 961 tests with 9,472 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 37 migrations and verified an existing food row through the upgrade, typed and foreign-key constraints, source-change rejection, duplicate protection, historical corrections, mixed-meal totals, and account deletion cascades. Desktop and mobile browser verification remains pending because browser controls were unavailable.

@@ -10,6 +10,7 @@ use InvalidArgumentException;
 
 /**
  * @phpstan-type Basis array{reference_amount: string, reference_unit: string, reference_label: ?string}
+ * @phpstan-type Conversion array{equivalent_amount: string, measure_amount: ?string, measure_unit: ?string}
  * @phpstan-type Portion array{
  *     id: int, name: string, name_km: ?string, equivalent_amount: string,
  *     measure_amount: ?string, measure_unit: ?string, source_reference: ?string, is_estimated: bool, reference_basis: Basis
@@ -98,8 +99,28 @@ final class FoodNutritionCalculator
      */
     public static function exactFromSnapshot(array $food, string $quantity, string $unit, ?array $serving = null): array
     {
-        $count = self::amount($quantity);
         $basis = $food['reference_basis'];
+        $amounts = self::exactAmounts($basis, $food['nutrients'], $quantity, $unit, $serving);
+
+        return [
+            ...$amounts,
+            'quantity_unit' => $unit,
+            'reference_basis' => $basis,
+            'serving' => $serving,
+            'food_source' => $food['source'],
+            'is_estimated' => $food['source']['is_estimated'] || ($serving['is_estimated'] ?? false),
+        ];
+    }
+
+    /**
+     * @param  Basis  $basis
+     * @param  array<string, ?string>  $referenceNutrients
+     * @param  Conversion|null  $serving
+     * @return array{quantity: string, equivalent_amount: BigRational, nutrients: array<string, ?BigRational>}
+     */
+    public static function exactAmounts(array $basis, array $referenceNutrients, string $quantity, string $unit, ?array $serving): array
+    {
+        $count = self::amount($quantity);
         $basisAmount = self::amount($basis['reference_amount']);
         $basisUnit = $basis['reference_unit'];
         if (! isset(FoodCatalog::UNITS[$basisUnit])) {
@@ -114,23 +135,18 @@ final class FoodNutritionCalculator
         $factor = $equivalent->dividedBy($basisAmount);
         $nutrients = [];
         foreach (array_keys(FoodCatalog::NUTRIENTS) as $field) {
-            $value = $food['nutrients'][$field];
+            $value = $referenceNutrients[$field];
             $nutrients[$field] = $value === null ? null : $factor->multipliedBy($value);
         }
 
         return [
             'quantity' => (string) $count->toScale(3),
-            'quantity_unit' => $unit,
             'equivalent_amount' => $equivalent,
-            'reference_basis' => $basis,
-            'serving' => $serving,
             'nutrients' => $nutrients,
-            'food_source' => $food['source'],
-            'is_estimated' => $food['source']['is_estimated'] || ($serving['is_estimated'] ?? false),
         ];
     }
 
-    /** @param Portion|null $serving */
+    /** @param Conversion|null $serving */
     private static function equivalent(string $basisUnit, BigRational $count, string $unit, ?array $serving): BigRational
     {
         if ($serving === null) {
@@ -153,7 +169,7 @@ final class FoodNutritionCalculator
         return $count->multipliedBy($portion)->dividedBy(self::amount($serving['measure_amount']));
     }
 
-    private static function amount(string $value): BigRational
+    public static function amount(string $value): BigRational
     {
         $value = trim($value);
         if (! preg_match(FoodCatalog::DECIMAL_PATTERN, $value)) {
