@@ -26,6 +26,7 @@ class ExportAccountData
             'exercises' => 'exercises', 'exercise_muscles' => 'exercise_muscles', 'programs' => 'workout_programs',
             'program_days' => 'workout_program_days', 'program_exercises' => 'workout_program_exercises',
             'sessions' => 'workout_sessions', 'session_exercises' => 'workout_session_exercises', 'sets' => 'workout_sets',
+            'cardio_activities' => 'cardio_activities',
         ],
         'nutrition' => [
             'foods' => 'foods', 'servings' => 'food_servings', 'diary_entries' => 'food_diary_entries', 'target_revisions' => 'nutrition_targets',
@@ -127,6 +128,7 @@ class ExportAccountData
                     'canonical_units' => [
                         'weight_and_load' => 'kg', 'body_dimensions' => 'cm', 'nutrients_and_mass' => 'g',
                         'volume' => 'ml', 'energy' => 'kcal', 'duration' => 'seconds', 'body_fat' => 'percent',
+                        'cardio_distance' => 'metres',
                     ],
                 ],
                 'included_sections' => array_keys(self::COLLECTIONS),

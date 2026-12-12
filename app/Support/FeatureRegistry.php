@@ -26,6 +26,8 @@ final class FeatureRegistry
 
     public const WORKOUTS = 'workouts';
 
+    public const CARDIO = 'cardio';
+
     public const FOOD_LIBRARY = 'food_library';
 
     public const FOOD_DIARY = 'food_diary';

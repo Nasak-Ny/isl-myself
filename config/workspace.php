@@ -83,6 +83,16 @@ return [
             'route' => 'fitness.workouts',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::CARDIO => [
+            'name' => 'Cardio',
+            'description' => 'Record and manage your private cardio activities.',
+            'icon' => 'heart',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => false,
+            'route' => 'fitness.workouts.cardio',
+            'ability' => 'access-fitness',
+        ],
         FeatureRegistry::FOOD_LIBRARY => [
             'name' => 'Food Library',
             'description' => 'Browse shared foods and manage your private food catalog.',

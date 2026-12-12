@@ -152,6 +152,10 @@ final class AccountExportSchema
             'id' => 'id', 'workout_session_exercise_id' => 'id', 'position' => 'id', 'set_type' => 'text', 'status' => 'text',
             'load_kg' => 2, 'reps' => 'id', 'duration_seconds' => 'id', 'completed_at' => 'instant', 'notes' => 'text', ...self::TIMESTAMPS,
         ],
+        'cardio_activities' => [
+            'id' => 'id', 'activity_type' => 'text', 'activity_date' => 'date', 'duration_seconds' => 'id',
+            'distance_metres' => 'id', 'activity_count' => 'id', 'intensity' => 'id', 'notes' => 'text', ...self::TIMESTAMPS,
+        ],
         'foods' => [
             ...self::FOOD_REFERENCE, 'description' => 'text', ...self::NUTRIENTS, 'source_type' => 'text',
             'source_reference' => 'text', 'source_snapshot' => self::FOOD_SOURCE, 'is_estimated' => 'bool', ...self::TIMESTAMPS,

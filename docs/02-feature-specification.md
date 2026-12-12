@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.34 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates and recipes with Food Diary integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.35 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and manual cardio logging. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -975,3 +975,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Setup.** Apply `php artisan migrate --no-interaction` to the intended database. The migration protects logged recipe entries from rollback while they exist. Nested recipes and weight-based logging remain outside scope. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite run passed 131 tests with 1,673 assertions. The full local CI check passed 961 tests with 9,472 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 37 migrations and verified an existing food row through the upgrade, typed and foreign-key constraints, source-change rejection, duplicate protection, historical corrections, mixed-meal totals, and account deletion cascades. Desktop and mobile browser verification remains pending because browser controls were unavailable.
+
+### P6-005 — Cardio Activity Management (FT-13)
+
+**Workflow.** Enable Cardio in My Modules and open it under Workouts, or visit `/fitness/workouts/cardio` directly with fitness access. Cardio defaults to hidden and has its own visibility preference alongside the existing strength `workouts` preference. The sidebar groups the visible destinations. Strength routes and session behavior keep their existing access and workflows. Cardio lists 12 activities per page by local activity date and ID, newest first. Each entry can be edited or removed with confirmation.
+
+**Recording and units.** Activities use a civil date no later than the owner’s local today and a duration from 1 second through 24 hours. Running, walking, cycling, and Other accept optional distance. Skipping rope accepts optional jump counts, and boxing accepts optional round counts. Counts accept positive whole numbers up to 1,000,000. Optional perceived intensity accepts whole numbers from 1 to 10. Distance is entered in kilometres or miles with up to three decimal places, converted to whole metres, and capped at 1,000 km. Walking and running derive pace, and cycling derives speed, from the saved duration and distance. Blank optional values stay null. Editing another field preserves the exact stored distance when the displayed value stays the same.
+
+**Integrity and account lifecycle.** `cardio_activities` stores owner-scoped rows with duration in seconds, distance in metres, and an index on owner, date, and ID. The account lock, unique owner-scoped creation token, and revisions protect submissions, corrections, and removal. Fitness eligibility and record ownership govern access independently of module visibility. Account export includes cardio under `workouts.cardio_activities`, and account deletion cascades the owned rows.
+
+**Setup and scope.** Apply `php artisan migrate --no-interaction` to the intended database. Advanced history and analytics belong to P6-006. The shared workout overview and dashboard summaries belong to P6-007. Live timers, GPS, wearables, and calorie-burn estimates remain deferred. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 115 tests with 1,269 assertions. The full local CI check passed 970 tests with 9,622 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 38 migrations and verified the owner foreign key, creation-token uniqueness and concurrent retries, rollback, canonical units, stale revisions, and account deletion cascades. Desktop and mobile browser verification remains pending because browser controls were unavailable.

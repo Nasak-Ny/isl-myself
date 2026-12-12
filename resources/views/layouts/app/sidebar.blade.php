@@ -51,11 +51,7 @@
                                 </div>
                             @endif
 
-                            @foreach ($domain['modules'] as $module)
-                                <flux:sidebar.item :icon="$module['icon']" :href="$module['url']" :current="request()->routeIs($module['route'])" :aria-current="request()->routeIs($module['route']) ? 'page' : null" class="ps-7!" wire:navigate>
-                                    {{ __($module['name']) }}
-                                </flux:sidebar.item>
-                            @endforeach
+                            @include('partials.workspace-sidebar-modules', ['modules' => $domain['modules']])
                         @endforeach
                     </flux:sidebar.group>
                 @endif
