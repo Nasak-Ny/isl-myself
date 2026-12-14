@@ -1,9 +1,9 @@
-@use('App\Support\FeatureRegistry')
+@use('App\Support\WorkspaceNavigation')
 @use('Illuminate\Support\Arr')
+@use('Illuminate\Support\Str')
 
 @php
-    $journal = $domains[FeatureRegistry::DAILY_JOURNAL]['link'] ?? null;
-    $lifeDomains = Arr::except($domains, [FeatureRegistry::DAILY_JOURNAL]);
+    $lifeDomains = Arr::except($domains, WorkspaceNavigation::WORKSPACE_FEATURES);
 @endphp
 
 <div class="flex min-w-0 flex-col gap-6" data-workspace-domain-navigation>
@@ -11,12 +11,14 @@
         <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" :aria-current="request()->routeIs('dashboard') ? 'page' : null" wire:navigate>
             {{ __('Overview') }}
         </flux:sidebar.item>
-        @if ($journal !== null)
-            <flux:sidebar.item :icon="$journal['icon']" :href="$journal['url']" :current="request()->routeIs('journal.*')"
-                :aria-current="request()->routeIs($journal['route']) ? 'page' : null" wire:navigate>
-                {{ __($journal['name']) }}
-            </flux:sidebar.item>
-        @endif
+        @foreach (WorkspaceNavigation::WORKSPACE_FEATURES as $key)
+            @if ($link = $domains[$key]['link'] ?? null)
+                <flux:sidebar.item :icon="$link['icon']" :href="$link['url']" :current="request()->routeIs(Str::beforeLast($link['route'], '.').'.*')"
+                    :aria-current="request()->routeIs($link['route']) ? 'page' : null" wire:navigate>
+                    {{ __($link['name']) }}
+                </flux:sidebar.item>
+            @endif
+        @endforeach
     </flux:sidebar.group>
 
     @if ($lifeDomains !== [])

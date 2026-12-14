@@ -132,5 +132,14 @@ return [
             'route' => 'journal.index',
             'ability' => 'access-journal',
         ],
+        FeatureRegistry::HABITS => [
+            'name' => 'Habits',
+            'description' => 'Manage private habits and their recurring schedules.',
+            'icon' => 'check-circle',
+            'available' => true,
+            'default_visible' => true,
+            'route' => 'habits.index',
+            'ability' => 'access-habits',
+        ],
     ],
 ];

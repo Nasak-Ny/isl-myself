@@ -8,7 +8,7 @@
             <section class="min-w-0 space-y-5" aria-labelledby="account-export-heading">
                 <flux:heading level="3" id="account-export-heading" size="lg">{{ __('Export your data') }}</flux:heading>
                 <div class="space-y-2">
-                    <flux:text>{{ __('Your account, profiles, preferences, goals, body measurements, workouts, nutrition, recovery check-ins and journal entries. Archived records and records from hidden modules are included.') }}</flux:text>
+                    <flux:text>{{ __('Your account, profiles, preferences, goals, body measurements, workouts, nutrition, recovery check-ins, habits and journal entries. Archived records and records from hidden modules are included.') }}</flux:text>
                     <flux:text>{{ __('The download is a versioned JSON file that software can read.') }}</flux:text>
                 </div>
 
@@ -61,7 +61,7 @@
                             @csrf
                             <div class="space-y-2">
                                 <flux:heading id="delete-account-dialog-heading" level="2" size="lg">{{ __('Permanently delete your account?') }}</flux:heading>
-                                <flux:text>{{ __('This deletes your profiles, preferences, goals, measurements, workouts, nutrition records, recovery check-ins and journal entries, including archived records.') }}</flux:text>
+                                <flux:text>{{ __('This deletes your profiles, preferences, goals, measurements, workouts, nutrition records, recovery check-ins, habits and journal entries, including archived records.') }}</flux:text>
                                 <flux:text>{{ __('Download a copy of your data before deleting your account if you want to keep it.') }}</flux:text>
                                 <flux:text size="sm">{{ __('Backups and retained security records may still contain limited information.') }}</flux:text>
                             </div>

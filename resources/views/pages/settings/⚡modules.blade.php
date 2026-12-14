@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Support\FeatureRegistry;
+use App\Support\WorkspaceNavigation;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ new #[Title('My Modules')] class extends Component {
         FeatureRegistry::FOOD_LIBRARY => 'The food link appears when both Food Library and Health & Fitness are shown.',
         FeatureRegistry::FOOD_DIARY => 'The diary link appears when both Food Diary and Health & Fitness are shown.',
         FeatureRegistry::DAILY_JOURNAL => 'Hiding a feature keeps its data.',
+        FeatureRegistry::HABITS => 'Hiding a feature keeps its data.',
     ];
 
     #[Locked]
@@ -131,11 +133,13 @@ new #[Title('My Modules')] class extends Component {
                 </flux:card>
             @endif
 
-            @if ($journal = $this->features[FeatureRegistry::DAILY_JOURNAL] ?? null)
-                <flux:card class="w-full">
-                    @include('pages.settings.module-visibility-switch', ['moduleKey' => FeatureRegistry::DAILY_JOURNAL, 'module' => $journal])
-                </flux:card>
-            @endif
+            @foreach (WorkspaceNavigation::WORKSPACE_FEATURES as $key)
+                @if ($feature = $this->features[$key] ?? null)
+                    <flux:card class="w-full">
+                        @include('pages.settings.module-visibility-switch', ['moduleKey' => $key, 'module' => $feature])
+                    </flux:card>
+                @endif
+            @endforeach
         </div>
     </x-pages::settings.layout>
 </section>

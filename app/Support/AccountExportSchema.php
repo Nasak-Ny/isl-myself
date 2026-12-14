@@ -197,6 +197,17 @@ final class AccountExportSchema
             'id' => 'id', 'recovery_date' => 'date', 'sleep_duration_seconds' => 'id',
             'sleep_quality' => 'id', 'energy' => 'id', 'muscle_soreness' => 'id', 'notes' => 'text', ...self::TIMESTAMPS,
         ],
+        'habits' => [
+            'id' => 'id', 'name' => 'text', 'description' => 'text', 'category' => 'text', 'timezone' => 'text',
+            'status' => 'text', 'archived_at' => 'instant', ...self::TIMESTAMPS,
+        ],
+        'habit_schedule_windows' => [
+            'id' => 'id', 'habit_id' => 'id', 'mode' => 'text', 'weekdays' => 'integer_list',
+            'weekly_target' => 'id', 'paused' => 'bool', 'starts_at' => 'instant', 'ends_at' => 'instant',
+        ],
+        'habit_completions' => [
+            'id' => 'id', 'habit_id' => 'id', 'local_date' => 'date', 'completed_at' => 'instant', ...self::TIMESTAMPS,
+        ],
         'shared_exercises' => [...self::EXERCISE_REFERENCE, 'catalog_key' => 'text'],
         'shared_foods' => [...self::FOOD_REFERENCE, 'catalog_key' => 'text'],
         'shared_food_servings' => [...self::SERVING_REFERENCE, 'catalog_key' => 'text'],
@@ -255,6 +266,7 @@ final class AccountExportSchema
 
             $output[$field] = match ($format) {
                 'id' => (int) $value,
+                'integer_list' => self::integerList((string) $value),
                 'bool' => (bool) $value,
                 'date' => substr((string) $value, 0, 10),
                 'instant' => CarbonImmutable::parse((string) $value, config()->string('app.timezone'))->utc()->format('Y-m-d\TH:i:s\Z'),
@@ -264,5 +276,16 @@ final class AccountExportSchema
         }
 
         return $output;
+    }
+
+    /** @return list<int> */
+    private static function integerList(string $value): array
+    {
+        $decoded = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($decoded) || ! array_is_list($decoded) || array_filter($decoded, is_int(...)) !== $decoded) {
+            throw new RuntimeException('An export record has an invalid integer list.');
+        }
+
+        return $decoded;
     }
 }

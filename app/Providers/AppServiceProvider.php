@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-personal-settings', fn (User $user): bool => ! $user->isSuspended() && ($user->hasVerifiedEmail() || app()->isLocal()));
         Gate::define('access-fitness', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
         Gate::define('access-journal', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
+        Gate::define('access-habits', fn (User $user): bool => $user->hasCompletedOnboarding() && $user->can('manage-personal-settings'));
 
         Gate::define('access-admin', fn (User $user): Response => ! $user->isSuspended() && $user->hasVerifiedEmail() && $user->adminCapabilities() !== []
             ? Response::allow()

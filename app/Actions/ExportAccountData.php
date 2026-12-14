@@ -35,6 +35,7 @@ class ExportAccountData
         ],
         'journal' => ['entries' => 'journal_entries'],
         'recovery' => ['entries' => 'recovery_entries'],
+        'habits' => ['habits' => 'habits', 'schedule_windows' => 'habit_schedule_windows', 'completions' => 'habit_completions'],
         'current_shared_references' => [
             'exercises' => 'shared_exercises', 'foods' => 'shared_foods', 'servings' => 'shared_food_servings',
         ],
@@ -52,6 +53,8 @@ class ExportAccountData
         'workout_sets' => ['workout_session_exercise_id', 'workout_session_exercises'],
         'meal_template_items' => ['meal_template_id', 'meal_templates'],
         'recipe_ingredients' => ['recipe_id', 'recipes'],
+        'habit_schedule_windows' => ['habit_id', 'habits'],
+        'habit_completions' => ['habit_id', 'habits'],
     ];
 
     private const REFERENCES = [

@@ -27,7 +27,7 @@ test('saving module choices skips disabled child steps and retains individual ch
         ->assertSeeText('Step 5 of 5')->assertSeeText('Daily Journal')
         ->assertDontSeeText('Record baseline measurements')->assertDontSeeText($goal->title);
 
-    expect(array_keys($registry->visibleTo($owner)))->toBe([FeatureRegistry::DAILY_JOURNAL]);
+    expect(array_keys($registry->visibleTo($owner)))->toBe([FeatureRegistry::DAILY_JOURNAL, FeatureRegistry::HABITS]);
     expect(isset($registry->selectedFor($owner)[FeatureRegistry::BODY_PROGRESS]))->toBeTrue();
     $this->assertModelExists($goal);
     $this->assertModelExists($measurement);

@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class WorkspaceNavigation
 {
+    public const WORKSPACE_FEATURES = [FeatureRegistry::DAILY_JOURNAL, FeatureRegistry::HABITS];
+
     public function __construct(private FeatureRegistry $registry) {}
 
     /** @return array<string, Domain> */
