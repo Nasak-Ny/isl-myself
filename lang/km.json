@@ -1753,5 +1753,8 @@
     "Weekly averages use recorded values. Weeks start on Monday. Missing weeks leave gaps.": "មធ្យមប្រចាំសប្តាហ៍គិតតែតម្លៃដែលបានកត់ត្រា។ សប្តាហ៍ចាប់ផ្តើមនៅថ្ងៃចន្ទ។ សប្តាហ៍គ្មានកំណត់ត្រាទុកចន្លោះទទេ។",
     "Rating": "កម្រិតវាយតម្លៃ",
     ":value / 5": ":value / 5",
-    ":hours h :minutes min :seconds s": ":hours ម៉ោង :minutes នាទី :seconds វិនាទី"
+    ":hours h :minutes min :seconds s": ":hours ម៉ោង :minutes នាទី :seconds វិនាទី",
+    "Today's recovery": "ការស្តារកម្លាំងថ្ងៃនេះ",
+    "Recovery check-in is saved.": "កំណត់ត្រាការស្តារកម្លាំងត្រូវបានរក្សាទុក។",
+    "No sleep duration recorded in the selected period.": "មិនមានកំណត់ត្រារយៈពេលគេងក្នុងរយៈពេលដែលបានជ្រើសទេ។"
 }

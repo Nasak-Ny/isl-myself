@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.39 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, Cardio Tracking, and Recovery check-ins, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.40 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, Cardio Tracking, and Recovery Tracking with dashboard integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -1035,3 +1035,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Access and scope.** Both pages use the existing fitness access policy and owner scoping throughout Livewire updates. Module visibility controls discoverability. No database migration is required. Dashboard and Daily Overview integration remain in P6-010. Automated recovery scores, medical assessments, and recommendations remain outside scope. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite run passed 52 tests with 610 assertions. Full local CI passed 1,013 tests with 10,359 assertions, including Pint and PHPStan. The asset build and diff check passed. Desktop and 360 px browser verification remains pending because browser controls were unavailable.
+
+### P6-010 — Recovery Dashboard Integration (FT-14)
+
+**Daily summaries.** The main dashboard shows today's sleep duration, ratings, and check-in status. Daily Activity in the journal shows the same readings for its selected local date, including days without a journal entry. Record and edit actions open the existing Recovery editor for that civil date. If a timezone change puts a saved day after local today, its existing check-in remains editable. A day after local today without a check-in has no record shortcut.
+
+**Fitness summary.** Health & Fitness shows the last seven local dates through today. The sleep chart and expandable values distinguish recorded zero sleep from missing readings. Sleep quality, energy, and muscle soreness each show their average and contributing-day count. Logging coverage counts all saved check-ins, including notes-only days. Each metric uses only its own recorded values. The card links to Recovery analytics.
+
+**Privacy and scope.** All three cards check module visibility and the Recovery read policy before querying. Each visible summary uses one owner-scoped query for the relevant dates and selects only the date and numeric readings. The existing dashboard layout reflows around hidden cards. No migration is required.
+
+**Completion and limitations.** FT-14 Recovery Tracking is complete for local development across P6-008 through P6-010. Logging remains manual. Wearables, sleep stages, automated recovery scores, medical assessments, and recommendations remain outside scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 95 tests with 1,262 assertions. Full local CI passed 1,021 tests with 10,449 assertions, including Pint and PHPStan. The asset build and diff check passed. Desktop and 360 px visual verification remains pending because browser controls were unavailable.

@@ -12,7 +12,8 @@ use InvalidArgumentException;
  *
  * @phpstan-type Metric array{average: ?float, days: int}
  * @phpstan-type Bucket array{start: CarbonImmutable, end: CarbonImmutable, days: int, average: ?float}
- * @phpstan-type Report array{loggedDays: int, metrics: array<string, Metric>, byDate: array<string, array<string, int|null>>}
+ * @phpstan-type Readings array<string, int|null>
+ * @phpstan-type Report array{loggedDays: int, metrics: array<string, Metric>, byDate: array<string, Readings>}
  */
 final class RecoveryAnalytics
 {
@@ -81,6 +82,22 @@ final class RecoveryAnalytics
         }
 
         return $buckets;
+    }
+
+    public static function display(string $field, ?float $value): string
+    {
+        if ($value === null) {
+            return __('Not recorded');
+        }
+        if ($field !== 'sleep_duration_seconds') {
+            return __(':value / 5', ['value' => number_format($value, 1)]);
+        }
+
+        $seconds = (int) round($value);
+
+        return __($seconds % 60 === 0 ? ':hours h :minutes min' : ':hours h :minutes min :seconds s', [
+            'hours' => intdiv($seconds, 3600), 'minutes' => intdiv($seconds, 60) % 60, 'seconds' => $seconds % 60,
+        ]);
     }
 
     /**

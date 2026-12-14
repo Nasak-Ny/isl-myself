@@ -8,18 +8,7 @@
     $previous = $this->precedingReport;
     $days = MeasurementAnalytics::days($period);
     $dateRange = fn ($range) => DateDisplay::general($range['start']).' – '.DateDisplay::general($range['end']);
-    $displayMetric = function (string $field, ?float $average): string {
-        if ($average === null) {
-            return __('Not recorded');
-        }
-        if ($field !== 'sleep_duration_seconds') {
-            return __(':value / 5', ['value' => number_format($average, 1)]);
-        }
-        $seconds = (int) round($average);
-        return __($seconds % 60 === 0 ? ':hours h :minutes min' : ':hours h :minutes min :seconds s', [
-            'hours' => intdiv($seconds, 3600), 'minutes' => intdiv($seconds, 60) % 60, 'seconds' => $seconds % 60,
-        ]);
-    };
+    $displayMetric = RecoveryAnalytics::display(...);
 @endphp
 
 <section class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5">

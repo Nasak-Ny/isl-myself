@@ -1,7 +1,7 @@
 @use('App\Models\FitnessPhase')
 @use('App\Support\DateDisplay')
 
-@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']) && ! isset($fitness['cardio']) && ! isset($fitness['foodLibrary']) && ! isset($fitness['foodDiary']))
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']) && ! isset($fitness['cardio']) && ! isset($fitness['recovery']) && ! isset($fitness['foodLibrary']) && ! isset($fitness['foodDiary']))
     <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
         <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
         <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
@@ -19,6 +19,10 @@
             <div class="hidden min-w-0 flex-col gap-4 has-[>*]:flex lg:flex-1">
                 @if ($fitness['foodDiary'] !== null)
                     @include('fitness.overview-nutrition', ['nutrition' => $fitness['foodDiary']])
+                @endif
+
+                @if ($fitness['recovery'] !== null)
+                    @include('fitness.overview-recovery', ['recovery' => $fitness['recovery']])
                 @endif
 
                 @if ($fitness['goals'] !== null)

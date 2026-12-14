@@ -53,6 +53,8 @@ new #[Title('Recovery')] class extends Component
 
         if ($this->entry === null && Gate::allows('create', RecoveryEntry::class)) {
             $this->openEditor();
+        } elseif ($this->entry !== null && request()->query('edit') === '1' && $this->getErrorBag()->isEmpty()) {
+            $this->openEditor();
         }
     }
 
