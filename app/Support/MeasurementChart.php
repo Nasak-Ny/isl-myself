@@ -62,15 +62,16 @@ final class MeasurementChart
     /**
      * @param  Period  $period
      * @param  list<Reading>  $readings  Readings converted to their display units.
+     * @param  array{int, int}|null  $scale  A fixed whole-number range, such as a one-to-five rating.
      * @return array{
      *     points: list<array{x: float, y: float, date: CarbonImmutable, value: string}>,
      *     values: list<array{y: float, label: string}>,
      *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
      * }
      */
-    public static function series(array $period, array $readings): array
+    public static function series(array $period, array $readings, ?array $scale = null): array
     {
-        $axes = self::axes($period, array_map(fn (array $reading): float => (float) $reading['value'], $readings));
+        $axes = self::axes($period, array_map(fn (array $reading): float => (float) $reading['value'], $readings), $scale);
 
         return [
             'points' => self::points($readings, $axes['x'], $axes['y']),
@@ -94,22 +95,28 @@ final class MeasurementChart
     /**
      * @param  Period  $period
      * @param  list<float>  $values
+     * @param  array{int, int}|null  $scale
      * @return array{
      *     x: callable(CarbonImmutable): float, y: callable(float): float,
      *     values: list<array{y: float, label: string}>,
      *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
      * }
      */
-    private static function axes(array $period, array $values): array
+    private static function axes(array $period, array $values, ?array $scale = null): array
     {
-        $smallest = $values === [] ? 0 : min($values);
-        $largest = $values === [] ? 1 : max($values);
-        $padding = $smallest === $largest ? max(0.1, $largest * 0.04) : ($largest - $smallest) * 0.1;
-        $minimum = max(0, $smallest - $padding);
-        $maximum = $largest + $padding;
-        $step = self::step(($maximum - $minimum) / 4);
-        $floor = floor($minimum / $step) * $step;
-        $ceil = ceil($maximum / $step) * $step;
+        if ($scale === null) {
+            $smallest = $values === [] ? 0 : min($values);
+            $largest = $values === [] ? 1 : max($values);
+            $padding = $smallest === $largest ? max(0.1, $largest * 0.04) : ($largest - $smallest) * 0.1;
+            $minimum = max(0, $smallest - $padding);
+            $maximum = $largest + $padding;
+            $step = self::step(($maximum - $minimum) / 4);
+            $floor = floor($minimum / $step) * $step;
+            $ceil = ceil($maximum / $step) * $step;
+        } else {
+            [$floor, $ceil] = $scale;
+            $step = 1;
+        }
         $y = fn (float $value): float => round(222 - 190 * ($value - $floor) / ($ceil - $floor), 2);
 
         $days = MeasurementAnalytics::days($period) - 1;

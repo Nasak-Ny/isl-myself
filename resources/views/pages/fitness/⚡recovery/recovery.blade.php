@@ -15,13 +15,7 @@
     x-on:beforeunload.window="guardUnload($event)"
     x-on:submit.window.capture="guardLanguageSwitch($event)"
     x-on:recovery-focus.window="$nextTick(() => document.getElementById($event.detail.id)?.focus())">
-    <flux:breadcrumbs class="flex-wrap" :aria-label="__('Breadcrumbs')">
-        <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
-        <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
-        <flux:breadcrumbs.item aria-current="page">{{ __('Recovery') }}</flux:breadcrumbs.item>
-    </flux:breadcrumbs>
-
-    <flux:heading level="1" size="xl">{{ __('Recovery') }}</flux:heading>
+    @include('fitness.recovery-navigation', ['current' => 'fitness.recovery'])
 
     <flux:card class="min-w-0 space-y-3 p-4! sm:p-6!">
         <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
@@ -100,32 +94,7 @@
             @if ($entry === null)
                 <flux:text>{{ __('No recovery check-in for this date.') }}</flux:text>
             @else
-                <dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-                    <div class="min-w-0">
-                        <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Sleep duration') }}</dt>
-                        @php($seconds = $entry->sleep_duration_seconds)
-                        <dd class="font-medium tabular-nums">
-                            {{ $seconds === null ? __('Not recorded') : __(':hours h :minutes min', [
-                                'hours' => intdiv($seconds, 3600), 'minutes' => intdiv($seconds, 60) % 60,
-                            ]) }}
-                        </dd>
-                    </div>
-                    @foreach (RecoveryEntry::RATINGS as $field => $rating)
-                        @php($level = $entry->{$field})
-                        <div class="min-w-0">
-                            <dt class="text-sm text-zinc-600 dark:text-zinc-400">{{ __($rating['label']) }}</dt>
-                            <dd class="font-medium tabular-nums">
-                                {{ $level === null ? __('Not recorded') : $level.' · '.__($rating['levels'][$level]) }}
-                            </dd>
-                        </div>
-                    @endforeach
-                </dl>
-                @if ($entry->notes !== null)
-                    <div class="space-y-1">
-                        <flux:heading level="3" size="sm">{{ __('Notes') }}</flux:heading>
-                        <p class="whitespace-pre-wrap wrap-anywhere">{{ $entry->notes }}</p>
-                    </div>
-                @endif
+                @include('fitness.recovery-entry-values', ['entry' => $entry])
             @endif
 
             <div class="flex flex-wrap gap-2">

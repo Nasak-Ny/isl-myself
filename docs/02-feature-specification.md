@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.38 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, Cardio Tracking, and daily Recovery check-ins. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.39 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, Cardio Tracking, and Recovery check-ins, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -1023,3 +1023,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Scope and limitations.** P6-009 covers history and analytics, and P6-010 covers dashboard and Daily Overview integration. Tracking is manual. Wearables, sleep stages, automated scores, and medical assessments are outside the release scope. Khmer copy awaits native-speaker review. Desktop and mobile browser verification remains pending because browser controls were unavailable.
 
 **Verification.** The focused SQLite run passed 85 tests with 1,000 assertions. Full local CI passed 1,003 tests with 10,170 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 39 migrations and verified the owner/date constraint, foreign key, deletion cascade, and zero versus null. Each pair of competing creates or edits produced one committed write and one stale response.
+
+### P6-009 — Recovery History & Analytics (FT-14)
+
+**History.** Open Recovery history from Recovery at `/fitness/recovery/history`. History lists 12 private check-ins per page, newest civil date first. Inclusive date filters accept either endpoint, retain the last valid results during invalid input, and reset pagination when the results change. A check-in shows its recorded sleep duration, ratings, and notes. Open its saved day to use the existing editor, draft protection, and revision-checked deletion confirmation. Saved dates remain accessible in history after a timezone change.
+
+**Analytics.** Open Recovery analytics from Recovery or its history at `/fitness/recovery/analytics`. The default is 30 days. Presets cover 7, 14, 30, 90, and 365 days through the owner's local today. Inclusive custom ranges allow up to 366 days. The optional comparison shows the same summary and coverage for the immediately preceding range of equal length. The report shows days with any check-in and separate contributing-day counts and averages for sleep duration, sleep quality, energy, and muscle soreness. Notes-only check-ins count toward logging coverage. Each average excludes missing values and includes an explicitly recorded zero sleep duration.
+
+**Trends.** Sleep duration and each subjective rating have separate charts and accessible values tables. Ranges through 30 days show daily readings. Longer ranges show averages of recorded days in each Monday–Sunday week, with partial weeks limited to the selected dates. Missing days or weeks leave gaps. Rating charts use the 1–5 scale.
+
+**Access and scope.** Both pages use the existing fitness access policy and owner scoping throughout Livewire updates. Module visibility controls discoverability. No database migration is required. Dashboard and Daily Overview integration remain in P6-010. Automated recovery scores, medical assessments, and recommendations remain outside scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 52 tests with 610 assertions. Full local CI passed 1,013 tests with 10,359 assertions, including Pint and PHPStan. The asset build and diff check passed. Desktop and 360 px browser verification remains pending because browser controls were unavailable.
