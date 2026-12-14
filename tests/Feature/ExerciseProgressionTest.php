@@ -242,7 +242,7 @@ test('exercise lookup is bounded and history routes and component actions isolat
         ->assertSee([$last->name, 'Catalog option 01'])->assertDontSee('Foreign private row');
     $this->actingAs($foreign);
     $page->call('resetFilters')->assertForbidden();
-    Livewire::actingAs($owner)->test('pages::settings.modules')->set('showWorkouts', false)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($owner)->test('pages::settings.modules')->call('saveVisibility', 'workouts', false)->assertReturned(true);
     $this->actingAs($owner)->get(route('fitness.workouts.progression', ['exercise' => $last->id]))->assertOk()->assertSee($last->name);
 });
 

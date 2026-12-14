@@ -280,6 +280,6 @@ test('history requires the mounted account and respects the completed, cancelled
     $pending->call('deleteWorkout')->assertForbidden();
     $this->assertModelExists($completed);
 
-    Livewire::actingAs($owner)->test('pages::settings.modules')->set('showWorkouts', false)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($owner)->test('pages::settings.modules')->call('saveVisibility', 'workouts', false)->assertReturned(true);
     $this->actingAs($owner)->get($history)->assertOk()->assertSee('Workout history');
 });

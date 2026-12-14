@@ -460,8 +460,9 @@ test('workouts are visible by default and hidden workspaces preserve authorized 
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs($owner)->get(route('fitness.index'))->assertSee($url);
     expect(app(FeatureRegistry::class)->all()[FeatureRegistry::WORKOUTS]['route'])->toBe('fitness.workouts');
-    Livewire::test('pages::settings.modules')->assertSet('showWorkouts', true)->set('showWorkouts', false)
-        ->set('showExerciseLibrary', false)->set('showWorkoutPrograms', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.workouts', true)->call('saveVisibility', 'workouts', false)->assertReturned(true)
+        ->call('saveVisibility', 'exercise_library', false)->assertReturned(true)
+        ->call('saveVisibility', 'workout_programs', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSee($url);
     Livewire::test('pages::fitness.workouts')->call('startEmpty')->assertHasNoErrors();
     $record = $owner->workoutSessions()->sole();

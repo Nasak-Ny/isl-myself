@@ -194,13 +194,14 @@ test('module visibility controls links independently of exercise catalog selecti
     $day = WorkoutProgramDay::factory()->for($program)->create();
     $exercise = Exercise::factory()->shared()->create(['name_km' => 'លំហាត់សាកល្បង']);
     $this->actingAs($user)->get(route('fitness.index'))->assertSee(route('fitness.programs'));
-    $settings = Livewire::test('pages::settings.modules')->assertSet('showWorkoutPrograms', true)
-        ->set('showWorkoutPrograms', false)->set('showExerciseLibrary', false)->call('save')->assertHasNoErrors();
+    $settings = Livewire::test('pages::settings.modules')->assertSet('visibility.workout_programs', true)
+        ->call('saveVisibility', 'workout_programs', false)->assertReturned(true)
+        ->call('saveVisibility', 'exercise_library', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSee(route('fitness.programs'))->assertDontSee(route('fitness.exercises'));
     $this->get(route('fitness.programs'))->assertOk()->assertSeeHtml('<html lang="km"')->assertSeeText('កម្មវិធីហាត់ប្រាណ');
     Livewire::test('pages::fitness.program-builder', ['program' => $program->id])->call('addExercise', $day->id)
         ->assertSee('លំហាត់សាកល្បង')->call('chooseExercise', $exercise->id)->assertSet('pickedId', $exercise->id);
-    $settings->set('showWorkoutPrograms', true)->call('save')->assertHasNoErrors();
+    $settings->call('saveVisibility', 'workout_programs', true)->assertReturned(true);
     expect(app(FeatureRegistry::class)->visibleTo($user))->toHaveKey(FeatureRegistry::WORKOUT_PROGRAMS);
     $this->get(route('fitness.index'))->assertSee(route('fitness.programs'))->assertDontSee(route('fitness.exercises'));
     $this->assertModelExists($program);

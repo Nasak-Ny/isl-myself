@@ -153,9 +153,9 @@ test('recovery requires eligibility while keeping visibility independent of acce
     $this->get($url)->assertOk()->assertDontSeeText('Another account check-in');
     expect(Gate::forUser($owner)->inspect('update', $foreign)->status())->toBe(404);
 
-    Livewire::test('pages::settings.modules')->assertSet('showRecovery', false)->set('showRecovery', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.recovery', false)->call('saveVisibility', 'recovery', true)->assertReturned(true);
     $this->get(route('dashboard'))->assertSeeHtml('href="'.$url.'"');
-    Livewire::test('pages::settings.modules')->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
     expect(app(FeatureRegistry::class)->selectedFor($owner))->toHaveKey(FeatureRegistry::RECOVERY);
     $this->get(route('dashboard'))->assertDontSeeHtml('href="'.$url.'"');
     $this->get($url)->assertOk();

@@ -153,8 +153,9 @@ test('the cardio preference is opt-in and Workouts navigation handles all visibi
     $this->actingAs($owner)->get(route('fitness.workouts'))->assertOk()
         ->assertSeeText('Start empty workout')->assertDontSee(route('fitness.workouts.cardio'));
     expect($registry->visibleTo($owner))->not->toHaveKey(FeatureRegistry::CARDIO);
-    Livewire::test('pages::settings.modules')->assertSet('showCardio', false)
-        ->set('showCardio', true)->set('showWorkouts', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.cardio', false)
+        ->call('saveVisibility', 'cardio', true)->assertReturned(true)
+        ->call('saveVisibility', 'workouts', false)->assertReturned(true);
 
     $links = fn () => array_column($navigation->domainsFor($owner)[FeatureRegistry::HEALTH_FITNESS]['modules'], 'route');
     expect($links())->toContain('fitness.workouts.cardio')->not->toContain('fitness.workouts');

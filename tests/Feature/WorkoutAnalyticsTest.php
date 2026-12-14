@@ -221,6 +221,6 @@ test('exercise rankings and workload details paginate, and analytics remains pri
         ->set('rangeInput.preset', '7')->assertSet('paginators.volumePage', 1);
     $this->actingAs($foreign);
     $page->call('resetRange')->assertForbidden();
-    Livewire::actingAs($owner)->test('pages::settings.modules')->set('showWorkouts', false)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($owner)->test('pages::settings.modules')->call('saveVisibility', 'workouts', false)->assertReturned(true);
     $this->actingAs($owner)->get($url)->assertOk()->assertSee('Repeated exercise');
 });

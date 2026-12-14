@@ -317,14 +317,15 @@ test('workspace and dashboard visibility respect the body progress and parent se
     $own = BodyMeasurement::factory()->for($owner)->create(['measurement_date' => '2026-06-02', 'notes' => 'Private notes']);
     $this->get(route('fitness.index'))->assertSeeText('Latest measurement date 02/06/2026')->assertDontSeeText($own->notes);
 
-    $settings = Livewire::test('pages::settings.modules')->assertSet('showBodyProgress', true)
-        ->set('showBodyProgress', false)->call('save')->assertHasNoErrors();
+    $settings = Livewire::test('pages::settings.modules')->assertSet('visibility.body_progress', true)
+        ->call('saveVisibility', 'body_progress', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSeeHtml($link);
     $this->get(route('fitness.body-progress'))->assertOk()->assertSeeText('02/06/2026');
-    $settings->set('showBodyProgress', true)->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
+    $settings->call('saveVisibility', 'body_progress', true)->assertReturned(true)
+        ->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
     $this->get(route('dashboard'))->assertDontSeeHtml($link);
-    Livewire::test('pages::settings.modules')->assertSet('showBodyProgress', true)
-        ->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.body_progress', true)
+        ->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertSeeHtml($link);
     $this->get(route('dashboard'))->assertSeeHtml($link);
     $this->assertModelExists($own);

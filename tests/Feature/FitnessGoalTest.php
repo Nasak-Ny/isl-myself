@@ -377,16 +377,17 @@ test('workspace counts only the owners active goals and visibility never removes
     $link = 'href="'.route('fitness.goals').'"';
     $this->actingAs($owner)->get(route('fitness.index'))->assertOk()->assertSeeHtml($link)->assertSeeText('Active goals: 1');
 
-    $modules = Livewire::test('pages::settings.modules')->assertSet('showFitnessGoals', true);
-    $modules->set('showFitnessGoals', false)->call('save')->assertHasNoErrors();
+    $modules = Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_goals', true);
+    $modules->call('saveVisibility', 'fitness_goals', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertOk()->assertDontSeeHtml($link)->assertDontSeeText('Active goals: 1');
     $this->get(route('fitness.goals'))->assertOk()->assertSeeText($goal->title);
 
-    $modules->set('showHealthFitness', false)->set('showFitnessGoals', true)->call('save')->assertHasNoErrors();
+    $modules->call('saveVisibility', 'health_fitness', false)->assertReturned(true)
+        ->call('saveVisibility', 'fitness_goals', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertOk()->assertDontSeeHtml($link);
     $this->get(route('dashboard'))->assertOk()->assertDontSeeHtml($link);
-    Livewire::test('pages::settings.modules')->assertSet('showFitnessGoals', true)
-        ->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_goals', true)
+        ->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertSeeHtml($link);
     $this->get(route('dashboard'))->assertSeeHtml($link);
     $this->assertModelExists($goal);

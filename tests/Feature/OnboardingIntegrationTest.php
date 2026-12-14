@@ -62,7 +62,7 @@ test('module steps resume and backtrack around either hidden fitness module', fu
 test('an in-flight form skips a module hidden from settings and ignores the stale payload', function () {
     $owner = User::factory()->create(['onboarding_step' => OnboardingStep::Goal->value]);
     $stale = Livewire::actingAs($owner)->test('pages::onboarding')->assertSet('step', OnboardingStep::Goal->value);
-    Livewire::test('pages::settings.modules')->set('showFitnessGoals', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->call('saveVisibility', 'fitness_goals', false)->assertReturned(true);
 
     $stale->set('title', 'Stale form should not save')->call('continueSetup')
         ->assertSet('step', OnboardingStep::Measurements->value)->assertSeeText('Record baseline measurements');

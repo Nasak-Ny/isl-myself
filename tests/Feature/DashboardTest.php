@@ -72,7 +72,7 @@ test('hiding and restoring a domain updates both workspace surfaces without affe
     UserFeaturePreference::factory()->for($owner)->create(['feature_key' => 'retired_feature']);
     $this->actingAs($owner);
 
-    Livewire::test('pages::settings.modules')->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
 
     $this->get(route('dashboard'))->assertOk()
         ->assertDontSeeText('Health & Fitness')
@@ -88,7 +88,7 @@ test('hiding and restoring a domain updates both workspace surfaces without affe
     $this->actingAs($other)->get(route('dashboard'))->assertOk()->assertSeeHtml('href="'.route('fitness.index').'"');
 
     $this->actingAs($owner);
-    Livewire::test('pages::settings.modules')->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
     $this->get(route('dashboard'))->assertOk()->assertSeeHtml('href="'.route('fitness.index').'"')->assertDontSeeText('No life domains are visible');
     $this->get(route('preferences.edit'))->assertOk()->assertSeeText('Health & Fitness');
 });

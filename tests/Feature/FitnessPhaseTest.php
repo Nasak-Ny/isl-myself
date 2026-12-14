@@ -374,16 +374,17 @@ test('workspace shows only the current phase and visibility settings preserve di
     $phase->goals()->attach($goal);
     $this->get(route('fitness.index'))->assertSeeText('Visible phase');
 
-    $settings = Livewire::test('pages::settings.modules')->assertSet('showFitnessPhases', true)
-        ->set('showFitnessPhases', false)->call('save')->assertHasNoErrors();
+    $settings = Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_phases', true)
+        ->call('saveVisibility', 'fitness_phases', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSeeHtml($link)->assertDontSeeText('Visible phase');
     $this->get(route('fitness.phases'))->assertOk()->assertSeeText('Visible phase');
 
-    $settings->set('showFitnessPhases', true)->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
+    $settings->call('saveVisibility', 'fitness_phases', true)->assertReturned(true)
+        ->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSeeHtml($link);
     $this->get(route('dashboard'))->assertDontSeeHtml($link);
-    Livewire::test('pages::settings.modules')->assertSet('showFitnessPhases', true)
-        ->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_phases', true)
+        ->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertSeeHtml($link)->assertSeeText('Visible phase');
     $this->get(route('dashboard'))->assertSeeHtml($link);
     $this->assertDatabaseHas('fitness_phase_goal', ['fitness_phase_id' => $phase->id, 'goal_id' => $goal->id]);

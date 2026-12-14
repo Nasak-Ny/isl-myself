@@ -326,7 +326,7 @@ test('the diary route enforces entry eligibility and its module visibility is in
 
     $owner = User::factory()->onboarded()->create();
     $entry = FoodDiaryEntry::factory()->for($owner)->create();
-    Livewire::actingAs($owner)->test('pages::settings.modules')->set('showFoodDiary', false)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($owner)->test('pages::settings.modules')->call('saveVisibility', 'food_diary', false)->assertReturned(true);
     $visible = app(FeatureRegistry::class)->visibleTo($owner);
     expect($visible)->not->toHaveKey(FeatureRegistry::FOOD_DIARY)->toHaveKey(FeatureRegistry::FOOD_LIBRARY);
     $this->actingAs($owner)->get(route('fitness.index'))->assertDontSeeHtml('data-fitness-module="nutrition"')

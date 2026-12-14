@@ -270,13 +270,13 @@ test('the exercise destination can be hidden independently and preserves authori
 
     $this->actingAs($owner)->get(route('fitness.index'))->assertOk()->assertSeeHtml($link);
     $this->get(route('dashboard'))->assertOk()->assertSeeHtml($link)->assertDontSeeText('My unchanged exercise');
-    $page = Livewire::test('pages::settings.modules')->assertSet('showExerciseLibrary', true)
-        ->set('showExerciseLibrary', false)->call('save')->assertHasNoErrors();
+    $page = Livewire::test('pages::settings.modules')->assertSet('visibility.exercise_library', true)
+        ->call('saveVisibility', 'exercise_library', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertDontSeeHtml($link)->assertSee(route('fitness.profile'));
     $this->get(route('dashboard'))->assertDontSeeHtml($link);
     $this->get(route('fitness.exercises'))->assertOk()->assertSeeHtml('<html lang="km"')
         ->assertSeeText(['បណ្ណាល័យលំហាត់', 'លំហាត់រួមសាកល្បង', $personal->name])->assertDontSeeText('English shared name');
-    $page->set('showExerciseLibrary', true)->call('save')->assertHasNoErrors();
+    $page->call('saveVisibility', 'exercise_library', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertSeeHtml($link);
     $this->assertModelExists($personal);
 });

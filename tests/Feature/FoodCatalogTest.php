@@ -207,13 +207,13 @@ test('food library visibility can be changed independently with Khmer navigation
     $food = Food::factory()->for($owner)->create(['name' => 'Personal rice', 'name_km' => 'បាយផ្ទាល់ខ្លួន']);
     $destination = route('fitness.foods');
     $this->actingAs($owner)->get(route('fitness.index'))->assertSee($destination)->assertSeeText('បណ្ណាល័យអាហារ');
-    $settings = Livewire::test('pages::settings.modules')->assertSet('showFoodLibrary', true);
-    $settings->set('showFoodLibrary', false)->call('save')->assertHasNoErrors();
+    $settings = Livewire::test('pages::settings.modules')->assertSet('visibility.food_library', true);
+    $settings->call('saveVisibility', 'food_library', false)->assertReturned(true);
     expect(app(FeatureRegistry::class)->visibleTo($owner))->not->toHaveKey(FeatureRegistry::FOOD_LIBRARY);
     $this->get(route('dashboard'))->assertDontSee($destination);
     $this->get(route('fitness.index'))->assertDontSee($destination)->assertSee(route('fitness.workouts'));
     $this->get($destination)->assertOk()->assertSeeText('បាយផ្ទាល់ខ្លួន');
     $this->assertModelExists($food);
-    $settings->set('showFoodLibrary', true)->call('save')->assertHasNoErrors();
+    $settings->call('saveVisibility', 'food_library', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertSee($destination);
 });

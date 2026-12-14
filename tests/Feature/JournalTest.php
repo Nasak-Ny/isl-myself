@@ -194,8 +194,8 @@ test('Daily Journal is independent of fitness visibility and access and has no d
 
     $this->actingAs($owner)->get(route('dashboard'))->assertOk()->assertSeeHtml($link)
         ->assertDontSeeHtml('href="'.route('fitness.index').'"');
-    Livewire::test('pages::settings.modules')->assertSet('showDailyJournal', true)
-        ->set('showDailyJournal', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.daily_journal', true)
+        ->call('saveVisibility', 'daily_journal', false)->assertReturned(true);
 
     DB::flushQueryLog();
     DB::enableQueryLog();
@@ -206,8 +206,8 @@ test('Daily Journal is independent of fitness visibility and access and has no d
 
     $this->get(route('journal.index'))->assertOk()->assertSeeText('Private fixture entry');
     $this->get(route('journal.history'))->assertOk()->assertSeeText('Private fixture entry');
-    Livewire::test('pages::settings.modules')->assertSet('showDailyJournal', false)
-        ->set('showDailyJournal', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.daily_journal', false)
+        ->call('saveVisibility', 'daily_journal', true)->assertReturned(true);
     $this->get(route('dashboard'))->assertSeeHtml($link);
 
     $owner->delete();

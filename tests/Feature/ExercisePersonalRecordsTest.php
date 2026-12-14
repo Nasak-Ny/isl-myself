@@ -252,6 +252,6 @@ test('personal records and contextual selections respect account, onboarding and
         ->assertSee('Owner qualifying session')->assertDontSee(['Foreign private name', 'Private exercise reference', 'Foreign qualifying session']);
     $this->actingAs($foreign);
     $page->call('resetFilters')->assertForbidden();
-    Livewire::actingAs($owner)->test('pages::settings.modules')->set('showWorkouts', false)->call('save')->assertHasNoErrors();
+    Livewire::actingAs($owner)->test('pages::settings.modules')->call('saveVisibility', 'workouts', false)->assertReturned(true);
     $this->actingAs($owner)->get(route('fitness.workouts.records', ['exercise' => $shared->id]))->assertOk()->assertSee('Owner qualifying session');
 });

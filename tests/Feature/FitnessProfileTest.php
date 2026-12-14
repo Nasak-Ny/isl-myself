@@ -288,21 +288,21 @@ test('module and parent visibility can be switched independently without deletin
 
     $this->get(route('fitness.index'))->assertOk()->assertSeeHtml($link)->assertDontSeeText('172.35');
     $modules = Livewire::test('pages::settings.modules');
-    $modules->set('showFitnessProfile', false)->call('save')->assertHasNoErrors();
+    $modules->call('saveVisibility', 'fitness_profile', false)->assertReturned(true);
     $this->get(route('fitness.index'))->assertOk()->assertDontSeeHtml($link)->assertDontSeeText('You have saved fitness details.');
     $this->get(route('fitness.profile'))->assertOk()->assertSee('172.35');
 
-    $modules->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
-    Livewire::test('pages::settings.modules')->assertSet('showFitnessProfile', false)
-        ->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    $modules->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
+    Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_profile', false)
+        ->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
     $this->get(route('fitness.index'))->assertOk()->assertDontSeeHtml($link);
 
-    Livewire::test('pages::settings.modules')->set('showFitnessProfile', true)
-        ->set('showHealthFitness', false)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->call('saveVisibility', 'fitness_profile', true)->assertReturned(true)
+        ->call('saveVisibility', 'health_fitness', false)->assertReturned(true);
     $this->get(route('dashboard'))->assertOk()->assertDontSeeHtml($link);
     $this->get(route('fitness.index'))->assertOk()->assertDontSeeHtml($link);
-    Livewire::test('pages::settings.modules')->assertSet('showFitnessProfile', true)
-        ->set('showHealthFitness', true)->call('save')->assertHasNoErrors();
+    Livewire::test('pages::settings.modules')->assertSet('visibility.fitness_profile', true)
+        ->call('saveVisibility', 'health_fitness', true)->assertReturned(true);
 
     $this->get(route('fitness.index'))->assertOk()->assertSeeHtml($link);
     $this->get(route('dashboard'))->assertOk()->assertSeeHtml($link);
