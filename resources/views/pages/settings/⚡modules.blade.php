@@ -25,6 +25,7 @@ new #[Title('My Modules')] class extends Component {
     public mixed $showWorkoutPrograms = false;
     public mixed $showWorkouts = false;
     public mixed $showCardio = false;
+    public mixed $showRecovery = false;
     public mixed $showFoodLibrary = false;
     public mixed $showFoodDiary = false;
     public mixed $showDailyJournal = false;
@@ -45,6 +46,7 @@ new #[Title('My Modules')] class extends Component {
         $this->showWorkoutPrograms = isset($selected[FeatureRegistry::WORKOUT_PROGRAMS]);
         $this->showWorkouts = isset($selected[FeatureRegistry::WORKOUTS]);
         $this->showCardio = isset($selected[FeatureRegistry::CARDIO]);
+        $this->showRecovery = isset($selected[FeatureRegistry::RECOVERY]);
         $this->showFoodLibrary = isset($selected[FeatureRegistry::FOOD_LIBRARY]);
         $this->showFoodDiary = isset($selected[FeatureRegistry::FOOD_DIARY]);
         $this->showDailyJournal = isset($selected[FeatureRegistry::DAILY_JOURNAL]);
@@ -108,6 +110,7 @@ new #[Title('My Modules')] class extends Component {
                 'showWorkoutPrograms' => ['required', 'boolean:strict'],
                 'showWorkouts' => ['required', 'boolean:strict'],
                 'showCardio' => ['required', 'boolean:strict'],
+                'showRecovery' => ['required', 'boolean:strict'],
                 'showFoodLibrary' => ['required', 'boolean:strict'],
                 'showFoodDiary' => ['required', 'boolean:strict'],
                 'showDailyJournal' => ['required', 'boolean:strict'],
@@ -122,6 +125,7 @@ new #[Title('My Modules')] class extends Component {
                 'showWorkoutPrograms' => __('Workout Programs visibility'),
                 'showWorkouts' => __('Strength training visibility'),
                 'showCardio' => __('Cardio visibility'),
+                'showRecovery' => __('Recovery visibility'),
                 'showFoodLibrary' => __('Food Library visibility'),
                 'showFoodDiary' => __('Food Diary visibility'),
                 'showDailyJournal' => __('Daily Journal visibility'),
@@ -143,6 +147,7 @@ new #[Title('My Modules')] class extends Component {
             $registry->setVisibility($user, FeatureRegistry::WORKOUT_PROGRAMS, $validated['showWorkoutPrograms']);
             $registry->setVisibility($user, FeatureRegistry::WORKOUTS, $validated['showWorkouts']);
             $registry->setVisibility($user, FeatureRegistry::CARDIO, $validated['showCardio']);
+            $registry->setVisibility($user, FeatureRegistry::RECOVERY, $validated['showRecovery']);
             $registry->setVisibility($user, FeatureRegistry::FOOD_LIBRARY, $validated['showFoodLibrary']);
             $registry->setVisibility($user, FeatureRegistry::FOOD_DIARY, $validated['showFoodDiary']);
             $registry->setVisibility($user, FeatureRegistry::DAILY_JOURNAL, $validated['showDailyJournal']);
@@ -214,6 +219,11 @@ new #[Title('My Modules')] class extends Component {
                     wire:model="showCardio"
                     :label="__('Show :domain in my workspace', ['domain' => __('Cardio')])"
                     :description="__('The cardio link appears in Workouts when Cardio and Health & Fitness are shown.')"
+                />
+                <flux:switch
+                    wire:model="showRecovery"
+                    :label="__('Show :domain in my workspace', ['domain' => __('Recovery')])"
+                    :description="__('The Recovery link appears when both Recovery and Health & Fitness are shown.')"
                 />
                 <flux:switch
                     wire:model="showFoodLibrary"

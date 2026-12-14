@@ -193,6 +193,10 @@ final class AccountExportSchema
             'source_type' => 'text', 'estimation_snapshot' => self::ESTIMATE, 'created_at' => 'instant',
         ],
         'journal_entries' => ['id' => 'id', 'journal_date' => 'date', 'content' => 'text', ...self::TIMESTAMPS],
+        'recovery_entries' => [
+            'id' => 'id', 'recovery_date' => 'date', 'sleep_duration_seconds' => 'id',
+            'sleep_quality' => 'id', 'energy' => 'id', 'muscle_soreness' => 'id', 'notes' => 'text', ...self::TIMESTAMPS,
+        ],
         'shared_exercises' => [...self::EXERCISE_REFERENCE, 'catalog_key' => 'text'],
         'shared_foods' => [...self::FOOD_REFERENCE, 'catalog_key' => 'text'],
         'shared_food_servings' => [...self::SERVING_REFERENCE, 'catalog_key' => 'text'],

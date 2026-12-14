@@ -93,6 +93,16 @@ return [
             'route' => 'fitness.workouts.cardio',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::RECOVERY => [
+            'name' => 'Recovery',
+            'description' => 'Record sleep, energy, and muscle soreness in a private daily check-in.',
+            'icon' => 'moon',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => false,
+            'route' => 'fitness.recovery',
+            'ability' => 'access-fitness',
+        ],
         FeatureRegistry::FOOD_LIBRARY => [
             'name' => 'Food Library',
             'description' => 'Browse shared foods and manage your private food catalog.',

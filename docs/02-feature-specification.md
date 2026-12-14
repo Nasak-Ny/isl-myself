@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.37 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and completed Cardio Tracking for local development. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.38 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, Cardio Tracking, and daily Recovery check-ins. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -1011,3 +1011,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Completion and limitations.** FT-13 Cardio Tracking is complete for local development across P6-005 through P6-007. Logging remains manual. Live timers, GPS, wearables, and calorie-burn estimates remain deferred. Khmer copy awaits native-speaker review. Desktop and 360 px browser verification remains pending because browser controls were unavailable.
 
 **Verification.** The focused SQLite run passed 120 tests with 1,527 assertions. It covered the four visibility combinations, hidden and denied query suppression, local-date and unit handling, owner isolation, navigation, shortcuts, and strength regressions. Full local CI passed 985 tests with 9,979 assertions, including Pint and PHPStan. The asset build and diff check passed.
+
+### P6-008 — Daily Recovery Tracking (FT-14)
+
+**Access and workflow.** Recovery is an independent Health & Fitness module, hidden by default. Enable it in My Modules to add its navigation link. Eligible users can open `/fitness/recovery` directly even when the module is hidden. Previous, next, today, and the date picker select an owner-local civil day. Each day supports one check-in with an inline editor, draft protection, and confirmed deletion. Backfilling is allowed from 1000-01-01 through local today. A saved day remains accessible if a timezone change places it after local today.
+
+**Recorded values.** Attribute all sleep to the date it ended, including naps. The form accepts whole hours and minutes up to 24 hours and stores seconds. Two blank duration inputs save null. An entered zero records no sleep. Optional sleep quality, energy, and muscle soreness each use a labeled, separately clearable 1–5 scale. Higher soreness means more soreness. Optional plain-text notes are limited to 2,000 characters. A check-in needs at least one recorded value, including an explicit zero or a nonblank note.
+
+**Integrity and lifecycle.** The `recovery_entries` table enforces one row per owner and date. Saves and removals lock the account before checking ownership and the entry revision. A stale edit or confirmation cannot change the current row. Edits preserve the original date and creation time. Account export includes owned rows under `recovery.entries` with nulls, explicit zeros, and UTC audit timestamps. Deleting the account cascades to its check-ins. Apply `php artisan migrate --no-interaction` to the intended database before using Recovery.
+
+**Scope and limitations.** P6-009 covers history and analytics, and P6-010 covers dashboard and Daily Overview integration. Tracking is manual. Wearables, sleep stages, automated scores, and medical assessments are outside the release scope. Khmer copy awaits native-speaker review. Desktop and mobile browser verification remains pending because browser controls were unavailable.
+
+**Verification.** The focused SQLite run passed 85 tests with 1,000 assertions. Full local CI passed 1,003 tests with 10,170 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 39 migrations and verified the owner/date constraint, foreign key, deletion cascade, and zero versus null. Each pair of competing creates or edits produced one committed write and one stale response.

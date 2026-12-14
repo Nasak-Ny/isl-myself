@@ -28,6 +28,8 @@ final class FeatureRegistry
 
     public const CARDIO = 'cardio';
 
+    public const RECOVERY = 'recovery';
+
     public const FOOD_LIBRARY = 'food_library';
 
     public const FOOD_DIARY = 'food_diary';

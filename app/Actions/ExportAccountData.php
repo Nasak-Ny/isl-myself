@@ -34,6 +34,7 @@ class ExportAccountData
             'recipes' => 'recipes', 'recipe_ingredients' => 'recipe_ingredients',
         ],
         'journal' => ['entries' => 'journal_entries'],
+        'recovery' => ['entries' => 'recovery_entries'],
         'current_shared_references' => [
             'exercises' => 'shared_exercises', 'foods' => 'shared_foods', 'servings' => 'shared_food_servings',
         ],

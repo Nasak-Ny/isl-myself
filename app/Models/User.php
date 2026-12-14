@@ -217,6 +217,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasMany(CardioActivity::class);
     }
 
+    /** @return HasMany<RecoveryEntry, $this> */
+    public function recoveryEntries(): HasMany
+    {
+        return $this->hasMany(RecoveryEntry::class);
+    }
+
     /** @return HasOne<UserPreference, $this> */
     public function preferences(): HasOne
     {
