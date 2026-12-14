@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.35 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and manual cardio logging. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.36 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and cardio logging, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -987,3 +987,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Setup and scope.** Apply `php artisan migrate --no-interaction` to the intended database. Advanced history and analytics belong to P6-006. The shared workout overview and dashboard summaries belong to P6-007. Live timers, GPS, wearables, and calorie-burn estimates remain deferred. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite run passed 115 tests with 1,269 assertions. The full local CI check passed 970 tests with 9,622 assertions, including Pint and PHPStan. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 38 migrations and verified the owner foreign key, creation-token uniqueness and concurrent retries, rollback, canonical units, stale revisions, and account deletion cascades. Desktop and mobile browser verification remains pending because browser controls were unavailable.
+
+### P6-006 — Cardio History & Analytics (FT-13)
+
+**History.** Open Cardio history from Cardio at `/fitness/workouts/cardio/history`. The page shows 12 activities per page, newest civil date and ID first. Inclusive date filters accept either or both endpoints and combine with activity type and exact perceived intensity or Not recorded. Invalid input retains the last valid results. Changed filters return to page one. The shared activity list shows saved notes and applicable metrics in the owner's preferred units. Corrections and confirmed removals use the existing revision-checked workflows.
+
+**Analytics.** Open Cardio analytics from Cardio or its history at `/fitness/workouts/cardio/analytics`. Presets cover 7, 14, 30, 90 and 365 days and default to 30. Custom ranges are inclusive, end no later than the owner's local today, and span up to 366 days. Optional comparison uses the immediately preceding range of equal length. Total duration, activity count, and distinct active days include all logged activities within each period. Duration trends use daily totals through 30 days and Monday–Sunday weekly totals for longer ranges. Partial weeks count only selected dates. Buckets without activities are shown as missing in the chart and values table.
+
+**Metric coverage.** The activity breakdown reports distance where applicable, running and walking pace separately, cycling speed, rope jumps, and boxing rounds. Distance and counts include recorded values only and show how many activities contributed. Missing metrics remain distinct from a recorded zero. Rates use the summed unrounded distance and duration of activities of the same type with both values positive. Those rates have their own coverage counts. Unit preferences affect display only.
+
+**Scope.** Both pages use existing cardio access and owner scoping independently of sidebar visibility. No migration is required. Shared workout overview, dashboard, and Daily Overview integration belong to P6-007. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused cardio and strength SQLite run passed 68 tests with 812 assertions. The full local CI check passed 977 tests with 9,753 assertions, including Pint and PHPStan. The asset build and diff check passed. Desktop and 360 px browser verification remains pending because browser controls were unavailable.

@@ -2,6 +2,7 @@
     $byRoute = array_column($modules, null, 'route');
     $strength = $byRoute['fitness.workouts'] ?? null;
     $cardio = $byRoute['fitness.workouts.cardio'] ?? null;
+    $cardioCurrent = request()->routeIs('fitness.workouts.cardio', 'fitness.workouts.cardio.*');
     $groupPosition = $strength === null ? 'fitness.workouts.cardio' : 'fitness.workouts';
 @endphp
 
@@ -11,12 +12,12 @@
             <div class="px-3 ps-7 text-sm font-medium text-zinc-600 dark:text-zinc-300">{{ __('Workouts') }}</div>
             @if ($strength !== null)
                 <flux:sidebar.item :icon="$strength['icon']" :href="$strength['url']"
-                    :current="request()->routeIs('fitness.workouts', 'fitness.workouts.*') && !request()->routeIs($cardio['route'])"
+                    :current="request()->routeIs('fitness.workouts', 'fitness.workouts.*') && ! $cardioCurrent"
                     :aria-current="request()->routeIs($strength['route']) ? 'page' : null" class="ps-10!" wire:navigate>
                     {{ __('Strength training') }}
                 </flux:sidebar.item>
             @endif
-            <flux:sidebar.item :icon="$cardio['icon']" :href="$cardio['url']" :current="request()->routeIs($cardio['route'])"
+            <flux:sidebar.item :icon="$cardio['icon']" :href="$cardio['url']" :current="$cardioCurrent"
                 :aria-current="request()->routeIs($cardio['route']) ? 'page' : null" class="ps-10!" wire:navigate>
                 {{ __($cardio['name']) }}
             </flux:sidebar.item>

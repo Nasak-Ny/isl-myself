@@ -51,6 +51,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/programs/{program}', 'pages::fitness.program-builder')->whereNumber('program')->name('fitness.programs.show');
         Route::livewire('fitness/workouts', 'pages::fitness.workouts')->name('fitness.workouts');
         Route::livewire('fitness/workouts/cardio', 'pages::fitness.cardio')->name('fitness.workouts.cardio');
+        Route::livewire('fitness/workouts/cardio/history', 'pages::fitness.cardio-history')->name('fitness.workouts.cardio.history');
+        Route::livewire('fitness/workouts/cardio/analytics', 'pages::fitness.cardio-analytics')->name('fitness.workouts.cardio.analytics');
         Route::livewire('fitness/workouts/history', 'pages::fitness.workout-history')->name('fitness.workouts.history');
         Route::livewire('fitness/workouts/progression', 'pages::fitness.workout-progression')->name('fitness.workouts.progression');
         Route::livewire('fitness/workouts/records', 'pages::fitness.personal-records')->name('fitness.workouts.records');

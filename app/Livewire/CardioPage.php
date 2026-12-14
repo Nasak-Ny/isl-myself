@@ -119,10 +119,7 @@ abstract class CardioPage extends Component
         abort_if($baseline === null, 404);
         $action->save($owner, $this->draft, $baseline['system'], $baseline['token'], $baseline['id'], $baseline['revision']);
         $this->closeEditor();
-        unset($this->activities);
-        if ($baseline['id'] === null) {
-            $this->resetPage();
-        }
+        $this->refreshActivities(resetPage: $baseline['id'] === null);
         Flux::toast(variant: 'success', text: __('Cardio activity saved.'));
     }
 
@@ -154,11 +151,7 @@ abstract class CardioPage extends Component
         abort_if($pending === null, 404);
         $action->remove($owner, $pending['id'], $pending['revision']);
         $this->cancelRemoval();
-        unset($this->activities);
-        if ($this->getPage() > 1 && $this->getPage() > $this->activities->lastPage()) {
-            $this->setPage($this->activities->lastPage());
-            unset($this->activities);
-        }
+        $this->refreshActivities();
         Flux::modal('remove-cardio-activity')->close();
         Flux::toast(variant: 'success', text: __('Cardio activity removed.'));
     }
@@ -178,7 +171,18 @@ abstract class CardioPage extends Component
         return $activity;
     }
 
-    private function owner(): User
+    private function refreshActivities(bool $resetPage = false): void
+    {
+        unset($this->activities);
+        if ($resetPage) {
+            $this->resetPage();
+        } elseif ($this->getPage() > 1 && $this->getPage() > $this->activities->lastPage()) {
+            $this->setPage($this->activities->lastPage());
+            unset($this->activities);
+        }
+    }
+
+    protected function owner(): User
     {
         Gate::authorize('viewAny', CardioActivity::class);
         $owner = Auth::user();
