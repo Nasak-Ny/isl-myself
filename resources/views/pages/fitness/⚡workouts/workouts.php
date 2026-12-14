@@ -14,7 +14,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Workouts')] class extends Component
+new #[Title('Strength training')] class extends Component
 {
     use WithPagination;
 

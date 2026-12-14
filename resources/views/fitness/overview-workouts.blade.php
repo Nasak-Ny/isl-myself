@@ -129,7 +129,7 @@
     @if ($workspace)
         <div role="group" aria-label="{{ __('Workout shortcuts') }}" class="flex min-w-0 flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-white/10">
             @foreach ([
-                'fitness.workouts' => 'Workouts',
+                'fitness.workouts' => 'Strength training',
                 'fitness.workouts.history' => 'Workout history',
                 'fitness.workouts.progression' => 'Workout progression',
                 'fitness.workouts.records' => 'Personal records',

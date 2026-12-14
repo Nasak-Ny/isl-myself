@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\CardioActivity;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 /**
@@ -11,6 +13,7 @@ use InvalidArgumentException;
  *
  * @phpstan-type ActivityTotals array{activities: int, duration: int, distance: int, distanceEntries: int, count: int, countEntries: int, rateDistance: int, rateDuration: int, rateEntries: int}
  * @phpstan-type Report array{activities: int, activeDays: int, duration: int, types: array<string, ActivityTotals>, durationByDate: array<string, int>}
+ * @phpstan-type Preview array{activities: int, activeDays: int, duration: int, recent: list<CardioActivity>}
  * @phpstan-type DurationBucket array{start: CarbonImmutable, end: CarbonImmutable, duration: ?int}
  */
 final class CardioAnalytics
@@ -25,8 +28,7 @@ final class CardioAnalytics
         }
 
         $comparable = 'distance_metres > 0 AND duration_seconds > 0';
-        $rows = $owner->cardioActivities()
-            ->whereBetween('activity_date', [$period['start']->toDateString(), $period['end']->toDateString()])
+        $rows = self::inPeriod($owner, $period)
             ->selectRaw('activity_date, activity_type, COUNT(*) AS activities, SUM(duration_seconds) AS duration')
             ->selectRaw('SUM(distance_metres) AS distance, COUNT(distance_metres) AS distance_entries')
             ->selectRaw('SUM(activity_count) AS metric_count, COUNT(activity_count) AS count_entries')
@@ -65,6 +67,33 @@ final class CardioAnalytics
             'types' => $types,
             'durationByDate' => $durationByDate,
         ];
+    }
+
+    /**
+     * @param  Period  $period
+     * @return Preview
+     */
+    public static function preview(User $owner, array $period, int $limit): array
+    {
+        $report = self::report($owner, $period);
+        $recent = $report['activities'] === 0 ? [] : self::inPeriod($owner, $period)
+            ->latest('activity_date')->latest('id')->limit($limit)
+            ->get(['id', 'activity_date', 'activity_type', 'duration_seconds', 'distance_metres', 'activity_count', 'intensity'])->all();
+
+        return [
+            'activities' => $report['activities'], 'activeDays' => $report['activeDays'],
+            'duration' => $report['duration'], 'recent' => array_values($recent),
+        ];
+    }
+
+    /**
+     * @param  Period  $period
+     * @return Builder<CardioActivity>
+     */
+    private static function inPeriod(User $owner, array $period): Builder
+    {
+        return $owner->cardioActivities()->getQuery()
+            ->whereBetween('activity_date', [$period['start']->toDateString(), $period['end']->toDateString()]);
     }
 
     /**

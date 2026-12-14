@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\BodyMeasurement;
+use App\Models\CardioActivity;
 use App\Models\FoodDiaryEntry;
 use App\Models\Goal;
 use App\Models\User;
@@ -15,13 +16,14 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-import-type ModuleLink from WorkspaceNavigation
  * @phpstan-import-type Summary from FoodDiaryTotals as DiaryTotals
  * @phpstan-import-type Comparison from NutritionTargetComparison
+ * @phpstan-import-type Preview from CardioAnalytics
  *
  * @phpstan-type WorkoutSummary array{link: ModuleLink, count: int, items: list<WorkoutSession>}
  * @phpstan-type NutritionSummary array{link: ModuleLink, totals: DiaryTotals, comparisons: array<string, Comparison>}
  * @phpstan-type MeasurementSummary array{link: ModuleLink, primary: array<string, string>, additional: int, units: string}
  * @phpstan-type GoalSummary array{link: ModuleLink, starts: list<string>, completions: list<string>}
  * @phpstan-type Activity array{
- *     workouts: WorkoutSummary|null, nutrition: NutritionSummary|null,
+ *     workouts: WorkoutSummary|null, cardio: array{link: ModuleLink, units: string, preview: Preview}|null, nutrition: NutritionSummary|null,
  *     measurements: MeasurementSummary|null, goals: GoalSummary|null
  * }
  */
@@ -37,6 +39,7 @@ final class DailyOverview
     {
         $modules = ($domain['link'] ?? null) === null ? [] : array_column($domain['modules'], null, 'route');
         $workouts = $modules['fitness.workouts'] ?? null;
+        $cardio = $modules['fitness.workouts.cardio'] ?? null;
         $diary = $modules['fitness.nutrition'] ?? null;
         $measurements = $modules['fitness.body-progress'] ?? null;
         $goals = $modules['fitness.goals'] ?? null;
@@ -45,6 +48,12 @@ final class DailyOverview
 
         return [
             'workouts' => $workouts !== null && $gate->allows('viewAny', WorkoutSession::class) ? $this->workouts($owner, $workouts, $day) : null,
+            'cardio' => $cardio !== null && $gate->allows('viewAny', CardioActivity::class)
+                ? [
+                    'link' => $cardio, 'units' => $owner->preferences->measurement_system,
+                    'preview' => CardioAnalytics::preview($owner, MeasurementAnalytics::preset($day, 1), self::PREVIEW_LIMIT),
+                ]
+                : null,
             'nutrition' => $diary !== null && $gate->allows('viewAny', FoodDiaryEntry::class)
                 ? ['link' => $diary, ...NutritionTargetComparison::summaryOn($owner, $date)] : null,
             'measurements' => $measurements !== null && $gate->allows('viewAny', BodyMeasurement::class) ? $this->measurements($owner, $measurements, $date) : null,

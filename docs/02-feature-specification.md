@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.36 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and cardio logging, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.37 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipes with Food Diary integration, and completed Cardio Tracking for local development. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -999,3 +999,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Scope.** Both pages use existing cardio access and owner scoping independently of sidebar visibility. No migration is required. Shared workout overview, dashboard, and Daily Overview integration belong to P6-007. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused cardio and strength SQLite run passed 68 tests with 812 assertions. The full local CI check passed 977 tests with 9,753 assertions, including Pint and PHPStan. The asset build and diff check passed. Desktop and 360 px browser verification remains pending because browser controls were unavailable.
+
+### P6-007 — Workout Overview & Dashboard Integration (FT-13)
+
+**Navigation.** Workouts opens the shared overview at `/fitness/workouts/overview`. The sidebar shows Workouts when either training module is visible and lists the enabled destinations beneath it. My Modules labels the independent preferences Strength training and Cardio. Strength training keeps its existing start page at `/fitness/workouts` and all existing session and analytics links. The shared overview and dashboards link to the current active strength session when it can be resumed and otherwise open the existing strength selection page. The Cardio shortcut opens the existing log dialog for owners who can log and have Cardio visible.
+
+**Summaries and dates.** The main dashboard reports the last seven civil days. The shared Workouts overview and Health & Fitness dashboard report the last 30 days. Strength uses completed-session summaries, elapsed time, and working sets where applicable. Cardio uses logged activity count, distinct active days, total recorded duration, and up to three recent entries within the displayed period, with one entry on the main dashboard. The journal's Daily Activity shows the selected civil day's count, duration, and up to three entries even when the date has no saved journal entry. Cardio previews use the owner's preferred units and show applicable metrics. Strength and cardio totals stay separate.
+
+**Visibility and access.** Hidden or unauthorized sections are omitted before querying their records, and the remaining cards use the available layout. Turning off both modules removes the sidebar group. Eligible direct links still work independently of visibility, and the shared overview shows an empty state when both sections are unavailable. No database changes are needed.
+
+**Completion and limitations.** FT-13 Cardio Tracking is complete for local development across P6-005 through P6-007. Logging remains manual. Live timers, GPS, wearables, and calorie-burn estimates remain deferred. Khmer copy awaits native-speaker review. Desktop and 360 px browser verification remains pending because browser controls were unavailable.
+
+**Verification.** The focused SQLite run passed 120 tests with 1,527 assertions. It covered the four visibility combinations, hidden and denied query suppression, local-date and unit handling, owner isolation, navigation, shortcuts, and strength regressions. Full local CI passed 985 tests with 9,979 assertions, including Pint and PHPStan. The asset build and diff check passed.

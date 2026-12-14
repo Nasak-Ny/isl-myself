@@ -2,11 +2,12 @@
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
-        <flux:breadcrumbs.item aria-current="page">{{ __('Workouts') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('fitness.workouts.overview')" wire:navigate>{{ __('Workouts') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item aria-current="page">{{ __('Strength training') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
 
     <header class="flex flex-wrap items-start justify-between gap-3">
-        <flux:heading level="1" size="xl">{{ __('Workouts') }}</flux:heading>
+        <flux:heading level="1" size="xl">{{ __('Strength training') }}</flux:heading>
         <div class="flex flex-wrap gap-2">
             <flux:button :href="route('fitness.workouts.history')" icon="clock" wire:navigate>{{ __('Workout history') }}</flux:button>
             <flux:button :href="route('fitness.workouts.progression')" icon="chart-bar" wire:navigate>{{ __('Workout progression') }}</flux:button>

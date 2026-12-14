@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountEligibilityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FitnessWorkspaceController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\WorkoutOverviewController;
 use App\Http\Middleware\EnsureEligibilityAcknowledged;
 use App\Http\Middleware\EnsureOnboardingCompleted;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/programs', 'pages::fitness.programs')->name('fitness.programs');
         Route::livewire('fitness/programs/{program}', 'pages::fitness.program-builder')->whereNumber('program')->name('fitness.programs.show');
         Route::livewire('fitness/workouts', 'pages::fitness.workouts')->name('fitness.workouts');
+        Route::get('fitness/workouts/overview', WorkoutOverviewController::class)->name('fitness.workouts.overview');
         Route::livewire('fitness/workouts/cardio', 'pages::fitness.cardio')->name('fitness.workouts.cardio');
         Route::livewire('fitness/workouts/cardio/history', 'pages::fitness.cardio-history')->name('fitness.workouts.cardio.history');
         Route::livewire('fitness/workouts/cardio/analytics', 'pages::fitness.cardio-analytics')->name('fitness.workouts.cardio.analytics');

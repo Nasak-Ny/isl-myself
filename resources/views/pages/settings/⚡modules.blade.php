@@ -120,7 +120,7 @@ new #[Title('My Modules')] class extends Component {
                 'showBodyProgress' => __('Body Progress visibility'),
                 'showExerciseLibrary' => __('Exercise Library visibility'),
                 'showWorkoutPrograms' => __('Workout Programs visibility'),
-                'showWorkouts' => __('Workouts visibility'),
+                'showWorkouts' => __('Strength training visibility'),
                 'showCardio' => __('Cardio visibility'),
                 'showFoodLibrary' => __('Food Library visibility'),
                 'showFoodDiary' => __('Food Diary visibility'),
@@ -207,8 +207,8 @@ new #[Title('My Modules')] class extends Component {
                 />
                 <flux:switch
                     wire:model="showWorkouts"
-                    :label="__('Show :domain in my workspace', ['domain' => __('Workouts')])"
-                    :description="__('The workout link appears when both Workouts and Health & Fitness are shown.')"
+                    :label="__('Show :domain in my workspace', ['domain' => __('Strength training')])"
+                    :description="__('The strength training link appears in Workouts when Strength training and Health & Fitness are shown.')"
                 />
                 <flux:switch
                     wire:model="showCardio"

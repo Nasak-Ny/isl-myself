@@ -835,8 +835,8 @@
     "Workout name": "ឈ្មោះការហាត់",
     "Workout summary": "សង្ខេបការហាត់",
     "Workouts": "ការហាត់ប្រាណ",
-    "Workouts visibility": "ការបង្ហាញការហាត់ប្រាណ",
-    "The workout link appears when both Workouts and Health & Fitness are shown.": "តំណការហាត់បង្ហាញនៅពេលបើកទាំងការហាត់ប្រាណ និងសុខភាពនិងកាយសម្បទា។",
+    "Strength training visibility": "ការបង្ហាញការហាត់កម្លាំង",
+    "The strength training link appears in Workouts when Strength training and Health & Fitness are shown.": "តំណហាត់កម្លាំងបង្ហាញក្នុងការហាត់ប្រាណ នៅពេលបើកការបង្ហាញហាត់កម្លាំង និងសុខភាព និងកាយសម្បទា។",
     "You already have an active workout.": "អ្នកមានការហាត់ដែលកំពុងដំណើរការរួចហើយ។",
     "Your measurement units changed. Reload the workout before saving a weight.": "ឯកតារង្វាស់របស់អ្នកបានផ្លាស់ប្តូរ។ ផ្ទុកការហាត់ឡើងវិញមុនពេលរក្សាទុកទម្ងន់។",
     "Workout history": "ប្រវត្តិការហាត់ប្រាណ",
@@ -1681,5 +1681,11 @@
     "Recorded on :recorded of :total activities": "បានកត់ត្រាក្នុង :recorded នៃ :total សកម្មភាព",
     "Cardio duration trend": "និន្នាការរយៈពេលលំហាត់បេះដូង",
     "The chart shows total duration for each day with recorded activity.": "ក្រាហ្វបង្ហាញរយៈពេលសរុបសម្រាប់ថ្ងៃនីមួយៗដែលមានកំណត់ត្រាសកម្មភាព។",
-    "View duration values": "មើលទិន្នន័យរយៈពេល"
+    "View duration values": "មើលទិន្នន័យរយៈពេល",
+    "Workouts overview": "ទិដ្ឋភាពទូទៅនៃការហាត់ប្រាណ",
+    "No workout modules are visible": "មិនមានម៉ូឌុលហាត់ប្រាណដែលកំពុងបង្ហាញទេ",
+    "Recent cardio activities": "លំហាត់បេះដូងថ្មីៗ",
+    ":count cardio activity|:count cardio activities": ":count សកម្មភាពលំហាត់បេះដូង|:count សកម្មភាពលំហាត់បេះដូង",
+    "No cardio activities for this date.": "មិនមានលំហាត់បេះដូងសម្រាប់កាលបរិច្ឆេទនេះទេ។",
+    "Showing :shown of :count cardio activities.": "បង្ហាញលំហាត់បេះដូង :shown ក្នុងចំណោម :count សកម្មភាព។"
 }

@@ -21,7 +21,7 @@
         class="flex min-w-0 flex-col gap-4 @if ($active) pb-28 @endif">
         <flux:breadcrumbs class="flex-wrap">
             <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
-            <flux:breadcrumbs.item :href="route('fitness.workouts')" wire:navigate>{{ __('Workouts') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item :href="route('fitness.workouts')" wire:navigate>{{ __('Strength training') }}</flux:breadcrumbs.item>
             @unless ($active)
                 <flux:breadcrumbs.item :href="route('fitness.workouts.history')" wire:navigate>{{ __('Workout history') }}</flux:breadcrumbs.item>
             @endunless

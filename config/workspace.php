@@ -74,7 +74,7 @@ return [
             'ability' => 'access-fitness',
         ],
         FeatureRegistry::WORKOUTS => [
-            'name' => 'Workouts',
+            'name' => 'Strength training',
             'description' => 'Start, resume, and log your private workouts.',
             'icon' => 'bolt',
             'parent' => FeatureRegistry::HEALTH_FITNESS,

@@ -14,7 +14,7 @@
 <section class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5">
     <flux:breadcrumbs class="flex-wrap">
         <flux:breadcrumbs.item :href="route('fitness.index')" wire:navigate>{{ __('Health & Fitness') }}</flux:breadcrumbs.item>
-        <flux:breadcrumbs.item :href="route('fitness.workouts')" wire:navigate>{{ __('Workouts') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('fitness.workouts')" wire:navigate>{{ __('Strength training') }}</flux:breadcrumbs.item>
         <flux:breadcrumbs.item aria-current="page">{{ __('Workout analytics') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
 

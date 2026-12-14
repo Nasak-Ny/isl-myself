@@ -1,4 +1,5 @@
 <section class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5"
+    @if ($openShortcut) wire:init="newActivity" @endif
     x-data="workoutDraftGuard('closeEditor', ['minutes', 'seconds', 'distance', 'activity_count', 'intensity'])"
     x-on:close.capture="handleEditorClose($event)" x-on:livewire:navigate.window="guardNavigation($event)"
     x-on:beforeunload.window="guardUnload($event)">
