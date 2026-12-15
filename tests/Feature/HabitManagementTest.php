@@ -179,7 +179,7 @@ test('habit filters page owner records and combine literal search with status', 
 });
 
 test('habit access follows workspace eligibility and rejects foreign records and stale account state', function () {
-    $url = route('habits.index');
+    $url = route('habits.manage');
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get($url)->assertRedirect(route('onboarding.index'));
     $this->actingAs(User::factory()->onboarded()->unverified()->create())->get($url)->assertRedirect(route('verification.notice'));
@@ -206,7 +206,7 @@ test('habits visibility auto-saves independently of journal and keeps direct acc
     $habit = Habit::factory()->for($owner)->withSchedule()->create(['name' => 'My habit']);
     $url = route('habits.index');
     $journal = route('journal.index');
-    $this->actingAs($owner)->get($url)->assertOk()->assertSeeText(['ទម្លាប់', 'ទម្លាប់ថ្មី', 'ស្វែងរកទម្លាប់', 'My habit']);
+    $this->actingAs($owner)->get(route('habits.manage'))->assertOk()->assertSeeText(['ទម្លាប់', 'ទម្លាប់ថ្មី', 'ស្វែងរកទម្លាប់', 'My habit']);
     $this->get(route('modules.edit'))->assertSeeHtml('data-module-toggle="habits"');
 
     $page = Livewire::actingAs($owner)->test('pages::settings.modules')->assertSet('visibility.habits', true);

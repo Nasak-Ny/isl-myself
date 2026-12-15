@@ -9,11 +9,12 @@
     x-on:submit.window.capture="guardLanguageSwitch($event)">
     <flux:breadcrumbs class="flex-wrap" :aria-label="__('Breadcrumbs')">
         <flux:breadcrumbs.item :href="route('dashboard')" wire:navigate>{{ __('Overview') }}</flux:breadcrumbs.item>
-        <flux:breadcrumbs.item aria-current="page">{{ __('Habits') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item :href="route('habits.index')" wire:navigate>{{ __('Habits') }}</flux:breadcrumbs.item>
+        <flux:breadcrumbs.item aria-current="page">{{ __('Manage habits') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
 
     <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <flux:heading level="1" size="xl">{{ __('Habits') }}</flux:heading>
+        <flux:heading level="1" size="xl">{{ __('Manage habits') }}</flux:heading>
         <flux:button type="button" variant="primary" icon="plus" class="min-h-10" wire:click="newHabit"
             wire:loading.attr="disabled" wire:target="newHabit">{{ __('New habit') }}</flux:button>
     </header>

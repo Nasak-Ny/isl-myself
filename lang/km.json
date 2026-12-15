@@ -1790,5 +1790,18 @@
     "Habit archived.": "បានទុកទម្លាប់ក្នុងបណ្ណសារ។",
     "Restore this habit before editing it.": "ស្ដារទម្លាប់នេះឡើងវិញ មុនពេលកែប្រែ។",
     "This habit status change is unavailable.": "មិនអាចប្ដូរស្ថានភាពទម្លាប់បែបនេះបានទេ។",
-    "This habit changed elsewhere. Reopen it to review the latest version.": "ទម្លាប់នេះត្រូវបានកែពីកន្លែងផ្សេង។ បើកឡើងវិញដើម្បីពិនិត្យកំណែថ្មីបំផុត។"
+    "This habit changed elsewhere. Reopen it to review the latest version.": "ទម្លាប់នេះត្រូវបានកែពីកន្លែងផ្សេង។ បើកឡើងវិញដើម្បីពិនិត្យកំណែថ្មីបំផុត។",
+    "Manage habits": "គ្រប់គ្រងទម្លាប់",
+    "Daily & weekday habits": "ទម្លាប់ប្រចាំថ្ងៃ និងតាមថ្ងៃដែលបានជ្រើស",
+    ":done of :total completed": "បានបំពេញ :done ក្នុងចំណោម :total",
+    "No daily or weekday habits due today.": "មិនមានទម្លាប់ដែលត្រូវអនុវត្តថ្ងៃនេះទេ។",
+    "Weekly targets": "គោលដៅប្រចាំសប្តាហ៍",
+    "No active weekly targets.": "មិនមានគោលដៅប្រចាំសប្តាហ៍ដែលកំពុងអនុវត្តទេ។",
+    ":done of :target days completed": "បានបំពេញ :done ថ្ងៃ ក្នុងចំណោមគោលដៅ :target ថ្ងៃ",
+    "Adjusted for a partial week": "បានកែតម្រូវសម្រាប់សប្តាហ៍មិនពេញ",
+    "Saving check-in…": "កំពុងរក្សាទុកកំណត់ត្រា…",
+    "Could not save this check-in. Try again.": "មិនអាចរក្សាទុកកំណត់ត្រានេះបានទេ។ សូមព្យាយាមម្តងទៀត។",
+    "The checklist changed. Review the saved state and try again.": "បញ្ជីទម្លាប់បានផ្លាស់ប្ដូរ។ សូមពិនិត្យស្ថានភាពដែលបានរក្សាទុក ហើយព្យាយាមម្តងទៀត។",
+    "The habit date or schedule changed. Review the refreshed checklist.": "កាលបរិច្ឆេទ ឬកាលវិភាគទម្លាប់បានផ្លាស់ប្ដូរ។ សូមពិនិត្យបញ្ជីទម្លាប់ដែលបានធ្វើបច្ចុប្បន្នភាព។",
+    "This check-in changed elsewhere. Review the saved state and try again.": "កំណត់ត្រានេះត្រូវបានកែពីកន្លែងផ្សេង។ សូមពិនិត្យស្ថានភាពដែលបានរក្សាទុក ហើយព្យាយាមម្តងទៀត។"
 }

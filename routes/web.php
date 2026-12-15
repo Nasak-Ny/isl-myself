@@ -29,7 +29,10 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('journal/history', 'pages::journal.history')->name('journal.history');
     });
 
-    Route::livewire('habits', 'pages::habits')->middleware([EnsureOnboardingCompleted::class, 'can:access-habits'])->name('habits.index');
+    Route::middleware([EnsureOnboardingCompleted::class, 'can:access-habits'])->group(function () {
+        Route::livewire('habits', 'pages::habit-checklist')->name('habits.index');
+        Route::livewire('habits/manage', 'pages::habits')->name('habits.manage');
+    });
 
     Route::middleware([EnsureOnboardingCompleted::class, 'can:access-fitness'])->group(function () {
         Route::get('fitness', FitnessWorkspaceController::class)->name('fitness.index');

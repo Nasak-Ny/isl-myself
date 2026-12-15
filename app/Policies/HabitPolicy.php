@@ -38,4 +38,9 @@ class HabitPolicy
     {
         return $this->view($user, $habit);
     }
+
+    public function recordCompletion(User $user, Habit $habit): Response
+    {
+        return $this->view($user, $habit);
+    }
 }

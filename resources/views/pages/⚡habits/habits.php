@@ -19,7 +19,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Habits')] class extends Component
+new #[Title('Manage habits')] class extends Component
 {
     use WithPagination;
 

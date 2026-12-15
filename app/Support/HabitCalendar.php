@@ -18,6 +18,18 @@ final class HabitCalendar
         return $local->startOfWeek(CarbonInterface::MONDAY)->addWeek()->startOfDay();
     }
 
+    public static function isEligible(HabitScheduleWindow $window, CarbonImmutable $local): bool
+    {
+        if ($window->paused || $window->starts_at > $local || ($window->ends_at !== null && $window->ends_at <= $local)) {
+            return false;
+        }
+
+        return match ($window->mode) {
+            'daily', 'weekly_target' => true,
+            'weekdays' => in_array($local->dayOfWeekIso, $window->weekdays ?? [], true),
+        };
+    }
+
     /** @param iterable<HabitScheduleWindow> $windows */
     public static function effectiveWeeklyTarget(int $target, CarbonImmutable $local, iterable $windows): int
     {
