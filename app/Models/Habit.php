@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\HabitCalendar;
+use Carbon\CarbonImmutable;
 use Database\Factories\HabitFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property CarbonImmutable|null $archived_at
+ */
 class Habit extends Model
 {
     /** @use HasFactory<HabitFactory> */

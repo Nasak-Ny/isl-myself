@@ -14,7 +14,11 @@
             <flux:heading level="1" size="xl">{{ __('Habits') }}</flux:heading>
             <flux:text size="sm">{{ __('Today') }} · <time datetime="{{ $today->toDateString() }}">{{ DateDisplay::general($today) }}</time></flux:text>
         </div>
-        <flux:button :href="route('habits.manage')" icon="adjustments-horizontal" class="min-h-10" wire:navigate>{{ __('Manage habits') }}</flux:button>
+        <div class="flex min-w-0 flex-wrap gap-2">
+            <flux:button :href="route('habits.history')" icon="clock" class="min-h-10" wire:navigate>{{ __('Habit history') }}</flux:button>
+            <flux:button :href="route('habits.analytics')" icon="chart-bar" class="min-h-10" wire:navigate>{{ __('Habit analytics') }}</flux:button>
+            <flux:button :href="route('habits.manage')" icon="adjustments-horizontal" class="min-h-10" wire:navigate>{{ __('Manage habits') }}</flux:button>
+        </div>
     </header>
 
     <p x-cloak x-show="removedRowErrors()" x-text="removedRowErrors()" role="alert" class="text-sm text-red-700 dark:text-red-400"></p>

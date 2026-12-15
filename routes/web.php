@@ -32,6 +32,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
     Route::middleware([EnsureOnboardingCompleted::class, 'can:access-habits'])->group(function () {
         Route::livewire('habits', 'pages::habit-checklist')->name('habits.index');
         Route::livewire('habits/manage', 'pages::habits')->name('habits.manage');
+        Route::livewire('habits/history', 'pages::habit-history')->name('habits.history');
+        Route::livewire('habits/analytics', 'pages::habit-analytics')->name('habits.analytics');
     });
 
     Route::middleware([EnsureOnboardingCompleted::class, 'can:access-fitness'])->group(function () {

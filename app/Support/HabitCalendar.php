@@ -8,6 +8,8 @@ use Carbon\CarbonInterface;
 
 final class HabitCalendar
 {
+    public const CORRECTION_DAYS = 30;
+
     public static function now(): CarbonImmutable
     {
         return now()->toImmutable()->setTimezone(config()->string('app.timezone'))->startOfSecond();
@@ -24,10 +26,22 @@ final class HabitCalendar
             return false;
         }
 
-        return match ($window->mode) {
-            'daily', 'weekly_target' => true,
-            'weekdays' => in_array($local->dayOfWeekIso, $window->weekdays ?? [], true),
-        };
+        return self::matchesWeekday($window, $local);
+    }
+
+    public static function coversDay(HabitScheduleWindow $window, CarbonImmutable $day, CarbonImmutable $now): bool
+    {
+        $start = $day->startOfDay();
+        $end = $start->addDay()->startOfDay();
+
+        return ! $window->paused && $window->starts_at <= $now
+            && max($window->starts_at, $start) < min($window->ends_at ?? $end, $end)
+            && self::matchesWeekday($window, $start);
+    }
+
+    public static function allowsCorrectionDate(string $date, CarbonImmutable $local): bool
+    {
+        return $date >= $local->subDays(self::CORRECTION_DAYS - 1)->toDateString() && $date <= $local->toDateString();
     }
 
     /** @param iterable<HabitScheduleWindow> $windows */
@@ -62,5 +76,10 @@ final class HabitCalendar
             'weekdays' => implode(', ', array_map(fn (int $day): string => __(HabitScheduleWindow::WEEKDAYS[$day]), $schedule->weekdays ?? [])),
             'weekly_target' => trans_choice(':count day per week|:count days per week', $schedule->weekly_target ?? 0),
         };
+    }
+
+    private static function matchesWeekday(HabitScheduleWindow $window, CarbonImmutable $local): bool
+    {
+        return $window->mode !== 'weekdays' || in_array($local->dayOfWeekIso, $window->weekdays ?? [], true);
     }
 }
