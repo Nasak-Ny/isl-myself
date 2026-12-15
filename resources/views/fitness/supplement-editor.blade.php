@@ -33,8 +33,7 @@
                 </flux:field>
             </div>
 
-            <flux:text size="sm" class="wrap-anywhere">{{ __('Schedule timezone: :timezone', ['timezone' => $editorBaseline['timezone']]) }}</flux:text>
-            @if ($editorBaseline['id'] !== null)
+            @if ($editorBaseline['hasSchedule'])
                 <flux:text size="sm">{{ __('Schedule edits take effect at the next local midnight.') }}</flux:text>
             @endif
 

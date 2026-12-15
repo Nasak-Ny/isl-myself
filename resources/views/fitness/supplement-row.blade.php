@@ -1,6 +1,6 @@
 @use('App\Models\Supplement')
-@use('App\Models\SupplementScheduleWindow')
 @use('App\Support\DateDisplay')
+@use('Illuminate\Support\Arr')
 
 @php
     $day = $supplement->localDate($this->clock);
@@ -10,10 +10,12 @@
     $windows = $archived ? collect() : $supplement->scheduleWindows;
     $todaySlots = $windows->filter(fn ($window) => $window->starts_on->toDateString() <= $date
         && ($window->ends_on === null || $window->ends_on->toDateString() > $date));
-    $pending = $windows->first(fn ($window) => $window->starts_on->toDateString() > $date)?->starts_on
+    $pendingSlots = $windows->filter(fn ($window) => $window->starts_on->toDateString() > $date);
+    $pendingDate = $pendingSlots->first()?->starts_on
         ?? $todaySlots->first()?->ends_on;
     $pendingStatus = $supplement->schedule_status_on?->toDateString() > $date ? $supplement->schedule_status_on : null;
-    $unit = __(Supplement::UNITS[$supplement->unit]);
+    $slotDetails = fn ($slots) => $slots->map(fn ($window) => Arr::except($window->snapshot(), 'supplement_name'))->values()->all();
+    $hasPendingChanges = $pendingStatus !== null || ($pendingDate !== null && $slotDetails($todaySlots) !== $slotDetails($pendingSlots));
 @endphp
 
 <li wire:key="supplement-{{ $supplement->id }}" class="flex min-w-0 flex-wrap items-start justify-between gap-3 p-4">
@@ -24,26 +26,32 @@
                 <flux:badge size="sm">{{ $archived ? __('Archived') : __('Paused') }}</flux:badge>
             @endif
         </div>
-        <flux:text size="sm" class="wrap-anywhere">{{ $supplement->default_amount }} {{ $unit }} · {{ $supplement->timezone }}</flux:text>
+        <flux:text size="sm">{{ Supplement::quantityLabel($supplement->default_amount, $supplement->unit) }}</flux:text>
         @unless ($archived)
-            @if ($todaySlots->isEmpty())
-                <flux:text size="sm">{{ __('No active intake slots.') }}</flux:text>
-            @else
-                <ul class="space-y-1">
-                    @foreach ($todaySlots as $window)
-                        <li wire:key="supplement-window-{{ $window->id }}">
-                            <flux:text size="sm" class="wrap-anywhere">
-                                <span class="font-medium">{{ $window->label }}</span> · {{ $window->amount }} {{ __(Supplement::UNITS[$window->unit]) }} ·
-                                {{ $window->weekdays === null ? __('Daily') : implode(', ', array_map(fn ($weekday) => __(SupplementScheduleWindow::WEEKDAYS[$weekday]), $window->weekdays)) }}
-                            </flux:text>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-            @if ($pendingStatus !== null)
-                <flux:text size="sm">{{ __($supplement->schedule_paused ? 'Pauses on :date.' : 'Resumes on :date.', ['date' => DateDisplay::general($pendingStatus)]) }}</flux:text>
-            @elseif ($pending !== null)
-                <flux:text size="sm">{{ __('Schedule changes on :date.', ['date' => DateDisplay::general($pending)]) }}</flux:text>
+            <section aria-labelledby="supplement-current-{{ $supplement->id }}" class="space-y-1.5">
+                <flux:heading id="supplement-current-{{ $supplement->id }}" level="3">{{ __('Current intake slots') }}</flux:heading>
+                @if ($todaySlots->isEmpty())
+                    <flux:text size="sm">{{ __('No active intake slots.') }}</flux:text>
+                @else
+                    @include('fitness.supplement-slot-list', ['slots' => $todaySlots])
+                @endif
+            </section>
+
+            @if ($hasPendingChanges)
+                <section aria-labelledby="supplement-pending-{{ $supplement->id }}"
+                    class="space-y-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-white/10 dark:bg-white/5">
+                    <flux:heading id="supplement-pending-{{ $supplement->id }}" level="3">{{ __('Pending schedule changes') }}</flux:heading>
+                    @if ($pendingStatus !== null)
+                        <flux:text size="sm">{{ __($supplement->schedule_paused ? 'Pauses on :date.' : 'Resumes on :date.', ['date' => DateDisplay::general($pendingStatus)]) }}</flux:text>
+                    @else
+                        <flux:text size="sm">{{ __('Schedule changes on :date.', ['date' => DateDisplay::general($pendingDate)]) }}</flux:text>
+                    @endif
+                    @if ($pendingSlots->isEmpty())
+                        <flux:text size="sm">{{ __('No intake slots after this change.') }}</flux:text>
+                    @elseif ($pendingStatus === null || ! $supplement->schedule_paused)
+                        @include('fitness.supplement-slot-list', ['slots' => $pendingSlots])
+                    @endif
+                </section>
             @endif
         @endunless
     </div>

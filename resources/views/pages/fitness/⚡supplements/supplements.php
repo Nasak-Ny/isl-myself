@@ -105,16 +105,16 @@ new #[Title('Supplements')] class extends Component
 
     public function newSupplement(): void
     {
-        $owner = $this->owner();
+        $this->owner();
         Gate::authorize('create', Supplement::class);
-        $this->openEditor(null, $owner->preferences->timezone);
+        $this->openEditor();
     }
 
     public function editSupplement(int $id): void
     {
         $supplement = $this->owner()->supplements()->withExists(['intakes', 'scheduleWindows'])->findOrFail($id);
         Gate::authorize('update', $supplement);
-        $this->openEditor($supplement, $supplement->timezone);
+        $this->openEditor($supplement);
     }
 
     public function addSlot(): void
@@ -207,22 +207,23 @@ new #[Title('Supplements')] class extends Component
         $this->resetValidation('statusAction');
     }
 
-    private function openEditor(?Supplement $supplement, string $timezone): void
+    private function openEditor(?Supplement $supplement = null): void
     {
         abort_if($this->editorBaseline !== null || $this->pendingArchive !== null, 409);
         $windows = $supplement?->scheduleWindows()->whereNull('ends_on')->orderBy('id')->get();
         $weekdays = array_fill_keys(array_keys(SupplementScheduleWindow::WEEKDAYS), false);
         $this->draft = [
-            'name' => $supplement?->name ?? '', 'unit' => $supplement?->unit ?? '', 'default_amount' => $supplement?->default_amount ?? '',
+            'name' => $supplement?->name ?? '', 'unit' => $supplement?->unit ?? '',
+            'default_amount' => $supplement === null ? '' : Supplement::formatAmount($supplement->default_amount),
             'slots' => $windows?->mapWithKeys(fn (SupplementScheduleWindow $window): array => [$window->slot_key => [
                 'slot_key' => $window->slot_key, 'label' => $window->label, 'mode' => $window->weekdays === null ? 'daily' : 'weekdays',
-                'weekdays' => array_replace($weekdays, array_fill_keys($window->weekdays ?? [], true)), 'amount' => $window->amount,
+                'weekdays' => array_replace($weekdays, array_fill_keys($window->weekdays ?? [], true)), 'amount' => Supplement::formatAmount($window->amount),
             ]])->all() ?? [],
         ];
         $this->editorBaseline = [
             'id' => $supplement?->id, 'revision' => $supplement?->revision,
             'token' => $supplement === null ? (string) Str::uuid() : null,
-            'timezone' => $timezone,
+            'hasSchedule' => $supplement?->schedule_windows_exists ?? false,
             'unitLocked' => $supplement !== null && ($supplement->unit_locked || $supplement->intakes_exists || $supplement->schedule_windows_exists),
             'property' => 'draft', 'values' => $this->draft,
         ];

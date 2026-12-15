@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Database\Factories\SupplementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -54,6 +55,21 @@ class Supplement extends Model
     public function intakes(): HasMany
     {
         return $this->hasMany(SupplementIntake::class);
+    }
+
+    public static function formatAmount(string $amount): string
+    {
+        return (string) BigDecimal::of($amount)->strippedOfTrailingZeros();
+    }
+
+    public static function quantityLabel(string $amount, string $unit): string
+    {
+        $label = match ($unit) {
+            'scoop', 'capsule', 'tablet' => __($unit),
+            default => $unit,
+        };
+
+        return self::formatAmount($amount).' '.$label;
     }
 
     public function localDate(?CarbonImmutable $instant = null): CarbonImmutable

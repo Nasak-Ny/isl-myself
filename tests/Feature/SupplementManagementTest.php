@@ -28,6 +28,7 @@ test('the supplement editor creates multiple daily and selected-weekday slots in
     $owner->preferences()->updateOrCreate([], ['timezone' => 'America/Los_Angeles']);
     $this->actingAs($owner)->get(route('fitness.supplements'))->assertOk()->assertSeeText('Add a supplement to manage its intake schedule.');
     $page = Livewire::test('pages::fitness.supplements')->call('newSupplement')->assertDispatched('modal-show', name: 'edit-supplement')
+        ->assertDontSeeText('America/Los_Angeles')
         ->set('draft.name', 'Private product')->set('draft.unit', 'mcg')->set('draft.default_amount', '0.125')
         ->call('addSlot');
     $keys = array_keys($page->get('draft')['slots']);
@@ -38,7 +39,8 @@ test('the supplement editor creates multiple daily and selected-weekday slots in
         ->set("draft.slots.{$keys[1]}.weekdays.2", true)->call('addSlot');
     $keys = array_keys($page->get('draft')['slots']);
     $page->call('removeSlot', $keys[2])->call('saveSupplement')->assertHasNoErrors()
-        ->assertSeeText(['Private product', 'Morning', 'Evening', 'Tuesday, Friday', 'Microgram (mcg)']);
+        ->assertSeeText(['Private product', 'Morning', 'Evening', 'Tuesday, Friday', '0.125 mcg', '1.25 mcg'])
+        ->assertDontSeeText(['America/Los_Angeles', '1.250', 'Pending schedule changes']);
 
     $product = $owner->supplements()->sole();
     expect($product->only(['name', 'default_amount', 'unit', 'unit_locked', 'timezone']))->toBe([
@@ -51,6 +53,8 @@ test('the supplement editor creates multiple daily and selected-weekday slots in
     expect($windows[1]->amount)->toBe('1.250');
     expect($windows[1]->slot_key)->not->toBe($windows[0]->slot_key);
     $this->assertDatabaseEmpty('supplement_intakes');
+    $page->call('editSupplement', $product->id)->assertSet("draft.slots.{$windows[1]->slot_key}.amount", '1.25')
+        ->assertDontSeeText('America/Los_Angeles');
 });
 
 test('malformed amounts, units and schedules leave the database unchanged', function (array $changes, string $error) {
@@ -73,9 +77,11 @@ test('a saved unit is editable until its first schedule or intake and retried cr
     $owner = User::factory()->onboarded()->create();
     $action = app(ManageSupplement::class);
     $token = (string) Str::uuid();
-    $product = $action->save($owner, supplementDraft(['slots' => [], 'unit' => 'g']), null, null, $token);
-    expect($action->save($owner, supplementDraft(['slots' => [], 'unit' => 'g']), null, null, $token)->id)->toBe($product->id);
-    $page = Livewire::actingAs($owner)->test('pages::fitness.supplements')->call('editSupplement', $product->id)
+    $draft = supplementDraft(['slots' => [], 'unit' => 'g', 'default_amount' => '3.000']);
+    $product = $action->save($owner, $draft, null, null, $token);
+    expect($action->save($owner, $draft, null, null, $token)->id)->toBe($product->id);
+    $page = Livewire::actingAs($owner)->test('pages::fitness.supplements')->assertSeeText('3 g')->assertDontSeeText('3.000')
+        ->call('editSupplement', $product->id)->assertSet('draft.default_amount', '3')
         ->set('draft.unit', 'mg')->call('saveSupplement')->assertHasNoErrors();
     $intake = SupplementIntake::factory()->for($product->fresh())->create();
     $page->call('editSupplement', $product->id)->assertSet('editorBaseline.unitLocked', true)
@@ -98,7 +104,9 @@ test('edits replace an unpublished revision at the supplement-local midnight and
     $key = $original->slot_key;
     $page->set('draft.name', 'Renamed product')->set("draft.slots.$key.amount", '0.500')->call('saveSupplement')->assertHasNoErrors();
     $page->call('editSupplement', $product->id)->set("draft.slots.$key.amount", '0.750')->call('saveSupplement')
-        ->assertHasNoErrors()->assertSeeText('Schedule changes on 16/12/2026.');
+        ->assertHasNoErrors()->assertSeeHtmlInOrder([
+            'Current intake slots', '0.125 scoop', 'Pending schedule changes', 'Schedule changes on 16/12/2026.', '0.75 scoop',
+        ]);
 
     expect($product->fresh()->timezone)->toBe('America/Los_Angeles');
     expect($original->fresh()->ends_on->toDateString())->toBe('2026-12-16');
@@ -109,7 +117,21 @@ test('edits replace an unpublished revision at the supplement-local midnight and
     $this->travelTo(CarbonImmutable::parse('2026-12-16T08:00:00Z'));
     $active = $product->scheduleWindows()->effectiveOn($product->localDate()->toDateString())->where('slot_key', $key)->sole();
     expect($active->snapshot())->toMatchArray(['amount' => '0.750', 'supplement_name' => 'Renamed product']);
+    $this->get(route('fitness.supplements'))->assertOk()->assertSeeText('0.75 scoop')->assertDontSeeText('Pending schedule changes');
     $page->call('editSupplement', $product->id)->set('draft.unit', 'tablet')->call('saveSupplement')->assertHasErrors('draft.unit');
+});
+
+test('the pending section hides a reversed pause and shows when all current slots will be removed', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 10:00', 'Asia/Phnom_Penh'));
+    $owner = User::factory()->onboarded()->create();
+    $product = app(ManageSupplement::class)->save($owner, supplementDraft(['default_amount' => '0.500']), null, null, (string) Str::uuid());
+    $id = $product->id;
+    $page = Livewire::actingAs($owner)->test('pages::fitness.supplements')->assertSeeText('0.5 scoop')
+        ->assertDontSeeText('Pending schedule changes');
+    $page->call('changeStatus', $id, 0, 'pause')->assertSeeText(['Pending schedule changes', 'Pauses on 16/12/2026.']);
+    $page->call('changeStatus', $id, 1, 'resume')->assertDontSeeText('Pending schedule changes');
+    $page->call('editSupplement', $id)->set('draft.slots', [])->call('saveSupplement')->assertHasNoErrors()
+        ->assertSeeHtmlInOrder(['Current intake slots', 'Morning', 'Pending schedule changes', 'Schedule changes on 16/12/2026.', 'No intake slots after this change.']);
 });
 
 test('pausing and resuming are effective next local day and archive removes only unchecked archive-day opportunities', function () {
@@ -189,7 +211,8 @@ test('module visibility is opt-in and supplement management isolates private acc
 
 test('the supplement unit selector is localized in Khmer', function () {
     $owner = User::factory()->onboarded()->create(['locale' => 'km']);
-    $this->actingAs($owner)->get(route('fitness.supplements'))->assertOk()->assertSeeText('អាហារបំប៉នថ្មី');
+    Supplement::factory()->for($owner)->create(['unit' => 'scoop', 'default_amount' => '0.500']);
+    $this->actingAs($owner)->get(route('fitness.supplements'))->assertOk()->assertSeeText(['អាហារបំប៉នថ្មី', '0.5 ស្លាបព្រាវាស់', 'វគ្គទទួលទានបច្ចុប្បន្ន']);
     Livewire::test('pages::fitness.supplements')->call('newSupplement')->assertSeeText(['មីក្រូក្រាម (mcg)', 'មីលីលីត្រ (ml)']);
 });
 
