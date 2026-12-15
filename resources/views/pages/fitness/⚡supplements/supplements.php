@@ -17,7 +17,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Supplements')] class extends Component
+new #[Title('Manage supplements')] class extends Component
 {
     use WithPagination;
 

@@ -2,15 +2,23 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\SupplementIntakeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property CarbonImmutable $local_date
+ * @property CarbonImmutable|null $recorded_at
+ * @property string|null $amount
+ */
 class SupplementIntake extends Model
 {
     /** @use HasFactory<SupplementIntakeFactory> */
     use HasFactory;
+
+    protected $attributes = ['revision' => 0];
 
     protected $hidden = ['creation_token', 'revision'];
 

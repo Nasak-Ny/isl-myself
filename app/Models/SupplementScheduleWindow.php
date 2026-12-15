@@ -58,6 +58,16 @@ class SupplementScheduleWindow extends Model
         $query->where('starts_on', '<=', $date)->where(fn (Builder $windows) => $windows->whereNull('ends_on')->orWhere('ends_on', '>', $date));
     }
 
+    public function isEligibleOn(CarbonImmutable $day): bool
+    {
+        $date = $day->toDateString();
+
+        return ! $this->paused
+            && $this->starts_on->toDateString() <= $date
+            && ($this->ends_on === null || $this->ends_on->toDateString() > $date)
+            && ($this->weekdays === null || in_array($day->dayOfWeekIso, $this->weekdays, true));
+    }
+
     /** @return PlanSlot */
     public function snapshot(): array
     {

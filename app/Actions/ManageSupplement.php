@@ -211,13 +211,11 @@ final class ManageSupplement
      */
     private function validate(array $draft): array
     {
-        $amount = ['bail', 'required', 'decimal:0,3', 'between:0.001,9999999.999'];
-
         return Validator::make(['draft' => $draft], [
             'draft' => ['required', 'array:name,unit,default_amount,slots'],
             'draft.name' => ['required', 'string', 'max:'.Supplement::NAME_LIMIT],
             'draft.unit' => ['required', 'string', Rule::in(array_keys(Supplement::UNITS))],
-            'draft.default_amount' => $amount,
+            'draft.default_amount' => Supplement::AMOUNT_RULES,
             'draft.slots' => ['present', 'array', 'max:'.SupplementScheduleWindow::LIMIT],
             'draft.slots.*' => ['required', 'array:slot_key,label,mode,weekdays,amount'],
             'draft.slots.*.slot_key' => ['nullable', 'uuid', 'distinct'],
@@ -225,7 +223,7 @@ final class ManageSupplement
             'draft.slots.*.mode' => ['required', 'string', Rule::in(['daily', 'weekdays'])],
             'draft.slots.*.weekdays' => ['exclude_unless:draft.slots.*.mode,weekdays', 'array:1,2,3,4,5,6,7'],
             'draft.slots.*.weekdays.*' => ['boolean'],
-            'draft.slots.*.amount' => $amount,
+            'draft.slots.*.amount' => Supplement::AMOUNT_RULES,
         ], attributes: [
             'draft.name' => __('Supplement name'), 'draft.unit' => __('Unit'), 'draft.default_amount' => __('Default amount'),
             'draft.slots' => __('Intake slots'), 'draft.slots.*.label' => __('Slot label'), 'draft.slots.*.mode' => __('Schedule'),

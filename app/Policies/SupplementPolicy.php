@@ -36,4 +36,12 @@ class SupplementPolicy
     {
         return $this->view($user, $supplement);
     }
+
+    public function recordIntake(User $user, Supplement $supplement): Response
+    {
+        $access = $this->view($user, $supplement);
+
+        return $access->allowed() && $supplement->archived_at !== null
+            ? Response::deny(__('Archived supplements are read-only.')) : $access;
+    }
 }

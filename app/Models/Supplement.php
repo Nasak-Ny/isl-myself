@@ -27,6 +27,8 @@ class Supplement extends Model
 
     public const NAME_LIMIT = 120;
 
+    public const AMOUNT_RULES = ['bail', 'required', 'decimal:0,3', 'between:0.001,9999999.999'];
+
     protected $attributes = ['unit_locked' => false, 'schedule_paused' => false, 'revision' => 0];
 
     protected $hidden = ['creation_token', 'revision'];
@@ -64,12 +66,15 @@ class Supplement extends Model
 
     public static function quantityLabel(string $amount, string $unit): string
     {
-        $label = match ($unit) {
+        return self::formatAmount($amount).' '.self::unitLabel($unit);
+    }
+
+    public static function unitLabel(string $unit): string
+    {
+        return match ($unit) {
             'scoop', 'capsule', 'tablet' => __($unit),
             default => $unit,
         };
-
-        return self::formatAmount($amount).' '.$label;
     }
 
     public function localDate(?CarbonImmutable $instant = null): CarbonImmutable

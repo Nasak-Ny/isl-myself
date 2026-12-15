@@ -26,7 +26,7 @@ test('the supplement editor creates multiple daily and selected-weekday slots in
     $this->travelTo(CarbonImmutable::parse('2026-12-16T01:00:00Z'));
     $owner = User::factory()->onboarded()->create();
     $owner->preferences()->updateOrCreate([], ['timezone' => 'America/Los_Angeles']);
-    $this->actingAs($owner)->get(route('fitness.supplements'))->assertOk()->assertSeeText('Add a supplement to manage its intake schedule.');
+    $this->actingAs($owner)->get(route('fitness.supplements.manage'))->assertOk()->assertSeeText('Add a supplement to manage its intake schedule.');
     $page = Livewire::test('pages::fitness.supplements')->call('newSupplement')->assertDispatched('modal-show', name: 'edit-supplement')
         ->assertDontSeeText('America/Los_Angeles')
         ->set('draft.name', 'Private product')->set('draft.unit', 'mcg')->set('draft.default_amount', '0.125')
@@ -117,7 +117,7 @@ test('edits replace an unpublished revision at the supplement-local midnight and
     $this->travelTo(CarbonImmutable::parse('2026-12-16T08:00:00Z'));
     $active = $product->scheduleWindows()->effectiveOn($product->localDate()->toDateString())->where('slot_key', $key)->sole();
     expect($active->snapshot())->toMatchArray(['amount' => '0.750', 'supplement_name' => 'Renamed product']);
-    $this->get(route('fitness.supplements'))->assertOk()->assertSeeText('0.75 scoop')->assertDontSeeText('Pending schedule changes');
+    $this->get(route('fitness.supplements.manage'))->assertOk()->assertSeeText('0.75 scoop')->assertDontSeeText('Pending schedule changes');
     $page->call('editSupplement', $product->id)->set('draft.unit', 'tablet')->call('saveSupplement')->assertHasErrors('draft.unit');
 });
 
@@ -194,13 +194,13 @@ test('module visibility is opt-in and supplement management isolates private acc
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get($url)->assertRedirect(route('onboarding.index'));
     $this->actingAs($owner)->get(route('dashboard'))->assertDontSeeHtml('href="'.$url.'"');
-    $this->get($url)->assertOk()->assertSeeText('Own product')->assertDontSeeText('Foreign supplement');
+    $this->get(route('fitness.supplements.manage'))->assertOk()->assertSeeText('Own product')->assertDontSeeText('Foreign supplement');
     Livewire::test('pages::settings.modules')->assertSet('visibility.supplements', false)
         ->call('saveVisibility', FeatureRegistry::SUPPLEMENTS, true)->assertReturned(true);
     $this->get(route('dashboard'))->assertSeeHtml('href="'.$url.'"');
     app(FeatureRegistry::class)->setVisibility($owner, FeatureRegistry::HEALTH_FITNESS, false);
     $this->get(route('dashboard'))->assertDontSeeHtml('href="'.$url.'"');
-    $this->get($url)->assertOk()->assertSeeText('Own product');
+    $this->get(route('fitness.supplements.manage'))->assertOk()->assertSeeText('Own product');
     Livewire::test('pages::fitness.supplements')->call('editSupplement', $private->id)->assertNotFound();
     Livewire::test('pages::fitness.supplements')->call('changeStatus', $private->id, 0, 'pause')->assertNotFound();
     $open = Livewire::test('pages::fitness.supplements')->call('editSupplement', $product->id);
@@ -212,7 +212,7 @@ test('module visibility is opt-in and supplement management isolates private acc
 test('the supplement unit selector is localized in Khmer', function () {
     $owner = User::factory()->onboarded()->create(['locale' => 'km']);
     Supplement::factory()->for($owner)->create(['unit' => 'scoop', 'default_amount' => '0.500']);
-    $this->actingAs($owner)->get(route('fitness.supplements'))->assertOk()->assertSeeText(['អាហារបំប៉នថ្មី', '0.5 ស្លាបព្រាវាស់', 'វគ្គទទួលទានបច្ចុប្បន្ន']);
+    $this->actingAs($owner)->get(route('fitness.supplements.manage'))->assertOk()->assertSeeText(['អាហារបំប៉នថ្មី', '0.5 ស្លាបព្រាវាស់', 'វគ្គទទួលទានបច្ចុប្បន្ន']);
     Livewire::test('pages::fitness.supplements')->call('newSupplement')->assertSeeText(['មីក្រូក្រាម (mcg)', 'មីលីលីត្រ (ml)']);
 });
 
