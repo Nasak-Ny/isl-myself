@@ -30,6 +30,8 @@ final class FeatureRegistry
 
     public const RECOVERY = 'recovery';
 
+    public const SUPPLEMENTS = 'supplements';
+
     public const FOOD_LIBRARY = 'food_library';
 
     public const FOOD_DIARY = 'food_diary';

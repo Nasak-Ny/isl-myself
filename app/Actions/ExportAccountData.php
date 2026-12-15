@@ -36,6 +36,7 @@ class ExportAccountData
         'journal' => ['entries' => 'journal_entries'],
         'recovery' => ['entries' => 'recovery_entries'],
         'habits' => ['habits' => 'habits', 'schedule_windows' => 'habit_schedule_windows', 'completions' => 'habit_completions'],
+        'supplements' => ['supplements' => 'supplements', 'schedule_windows' => 'supplement_schedule_windows', 'intakes' => 'supplement_intakes'],
         'current_shared_references' => [
             'exercises' => 'shared_exercises', 'foods' => 'shared_foods', 'servings' => 'shared_food_servings',
         ],
@@ -55,6 +56,8 @@ class ExportAccountData
         'recipe_ingredients' => ['recipe_id', 'recipes'],
         'habit_schedule_windows' => ['habit_id', 'habits'],
         'habit_completions' => ['habit_id', 'habits'],
+        'supplement_schedule_windows' => ['supplement_id', 'supplements'],
+        'supplement_intakes' => ['supplement_id', 'supplements'],
     ];
 
     private const REFERENCES = [
@@ -66,6 +69,7 @@ class ExportAccountData
         'food_diary_entries' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings', 'recipe_id' => 'recipes'],
         'meal_template_items' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
         'recipe_ingredients' => ['food_id' => 'foods', 'food_serving_id' => 'food_servings'],
+        'supplement_intakes' => ['schedule_window_id' => 'supplement_schedule_windows'],
     ];
 
     private const COPIED_FIELDS = [

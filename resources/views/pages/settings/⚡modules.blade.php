@@ -25,6 +25,7 @@ new #[Title('My Modules')] class extends Component {
         FeatureRegistry::WORKOUTS => 'The strength training link appears in Workouts when Strength training and Health & Fitness are shown.',
         FeatureRegistry::CARDIO => 'The cardio link appears in Workouts when Cardio and Health & Fitness are shown.',
         FeatureRegistry::RECOVERY => 'The Recovery link appears when both Recovery and Health & Fitness are shown.',
+        FeatureRegistry::SUPPLEMENTS => 'The Supplements link appears when both Supplements and Health & Fitness are shown.',
         FeatureRegistry::FOOD_LIBRARY => 'The food link appears when both Food Library and Health & Fitness are shown.',
         FeatureRegistry::FOOD_DIARY => 'The diary link appears when both Food Diary and Health & Fitness are shown.',
         FeatureRegistry::DAILY_JOURNAL => 'Hiding a feature keeps its data.',

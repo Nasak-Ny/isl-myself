@@ -20,14 +20,21 @@ function normalize(field, value, decimalFields) {
 
 export function draftValuesChanged(baseline, draft, decimalFields = ['planned_load', 'load'], preserveWhitespace = []) {
     return Object.entries(baseline).some(([field, original]) => {
+        const edited = draft?.[field];
+        if (original !== null && typeof original === 'object' && !Array.isArray(original)) {
+            if (edited === null || typeof edited !== 'object' || Array.isArray(edited)) return true;
+            if (Object.keys(original).length !== Object.keys(edited).length) return true;
+            return draftValuesChanged(original, edited, decimalFields);
+        }
+
         if (preserveWhitespace.includes(field)) {
             const before = String(original ?? '').replace(/\r\n?/g, '\n');
-            const after = String(draft?.[field] ?? '').replace(/\r\n?/g, '\n');
+            const after = String(edited ?? '').replace(/\r\n?/g, '\n');
 
             return before === '' ? after.trim() !== '' : before !== after;
         }
 
-        return normalize(field, draft?.[field], decimalFields) !== normalize(field, original, decimalFields);
+        return normalize(field, edited, decimalFields) !== normalize(field, original, decimalFields);
     });
 }
 

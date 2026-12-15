@@ -103,6 +103,16 @@ return [
             'route' => 'fitness.recovery',
             'ability' => 'access-fitness',
         ],
+        FeatureRegistry::SUPPLEMENTS => [
+            'name' => 'Supplements',
+            'description' => 'Manage your private supplements and planned intakes.',
+            'icon' => 'clipboard-document-list',
+            'parent' => FeatureRegistry::HEALTH_FITNESS,
+            'available' => true,
+            'default_visible' => false,
+            'route' => 'fitness.supplements',
+            'ability' => 'access-fitness',
+        ],
         FeatureRegistry::FOOD_LIBRARY => [
             'name' => 'Food Library',
             'description' => 'Browse shared foods and manage your private food catalog.',

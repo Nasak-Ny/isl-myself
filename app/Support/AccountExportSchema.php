@@ -208,6 +208,18 @@ final class AccountExportSchema
         'habit_completions' => [
             'id' => 'id', 'habit_id' => 'id', 'local_date' => 'date', 'completed_at' => 'instant', ...self::TIMESTAMPS,
         ],
+        'supplements' => [
+            'id' => 'id', 'name' => 'text', 'default_amount' => 3, 'unit' => 'text', 'timezone' => 'text',
+            'schedule_paused' => 'bool', 'schedule_status_on' => 'date', 'archived_at' => 'instant', ...self::TIMESTAMPS,
+        ],
+        'supplement_schedule_windows' => [
+            'id' => 'id', 'supplement_id' => 'id', 'slot_key' => 'text', 'label' => 'text', 'weekdays' => 'integer_list',
+            'supplement_name' => 'text', 'amount' => 3, 'unit' => 'text', 'paused' => 'bool', 'starts_on' => 'date', 'ends_on' => 'date',
+        ],
+        'supplement_intakes' => [
+            'id' => 'id', 'supplement_id' => 'id', 'schedule_window_id' => 'id', 'slot_key' => 'text', 'local_date' => 'date',
+            'supplement_name' => 'text', 'amount' => 3, 'unit' => 'text', 'recorded_at' => 'instant', ...self::TIMESTAMPS,
+        ],
         'shared_exercises' => [...self::EXERCISE_REFERENCE, 'catalog_key' => 'text'],
         'shared_foods' => [...self::FOOD_REFERENCE, 'catalog_key' => 'text'],
         'shared_food_servings' => [...self::SERVING_REFERENCE, 'catalog_key' => 'text'],
