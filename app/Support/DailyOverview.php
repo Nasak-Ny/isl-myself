@@ -6,6 +6,7 @@ use App\Models\BodyMeasurement;
 use App\Models\CardioActivity;
 use App\Models\FoodDiaryEntry;
 use App\Models\Goal;
+use App\Models\Habit;
 use App\Models\User;
 use App\Models\WorkoutSession;
 use Carbon\CarbonImmutable;
@@ -23,9 +24,11 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-type NutritionSummary array{link: ModuleLink, totals: DiaryTotals, comparisons: array<string, Comparison>}
  * @phpstan-type MeasurementSummary array{link: ModuleLink, primary: array<string, string>, additional: int, units: string}
  * @phpstan-type GoalSummary array{link: ModuleLink, starts: list<string>, completions: list<string>}
+ * @phpstan-type HabitRow array{id: int, name: string, state: string, checked: bool, timezone: string|null}
+ * @phpstan-type HabitSummary array{link: ModuleLink, daily: list<HabitRow>, dailyDone: int, weekly: list<HabitRow>, other: list<HabitRow>}
  * @phpstan-type Activity array{
  *     workouts: WorkoutSummary|null, cardio: array{link: ModuleLink, units: string, preview: Preview}|null, nutrition: NutritionSummary|null,
- *     measurements: MeasurementSummary|null, goals: GoalSummary|null, recovery: RecoverySummary|null
+ *     measurements: MeasurementSummary|null, goals: GoalSummary|null, recovery: RecoverySummary|null, habits: HabitSummary|null
  * }
  */
 final class DailyOverview
@@ -33,11 +36,12 @@ final class DailyOverview
     private const PREVIEW_LIMIT = 3;
 
     /**
-     * @param  Domain|null  $domain  The visible and authorized fitness navigation entry.
+     * @param  array<string, Domain>  $domains  The visible and authorized navigation entries.
      * @return Activity
      */
-    public function summarize(User $owner, ?array $domain, CarbonImmutable $day): array
+    public function summarize(User $owner, array $domains, CarbonImmutable $day): array
     {
+        $domain = $domains[FeatureRegistry::HEALTH_FITNESS] ?? null;
         $modules = ($domain['link'] ?? null) === null ? [] : array_column($domain['modules'], null, 'route');
         $workouts = $modules['fitness.workouts'] ?? null;
         $cardio = $modules['fitness.workouts.cardio'] ?? null;
@@ -60,7 +64,55 @@ final class DailyOverview
                 ? ['link' => $diary, ...NutritionTargetComparison::summaryOn($owner, $date)] : null,
             'measurements' => $measurements !== null && $gate->allows('viewAny', BodyMeasurement::class) ? $this->measurements($owner, $measurements, $date) : null,
             'goals' => $goals !== null && $gate->allows('viewAny', Goal::class) ? $this->goals($owner, $goals, $day) : null,
+            'habits' => $this->habits($owner, $domains[FeatureRegistry::HABITS]['link'] ?? null, $day),
         ];
+    }
+
+    /**
+     * @param  ModuleLink|null  $link
+     * @return HabitSummary|null
+     */
+    private function habits(User $owner, ?array $link, CarbonImmutable $day): ?array
+    {
+        if ($link === null || Gate::forUser($owner)->denies('viewAny', Habit::class)) {
+            return null;
+        }
+
+        $now = HabitCalendar::now();
+        $date = MeasurementAnalytics::civilDate($day->toDateString());
+        $period = ['start' => $date, 'end' => $date];
+        $habits = $owner->habits()->orderBy('name')->orderBy('id')
+            ->get(['id', 'name', 'timezone', 'status', 'created_at', 'archived_at']);
+        HabitTimeline::load($habits, $period, $now);
+        $summary = ['link' => $link, 'daily' => [], 'dailyDone' => 0, 'weekly' => [], 'other' => []];
+        foreach ($habits as $habit) {
+            $timeline = new HabitTimeline($habit, $now);
+            if ($timeline->bounds($period) === null) {
+                continue;
+            }
+
+            $activity = $timeline->day($date);
+            $mode = $activity['window']?->mode;
+            if ($mode === null && ! $activity['checked']) {
+                continue;
+            }
+
+            $group = match ($mode) {
+                null => 'other',
+                'weekly_target' => 'weekly',
+                default => 'daily',
+            };
+            $summary[$group][] = [
+                'id' => $habit->id, 'name' => $habit->name, 'checked' => $activity['checked'],
+                'state' => $group === 'weekly' && ! $activity['checked'] ? 'not_recorded' : $activity['state'],
+                'timezone' => $habit->timezone === $owner->preferences->timezone ? null : $habit->timezone,
+            ];
+            if ($group === 'daily' && $activity['checked']) {
+                $summary['dailyDone']++;
+            }
+        }
+
+        return $summary;
     }
 
     /**

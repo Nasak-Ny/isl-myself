@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Habit;
 use App\Models\JournalEntry;
 use App\Models\User;
 use App\Support\DateDisplay;
@@ -27,6 +28,8 @@ class DashboardController extends Controller
             'localDate' => $localDate->toDateString(),
             'formattedDate' => DateDisplay::general($localDate),
             'domains' => $domains,
+            'showHabits' => ($domains[FeatureRegistry::HABITS]['link'] ?? null) !== null
+                && Gate::forUser($user)->allows('viewAny', Habit::class),
             'fitness' => $fitnessDashboard->summarize($user, $domains[FeatureRegistry::HEALTH_FITNESS] ?? null, $localDate),
             'journal' => $journal !== null && Gate::forUser($user)->allows('viewAny', JournalEntry::class)
                 ? ['link' => $journal, 'saved' => $user->journalEntries()->where('journal_date', $localDate->toDateString())->exists()]

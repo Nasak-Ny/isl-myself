@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.43 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipe diary integration, Cardio Tracking, Recovery Tracking, and habit checklists, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.44 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipe diary integration, Cardio Tracking, Recovery Tracking, and Habit Tracking with Overview and Daily Activity integration. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -1081,5 +1081,15 @@ Browser controls were unavailable during final acceptance. Check these workflows
 **Scope.** Both pages use the existing Habits ability and keep results scoped to the signed-in owner. The existing visibility preference controls the navigation entry. No migrations or new dependencies are required. Dashboard and journal summaries remain in P6-014. Khmer copy awaits native-speaker review.
 
 **Verification.** The full local suite passed 1,056 tests with 10,891 assertions. Six JavaScript tests passed, along with the asset build, Pint, PHPStan, and the Git whitespace check. Disposable MariaDB 10.4.32 applied 40 migrations and verified that concurrent corrections wait for the owner lock and reject stale revisions. Undo retained the single row and advanced its revision. Desktop and mobile visual checks remain pending because browser controls were unavailable.
+
+### P6-014 — Habit Dashboard & Journal Integration (FT-16)
+
+**Workspace Overview.** The Habits card shows the first four daily or weekday habits and the first four flexible weekly habits in checklist order. The daily count includes every eligible habit, and weekly targets retain separate progress and partial-week adjustments. The shortcut opens the full Habits page. Overview reuses the full checklist's autosave queue, lock order, date and schedule validation, completion revisions, undo, and scoped errors. Each checkbox refers to today in that habit's fixed timezone.
+
+**Journal Daily Activity.** The read-only card evaluates the selected calendar date in each habit's fixed timezone, even when that date has no journal entry. Saved schedule windows determine which habits were eligible. Daily and selected-weekday habits have their own completion count. Flexible weekly habits show their check-in state for that date. Archived and rescheduled habits retain their historical check-ins. A saved completion with no eligible window for the date remains visible separately.
+
+**Visibility and completion.** Both surfaces resolve Habits visibility and policy authorization before reading habit data. An Overview checklist opened before Habits was hidden rejects further saves from that panel. Authorized access to the full Habits page stays available. FT-16 is complete for local development. Reminders, gamification, social sharing, and automatic check-ins from other modules remain outside the current scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused run passed 60 tests with 710 assertions. The full local suite passed 1,063 tests with 10,959 assertions, and all six relevant JavaScript tests passed. The asset build, Pint, PHPStan, and Git whitespace checks passed. Feature tests verified the rendered checkbox and read-only journal markup, Khmer empty states, and navigation links. Live desktop and 360 px checks, keyboard focus behavior, and appearance checks remain pending because browser controls were unavailable.
 
 **Verification.** The focused SQLite run passed 101 tests with 1,298 assertions. Full local CI passed 1,048 tests with 10,756 assertions, including Pint and PHPStan. Six JavaScript tests passed across habit and module autosave. The asset build and diff check passed. Disposable MariaDB 10.4.32 applied all 40 migrations and verified lock waits during competing check and undo requests, stale-revision rejection, and the unique completion date. Desktop and 360 px browser checks remain pending because browser controls were unavailable.

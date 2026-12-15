@@ -4,7 +4,6 @@ use App\Actions\ManageJournalEntry;
 use App\Livewire\JournalPage;
 use App\Models\JournalEntry;
 use App\Support\DailyOverview;
-use App\Support\FeatureRegistry;
 use App\Support\WorkspaceNavigation;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
@@ -82,9 +81,7 @@ new #[Title('Daily Journal')] class extends JournalPage
     #[Computed]
     public function dailyActivity(): array
     {
-        return app(DailyOverview::class)->summarize(
-            $this->owner(), $this->workspaceDomains[FeatureRegistry::HEALTH_FITNESS] ?? null, $this->day,
-        );
+        return app(DailyOverview::class)->summarize($this->owner(), $this->workspaceDomains, $this->day);
     }
 
     #[Computed]

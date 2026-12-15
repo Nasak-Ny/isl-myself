@@ -99,6 +99,10 @@
             @endif
         </div>
 
+        @if ($showHabits)
+            @livewire('pages::habit-checklist', ['overview' => true])
+        @endif
+
         @if ($fitness !== null)
             <section aria-labelledby="dashboard-fitness-heading" class="flex min-w-0 flex-col gap-4">
                 <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">

@@ -1832,5 +1832,9 @@
     "Weekly target attainment": "ការសម្រេចគោលដៅប្រចាំសប្តាហ៍",
     ":done of :total weekly targets met": "សម្រេចបាន :done ក្នុងចំណោម :total គោលដៅប្រចាំសប្តាហ៍",
     "Completed days in closed weeks: :count": "ថ្ងៃដែលបានបំពេញក្នុងសប្តាហ៍ដែលបានបញ្ចប់៖ :count",
-    "No closed weekly targets.": "មិនមានគោលដៅប្រចាំសប្តាហ៍ដែលបានបញ្ចប់ទេ។"
+    "No closed weekly targets.": "មិនមានគោលដៅប្រចាំសប្តាហ៍ដែលបានបញ្ចប់ទេ។",
+    "Today's habits": "ទម្លាប់ថ្ងៃនេះ",
+    "Showing :shown of :total in this group": "បង្ហាញ :shown ក្នុងចំណោម :total ក្នុងក្រុមនេះ",
+    "No habit activity on this date.": "មិនមានសកម្មភាពទម្លាប់នៅថ្ងៃនេះទេ។",
+    "Other completed check-ins": "កំណត់ត្រាបំពេញផ្សេងទៀត"
 }
