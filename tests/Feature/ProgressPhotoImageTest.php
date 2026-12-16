@@ -39,12 +39,12 @@ function photoFixturePng(GdImage $image, string $extra = ''): string
     return substr_replace($png, $extra, 33, 0);
 }
 
-function photoFixtureJpeg(int $orientation): string
+function photoFixtureJpeg(int $orientation, int $width = 120, int $height = 60): string
 {
     ob_start();
-    imagejpeg(photoFixturePixels());
+    imagejpeg(photoFixturePixels($width, $height));
     $bytes = ob_get_clean();
-    $exif = "Exif\0\0".photoFixtureExif($orientation, littleEndian: false);
+    $exif = "Exif\0\0".photoFixtureExif($orientation, littleEndian: $orientation % 2 === 1);
 
     return substr_replace($bytes, "\xff\xe1".pack('n', strlen($exif) + 2).$exif, 2, 0);
 }
@@ -66,6 +66,17 @@ function photoFixtureCorners(string $jpeg): array
     return $colors;
 }
 
+dataset('photo EXIF orientations', [
+    'normal' => [1, [4, 2, 1, 6]],
+    'mirror horizontal' => [2, [2, 4, 6, 1]],
+    'rotate 180' => [3, [6, 1, 2, 4]],
+    'mirror vertical' => [4, [1, 6, 4, 2]],
+    'transpose' => [5, [4, 1, 2, 6]],
+    'rotate clockwise' => [6, [1, 4, 6, 2]],
+    'transverse' => [7, [6, 2, 1, 4]],
+    'rotate counterclockwise' => [8, [2, 6, 4, 1]],
+]);
+
 test('each EXIF transform preserves the expected pixel orientation without retaining metadata', function (int $orientation, array $expected) {
     $png = photoFixturePng(photoFixturePixels(), photoFixtureChunk('eXIf', photoFixtureExif($orientation)));
 
@@ -77,16 +88,23 @@ test('each EXIF transform preserves the expected pixel orientation without retai
         ->and($output['image']['height'])->toBe($orientation >= 5 ? 120 : 60)
         ->and($output['image']['jpeg'])->not->toContain('SYNTHETIC-PRIVATE-METADATA', "Exif\0\0");
     expect(ProgressPhotoOrientation::inspect(photoFixtureJpeg($orientation), IMAGETYPE_JPEG)['orientation'])->toBe($orientation);
-})->with([
-    'normal' => [1, [4, 2, 1, 6]],
-    'mirror horizontal' => [2, [2, 4, 6, 1]],
-    'rotate 180' => [3, [6, 1, 2, 4]],
-    'mirror vertical' => [4, [1, 6, 4, 2]],
-    'transpose' => [5, [4, 1, 2, 6]],
-    'rotate clockwise' => [6, [1, 4, 6, 2]],
-    'transverse' => [7, [6, 2, 1, 4]],
-    'rotate counterclockwise' => [8, [2, 6, 4, 1]],
-]);
+})->with('photo EXIF orientations');
+
+test('strict JPEG decoding applies each orientation and strips EXIF from both derivatives', function (int $orientation, array $expected) {
+    $setting = ini_get('gd.jpeg_ignore_warning');
+    if ($setting === false || filter_var($setting, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== false) {
+        $this->markTestSkipped('Strict JPEG fixtures require gd.jpeg_ignore_warning=0.');
+    }
+    $upload = UploadedFile::fake()->createWithContent('synthetic.jpg', photoFixtureJpeg($orientation));
+
+    $output = app(ProgressPhotoImage::class)->prepare($upload);
+
+    foreach ($output as $derivative) {
+        expect(photoFixtureCorners($derivative['jpeg']))->toBe($expected)
+            ->and([$derivative['width'], $derivative['height']])->toBe($orientation >= 5 ? [60, 120] : [120, 60])
+            ->and($derivative['jpeg'])->not->toContain('SYNTHETIC-PRIVATE-METADATA', "Exif\0\0");
+    }
+})->with('photo EXIF orientations');
 
 test('WebP EXIF also controls orientation and transparency is flattened to white', function () {
     $image = photoFixturePixels();
@@ -170,6 +188,14 @@ test('the JPEG source path requires strict warnings and re-encodes a rotated ima
     $output = app(ProgressPhotoImage::class)->prepare($file);
     expect(photoFixtureCorners($output['image']['jpeg']))->toBe([1, 4, 6, 2]);
 
-    $incomplete = UploadedFile::fake()->createWithContent('bad.jpg', substr(photoFixtureJpeg(6), 0, -40)."\xff\xd9");
-    expect(fn () => app(ProgressPhotoImage::class)->prepare($incomplete))->toThrow(ValidationException::class);
+    $jpeg = photoFixtureJpeg(6);
+    foreach ([substr($jpeg, 0, -2), substr($jpeg, 0, -40)."\xff\xd9", photoFixtureJpeg(9)] as $malformed) {
+        $incomplete = UploadedFile::fake()->createWithContent('bad.jpg', $malformed);
+        expect(fn () => app(ProgressPhotoImage::class)->prepare($incomplete))->toThrow(ValidationException::class);
+    }
+
+    $large = UploadedFile::fake()->createWithContent('large.jpg', photoFixtureJpeg(7, 2400, 1200));
+    $output = app(ProgressPhotoImage::class)->prepare($large);
+    expect([$output['image']['width'], $output['image']['height'], $output['thumbnail']['width'], $output['thumbnail']['height']])
+        ->toBe([960, 1920, 240, 480]);
 });
