@@ -1,6 +1,6 @@
 # ISL MYself — Feature Specification
 
-Version: 0.47 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipe diary integration, Cardio Tracking, Recovery Tracking, Habit Tracking, and supplement logging, history, and analytics. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
+Version: 0.48 | Status: Phase 5 is accepted for local development through `0905cd9`. Phase 6 includes private meal templates, recipe diary integration, Cardio Tracking, Recovery Tracking, Habit Tracking, and Supplement Tracking. Targeted visual verification of P5-012A and P5-012B remains pending. Public release and deployment remain deferred.
 
 Parent: `docs/01-product-requirements.md`. Follow the existing engineering guidelines, Laravel TALL stack, and repository instructions. Phase 0 CI passed on commit `9255c3e`. This specification does not authorize implementation of all features at once.
 
@@ -1124,8 +1124,20 @@ Archiving is immediate. It closes effective windows at the start of the archive 
 
 **Corrections.** Owners can record a missed eligible planned slot, adjust an existing amount, or undo an existing intake within the last 30 supplement-local dates including today. Corrections preserve the original date and snapshots. Writes recheck ownership, revision, local date, and applicable schedule eligibility under the existing owner and product locks. Undo retains the intake row and advances its revision. Archived products and closed archive-day slots remain read-only.
 
-**Analytics.** Reports use the existing period presets, a custom range of up to 366 days, and optional comparison with the preceding period. Recording consistency divides recorded planned slots by eligible slots on closed dates in each supplement's timezone. Completed archive-day slots count in both terms after the date closes. The report separately shows planned and unplanned intake counts and actual amounts by supplement and recorded unit, including today's recorded intake. The selected supplement has a weekly breakdown. Dates without completed intakes contribute no amount, and periods without eligible closed slots show no consistency rate.
+**Analytics.** Reports use the existing period presets, a custom range of up to 366 days, and optional comparison with the preceding period. Recording consistency divides recorded planned slots by eligible slots on closed dates in each supplement's timezone. Completed archive-day slots count in both terms after the date closes. The report separately shows planned and unplanned intake counts and actual amounts by supplement and recorded unit, including today's recorded intake. A weekly chart shows the pooled rate for all supplements or the rate for a selected supplement, with a weekly values table and per-supplement progress bars. Dates without completed intakes contribute no amount, and periods without eligible closed slots show no consistency rate.
 
-**Scope.** History and analytics reuse the existing schema and exports. Dashboard and journal integration remain in P6-018. Recording consistency describes logged data. Khmer copy awaits native-speaker review.
+**Scope.** History and analytics reuse the existing schema and exports. P6-018 covers dashboard and journal integration. Recording consistency describes logged data. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite run passed 39 tests with 500 assertions, including Khmer rendering. Full local CI passed 1,094 tests with 11,327 assertions, Pint, and PHPStan. The asset build, eight relevant JavaScript tests, and Git whitespace checks passed. Disposable MariaDB 10.4.32 applied all 41 migrations. A competing undo waited for an intake correction and then rejected its stale revision. The corrected snapshot and the subsequent undo revision persisted. Live desktop and mobile verification remains pending because browser controls were unavailable for the disposable preview.
+
+### P6-018 — Supplement Dashboard & Journal Integration (FT-15)
+
+**Workspace Overview.** The read-only card shows planned progress across each supplement's own current date, up to three planned rows, and a count of unplanned intakes. It links to the full checklist. A differing local date is shown beside the intake. Quantities use compact unit labels.
+
+**Health & Fitness.** The card shows the seven calendar dates ending on the account's current date. Each supplement contributes only eligible slots from its own closed dates. Consistency uses the sum of recorded planned slots divided by the sum of eligible slots. The line chart and expandable daily values distinguish eligible dates with zero recordings from dates with no eligible data. Recorded archive-day slots remain eligible after that date closes.
+
+**Journal Daily Activity.** The read-only card shows saved planned and unplanned intakes for the selected civil date even when the journal has no entry. It also shows eligible planned slots without a recording. Saved names, labels, amounts, and units come from the historical intake and schedule snapshots. Remaining unchecked archive-day slots are excluded. The card links to Supplement History.
+
+**Visibility and completion.** All three surfaces check module visibility and policy access before querying owner-scoped supplement records. Timezone identifiers are omitted from the summaries. FT-15 is complete for local development. Custom units, exact intake times, reminders, and dosage recommendations remain outside the current scope. Khmer copy awaits native-speaker review.
+
+**Verification.** The focused SQLite run passed 66 tests with 823 assertions. Full local CI passed 1,102 tests with 11,446 assertions, Pint, and PHPStan. The asset build and Git whitespace checks passed. Automated coverage verified historical snapshots, local-date boundaries, chart gaps and zero values, owner isolation, query suppression, and English and Khmer rendering. Desktop and 360 px visual verification remains pending because browser controls were unavailable.

@@ -13,10 +13,11 @@ use Illuminate\Database\Eloquent\Collection;
  *
  * @phpstan-type Counts array{recorded: int, unplanned: int, eligible: int, closedRecorded: int}
  * @phpstan-type Amounts array<string, BigDecimal>
+ * @phpstan-type Bucket array{start: CarbonImmutable, end: CarbonImmutable, counts: Counts, amounts: Amounts}
  * @phpstan-type Report array{
  *     totals: Counts,
  *     products: list<array{name: string, counts: Counts, amounts: Amounts}>,
- *     trend: list<array{start: CarbonImmutable, end: CarbonImmutable, counts: Counts, amounts: Amounts}>
+ *     trend: list<Bucket>
  * }
  */
 final class SupplementAnalytics
@@ -28,9 +29,15 @@ final class SupplementAnalytics
      * @param  Period  $period
      * @return Report
      */
-    public static function report(Collection $products, array $period, CarbonImmutable $now): array
+    public static function report(Collection $products, array $period, CarbonImmutable $now, bool $daily = false): array
     {
-        $weeks = WorkoutAnalytics::weeks($period);
+        $buckets = WorkoutAnalytics::weeks($period);
+        if ($daily) {
+            $buckets = [];
+            for ($day = $period['start']; $day <= $period['end']; $day = $day->addDay()) {
+                $buckets[$day->toDateString()] = ['start' => $day, 'end' => $day];
+            }
+        }
         $timelines = SupplementTimeline::forPeriod($products, $period, $now);
         $totals = self::EMPTY_COUNTS;
         $summaries = [];
@@ -42,11 +49,11 @@ final class SupplementAnalytics
             $amounts = [];
             $today = $timeline->today->toDateString();
 
-            foreach ($weeks as $key => $week) {
-                $trend[$key] ??= ['start' => $week['start'], 'end' => $week['end'], 'counts' => self::EMPTY_COUNTS, 'amounts' => []];
+            foreach ($buckets as $key => $dates) {
+                $trend[$key] ??= ['start' => $dates['start'], 'end' => $dates['end'], 'counts' => self::EMPTY_COUNTS, 'amounts' => []];
                 $bucket = self::EMPTY_COUNTS;
                 $bucketAmounts = [];
-                for ($day = $week['start']; $day <= $week['end'] && $day->toDateString() <= $today; $day = $day->addDay()) {
+                for ($day = $dates['start']; $day <= $dates['end'] && $day->toDateString() <= $today; $day = $day->addDay()) {
                     foreach ($timeline->rows($day) as $row) {
                         self::accumulate($row, $day->toDateString() < $today, $bucket, $bucketAmounts);
                     }

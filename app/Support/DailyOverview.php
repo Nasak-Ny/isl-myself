@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-import-type Comparison from NutritionTargetComparison
  * @phpstan-import-type Preview from CardioAnalytics
  * @phpstan-import-type Summary from RecoveryDashboard as RecoverySummary
+ * @phpstan-import-type Day from SupplementDashboard as SupplementDay
  *
  * @phpstan-type WorkoutSummary array{link: ModuleLink, count: int, items: list<WorkoutSession>}
  * @phpstan-type NutritionSummary array{link: ModuleLink, totals: DiaryTotals, comparisons: array<string, Comparison>}
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-type HabitSummary array{link: ModuleLink, daily: list<HabitRow>, dailyDone: int, weekly: list<HabitRow>, other: list<HabitRow>}
  * @phpstan-type Activity array{
  *     workouts: WorkoutSummary|null, cardio: array{link: ModuleLink, units: string, preview: Preview}|null, nutrition: NutritionSummary|null,
- *     measurements: MeasurementSummary|null, goals: GoalSummary|null, recovery: RecoverySummary|null, habits: HabitSummary|null
+ *     measurements: MeasurementSummary|null, goals: GoalSummary|null, recovery: RecoverySummary|null, habits: HabitSummary|null, supplements: SupplementDay|null
  * }
  */
 final class DailyOverview
@@ -60,6 +61,7 @@ final class DailyOverview
                 ]
                 : null,
             'recovery' => RecoveryDashboard::summarize($owner, $modules['fitness.recovery'] ?? null, $day),
+            'supplements' => SupplementDashboard::day($owner, $modules['fitness.supplements'] ?? null, $day),
             'nutrition' => $diary !== null && $gate->allows('viewAny', FoodDiaryEntry::class)
                 ? ['link' => $diary, ...NutritionTargetComparison::summaryOn($owner, $date)] : null,
             'measurements' => $measurements !== null && $gate->allows('viewAny', BodyMeasurement::class) ? $this->measurements($owner, $measurements, $date) : null,

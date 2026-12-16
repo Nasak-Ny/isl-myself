@@ -1,7 +1,7 @@
 @use('App\Models\FitnessPhase')
 @use('App\Support\DateDisplay')
 
-@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']) && ! isset($fitness['cardio']) && ! isset($fitness['recovery']) && ! isset($fitness['foodLibrary']) && ! isset($fitness['foodDiary']))
+@if (! isset($fitness['measurements']) && ! isset($fitness['goals']) && ! isset($fitness['phase']) && ! isset($fitness['profile']) && ! isset($fitness['exerciseLibrary']) && ! isset($fitness['workoutPrograms']) && ! isset($fitness['workouts']) && ! isset($fitness['cardio']) && ! isset($fitness['recovery']) && ! isset($fitness['supplements']) && ! isset($fitness['foodLibrary']) && ! isset($fitness['foodDiary']))
     <flux:card class="flex flex-col items-start gap-3 border-zinc-200/80! dark:border-white/10!">
         <flux:heading :level="$workspace ? '2' : '3'">{{ __('No fitness modules are visible') }}</flux:heading>
         <flux:text>{{ __('Choose which fitness modules to show in My Modules.') }}</flux:text>
@@ -23,6 +23,10 @@
 
                 @if ($fitness['recovery'] !== null)
                     @include('fitness.overview-recovery', ['recovery' => $fitness['recovery']])
+                @endif
+
+                @if ($fitness['supplements'] !== null)
+                    @include('fitness.overview-supplements', ['supplements' => $fitness['supplements']])
                 @endif
 
                 @if ($fitness['goals'] !== null)

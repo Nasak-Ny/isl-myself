@@ -1,28 +1,9 @@
 @use('App\Support\DateDisplay')
-@use('App\Support\MeasurementChart')
 @use('App\Support\SupplementAnalytics')
 
 @php
     $chartId = 'supplement-consistency';
     $chartLabel = __('Weekly recording consistency').' · '.$scopeName;
-    $chartDescription = __('Weeks without eligible slots leave gaps.');
-    $readings = $groups = [];
-    $group = 0;
-    foreach ($weeks as $week) {
-        $percentage = SupplementAnalytics::percentage($week['counts']);
-        if ($percentage === null) {
-            $group++;
-            continue;
-        }
-
-        $readings[] = ['date' => $week['start'], 'value' => (string) $percentage];
-        $groups[] = $group;
-    }
-    $chart = MeasurementChart::series($period, $readings, [0, 100], tickStep: 25);
-    $pointSequences = [];
-    foreach ($chart['points'] as $index => $point) {
-        $pointSequences[$groups[$index]][] = $point;
-    }
 @endphp
 
 <flux:card class="min-w-0 space-y-3">
@@ -31,12 +12,7 @@
         <flux:text size="sm" class="wrap-anywhere">{{ $chartLabel }}</flux:text>
     </div>
 
-    @if ($readings === [])
-        <flux:text>{{ __('No eligible slots on closed dates.') }}</flux:text>
-    @else
-        @include('components.measurement-chart-plot', ['unit' => '%'])
-        <flux:text size="sm">{{ $chartDescription }}</flux:text>
-    @endif
+    @include('fitness.supplement-consistency-plot', ['buckets' => $weeks, 'chartDescription' => __('Weeks without eligible slots leave gaps.')])
     <flux:text size="sm">{{ __('Recording consistency covers planned slots on closed dates in each supplement’s local calendar.') }}</flux:text>
 
     @if ($weeks !== [])

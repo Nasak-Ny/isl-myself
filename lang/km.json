@@ -1937,5 +1937,11 @@
     "Recording consistency for :name": "អត្រាកត់ត្រាសម្រាប់ :name",
     ":done of :total eligible slots recorded": "បានកត់ត្រា :done ក្នុងចំណោម :total វគ្គដែលអាចកត់ត្រា",
     "No eligible slots on closed dates.": "មិនមានវគ្គដែលអាចកត់ត្រានៅថ្ងៃដែលបានកន្លងផុតទេ។",
-    "No recorded amounts.": "មិនមានបរិមាណដែលបានកត់ត្រាទេ។"
+    "No recorded amounts.": "មិនមានបរិមាណដែលបានកត់ត្រាទេ។",
+    "Today's supplements": "អាហារបំប៉នថ្ងៃនេះ",
+    ":count unplanned intake|:count unplanned intakes": "ការទទួលទានក្រៅកាលវិភាគ :count ដង|ការទទួលទានក្រៅកាលវិភាគ :count ដង",
+    "No supplement activity on this date.": "មិនមានសកម្មភាពអាហារបំប៉ននៅថ្ងៃនេះទេ។",
+    "Daily recording consistency": "អត្រាកត់ត្រាប្រចាំថ្ងៃ",
+    "Dates without eligible slots leave gaps.": "ថ្ងៃដែលគ្មានវគ្គដែលអាចកត់ត្រា បង្ហាញជាចន្លោះទទេ។",
+    "View daily values": "មើលតម្លៃប្រចាំថ្ងៃ"
 }

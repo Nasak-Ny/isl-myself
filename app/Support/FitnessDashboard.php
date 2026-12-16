@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Gate;
  * @phpstan-import-type Comparison from NutritionTargetComparison
  * @phpstan-import-type SummaryReport from NutritionAnalytics
  * @phpstan-import-type Summary from RecoveryDashboard as RecoverySummary
+ * @phpstan-import-type Day from SupplementDashboard as SupplementDay
+ * @phpstan-import-type Week from SupplementDashboard as SupplementWeek
  *
  * @phpstan-type GoalSummary array{link: ModuleLink, count: int, items: list<Goal>, progress: array<int, Current>}
  * @phpstan-type RecentRecord array{date: CarbonImmutable, primary: array<string, string>, additional: int}
@@ -40,7 +42,7 @@ use Illuminate\Support\Facades\Gate;
  *     phase: array{link: ModuleLink, current: ?FitnessPhase, elapsedDays: ?int}|null,
  *     measurements: MeasurementSummary|null, exerciseLibrary: ModuleLink|null, workoutPrograms: ModuleLink|null,
  *     workouts: WorkoutSummary|null, cardio: CardioSummary|null, recovery: RecoverySummary|null,
- *     foodLibrary: ModuleLink|null, foodDiary: NutritionSummary|null, units: string,
+ *     supplements: SupplementDay|SupplementWeek|null, foodLibrary: ModuleLink|null, foodDiary: NutritionSummary|null, units: string,
  *     shortcuts: array{log: bool, createGoal: bool, startPhase: bool}
  * }
  */
@@ -66,6 +68,7 @@ final class FitnessDashboard
         $phaseLink = $modules['fitness.phases'] ?? null;
         $bodyLink = $modules['fitness.body-progress'] ?? null;
         $diaryLink = $modules['fitness.nutrition'] ?? null;
+        $supplementsLink = $modules['fitness.supplements'] ?? null;
         $localDate ??= $user->preferences->localDate();
         $today = $localDate->toDateString();
         $phase = $phaseLink === null ? null : $user->fitnessPhases()->active()
@@ -84,6 +87,9 @@ final class FitnessDashboard
                 ? $this->nutrition($user, $diaryLink, $localDate, $workspace)
                 : null,
             'recovery' => RecoveryDashboard::summarize($user, $modules['fitness.recovery'] ?? null, $localDate, weekly: $workspace),
+            'supplements' => $workspace
+                ? SupplementDashboard::week($user, $supplementsLink, $localDate)
+                : SupplementDashboard::day($user, $supplementsLink),
             ...$this->workoutOverview->summarize($user, $domain, $localDate, detailed: $workspace),
             'units' => $user->preferences->measurement_system,
             'shortcuts' => [
