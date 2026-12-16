@@ -16,7 +16,11 @@
             <flux:heading level="1" size="xl">{{ __('Supplements') }}</flux:heading>
             <flux:text size="sm">{{ __('Today') }} · <time datetime="{{ $today->toDateString() }}">{{ DateDisplay::general($today) }}</time></flux:text>
         </div>
-        <flux:button :href="route('fitness.supplements.manage')" icon="adjustments-horizontal" class="min-h-10" wire:navigate>{{ __('Manage supplements') }}</flux:button>
+        <div class="flex min-w-0 flex-wrap gap-2">
+            <flux:button :href="route('fitness.supplements.history')" icon="clock" class="min-h-10" wire:navigate>{{ __('Supplement history') }}</flux:button>
+            <flux:button :href="route('fitness.supplements.analytics')" icon="chart-bar" class="min-h-10" wire:navigate>{{ __('Supplement analytics') }}</flux:button>
+            <flux:button :href="route('fitness.supplements.manage')" icon="adjustments-horizontal" class="min-h-10" wire:navigate>{{ __('Manage supplements') }}</flux:button>
+        </div>
     </header>
 
     @if ($editorBaseline === null)

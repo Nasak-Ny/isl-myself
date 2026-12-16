@@ -46,6 +46,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/recovery/analytics', 'pages::fitness.recovery-analytics')->name('fitness.recovery.analytics');
         Route::livewire('fitness/supplements', 'pages::fitness.supplement-checklist')->name('fitness.supplements');
         Route::livewire('fitness/supplements/manage', 'pages::fitness.supplements')->name('fitness.supplements.manage');
+        Route::livewire('fitness/supplements/history', 'pages::fitness.supplement-history')->name('fitness.supplements.history');
+        Route::livewire('fitness/supplements/analytics', 'pages::fitness.supplement-analytics')->name('fitness.supplements.analytics');
         Route::livewire('fitness/body-progress', 'pages::fitness.body-progress')->name('fitness.body-progress');
         Route::livewire('fitness/body-progress/history', 'pages::fitness.measurement-history')->name('fitness.body-progress.history');
         Route::livewire('fitness/body-progress/analytics', 'pages::fitness.progress-analytics')->name('fitness.body-progress.analytics');

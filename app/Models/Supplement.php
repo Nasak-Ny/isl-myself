@@ -29,6 +29,8 @@ class Supplement extends Model
 
     public const AMOUNT_RULES = ['bail', 'required', 'decimal:0,3', 'between:0.001,9999999.999'];
 
+    public const CORRECTION_DAYS = 30;
+
     protected $attributes = ['unit_locked' => false, 'schedule_paused' => false, 'revision' => 0];
 
     protected $hidden = ['creation_token', 'revision'];
@@ -80,6 +82,11 @@ class Supplement extends Model
     public function localDate(?CarbonImmutable $instant = null): CarbonImmutable
     {
         return ($instant ?? CarbonImmutable::now())->setTimezone($this->timezone)->startOfDay();
+    }
+
+    public static function allowsCorrectionDate(string $date, CarbonImmutable $today): bool
+    {
+        return $date >= $today->subDays(self::CORRECTION_DAYS - 1)->toDateString() && $date <= $today->toDateString();
     }
 
     public function schedulePausedOn(CarbonImmutable $day): bool
