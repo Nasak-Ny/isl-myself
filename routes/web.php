@@ -52,6 +52,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/body-progress', 'pages::fitness.body-progress')->name('fitness.body-progress');
         Route::livewire('fitness/body-progress/history', 'pages::fitness.measurement-history')->name('fitness.body-progress.history');
         Route::livewire('fitness/body-progress/analytics', 'pages::fitness.progress-analytics')->name('fitness.body-progress.analytics');
+        Route::livewire('fitness/body-progress/photos', 'pages::fitness.progress-photos')
+            ->middleware('cache.headers:private;no_store')->name('fitness.body-progress.photos.index');
         Route::get('fitness/body-progress/photos/{photo}/{variant}', [ProgressPhotoController::class, 'show'])
             ->whereNumber('photo')->whereIn('variant', ['image', 'thumbnail'])->name('fitness.body-progress.photos.show');
         Route::post('fitness/body-progress/photos', [ProgressPhotoController::class, 'store'])->name('fitness.body-progress.photos.store');

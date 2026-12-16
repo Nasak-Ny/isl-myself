@@ -31,4 +31,9 @@ final class ProgressPhotoPolicy
     {
         return $this->view($user, $photo);
     }
+
+    public function update(User $user, ProgressPhoto $photo): Response
+    {
+        return $this->view($user, $photo);
+    }
 }
