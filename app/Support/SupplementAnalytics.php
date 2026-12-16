@@ -35,13 +35,15 @@ final class SupplementAnalytics
         $totals = self::EMPTY_COUNTS;
         $summaries = [];
         $trend = [];
+        $singleSupplement = count($timelines) === 1;
 
         foreach ($timelines as $timeline) {
             $counts = self::EMPTY_COUNTS;
             $amounts = [];
             $today = $timeline->today->toDateString();
 
-            foreach ($weeks as $week) {
+            foreach ($weeks as $key => $week) {
+                $trend[$key] ??= ['start' => $week['start'], 'end' => $week['end'], 'counts' => self::EMPTY_COUNTS, 'amounts' => []];
                 $bucket = self::EMPTY_COUNTS;
                 $bucketAmounts = [];
                 for ($day = $week['start']; $day <= $week['end'] && $day->toDateString() <= $today; $day = $day->addDay()) {
@@ -52,12 +54,13 @@ final class SupplementAnalytics
 
                 foreach ($bucket as $metric => $count) {
                     $counts[$metric] += $count;
+                    $trend[$key]['counts'][$metric] += $count;
                 }
                 foreach ($bucketAmounts as $unit => $sum) {
                     $amounts[$unit] = ($amounts[$unit] ?? BigDecimal::zero())->plus($sum);
                 }
-                if (count($timelines) === 1) {
-                    $trend[] = ['start' => $week['start'], 'end' => $week['end'], 'counts' => $bucket, 'amounts' => $bucketAmounts];
+                if ($singleSupplement) {
+                    $trend[$key]['amounts'] = $bucketAmounts;
                 }
             }
 
@@ -67,7 +70,7 @@ final class SupplementAnalytics
             $summaries[] = ['name' => $timeline->supplement->name, 'counts' => $counts, 'amounts' => $amounts];
         }
 
-        return ['totals' => $totals, 'products' => $summaries, 'trend' => $trend];
+        return ['totals' => $totals, 'products' => $summaries, 'trend' => array_values($trend)];
     }
 
     /**

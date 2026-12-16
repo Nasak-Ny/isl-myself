@@ -30,6 +30,7 @@ test('supplement consistency uses closed local dates, saved schedule versions an
     $report = SupplementAnalytics::report($owner->supplements()->orderBy('name')->get(), $period, now()->toImmutable());
     expect($report['totals'])->toBe(['recorded' => 3, 'unplanned' => 1, 'eligible' => 5, 'closedRecorded' => 2]);
     expect(SupplementAnalytics::percentage($report['totals']))->toBe(40);
+    expect($report['trend'][1]['counts'])->toBe(['recorded' => 3, 'unplanned' => 1, 'eligible' => 3, 'closedRecorded' => 2]);
     expect((string) $report['products'][0]['amounts']['mg'])->toBe('1.250');
     expect((string) $report['products'][1]['amounts']['g'])->toBe('0.600');
 
@@ -60,6 +61,42 @@ test('analytics reuses bounded custom ranges and compares a preceding period whi
     $page->set('rangeInput.start', '2025-12-01')->assertHasErrors('rangeInput.end')->assertSet('range.start', '2026-12-12');
     $page->set('supplementInput', (string) $foreign->id)->assertHasErrors('supplementInput');
     $page->set('supplementInput', (string) $empty->id)->assertSeeText('No eligible slots on closed dates.');
+    $page->assertDontSeeHtml('id="supplement-consistency-title"')->assertDontSeeHtml('<ui-progress');
     expect(SupplementAnalytics::percentage($page->get('report')['totals']))->toBeNull();
     expect($page->get('report')['products'][0]['amounts'])->toBe([]);
+});
+
+test('the weekly chart weights eligible slots, separates gaps from zero, and follows the supplement filter', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 10:00', 'Asia/Phnom_Penh'));
+    $owner = User::factory()->onboarded()->create();
+    $daily = Supplement::factory()->for($owner)->create(['name' => 'Daily supplement', 'unit' => 'g']);
+    $occasional = Supplement::factory()->for($owner)->create(['name' => 'Occasional supplement', 'unit' => 'mg']);
+    $scheduled = SupplementScheduleWindow::factory()->for($daily)->create(['starts_on' => '2026-11-23', 'ends_on' => '2026-11-30']);
+    $resumed = SupplementScheduleWindow::factory()->for($daily)->create(['starts_on' => '2026-12-07', 'slot_key' => $scheduled->slot_key]);
+    $single = SupplementScheduleWindow::factory()->for($occasional)->create(['starts_on' => '2026-11-23', 'ends_on' => '2026-11-24']);
+    SupplementIntake::factory()->planned($single)->create(['local_date' => '2026-11-23', 'amount' => '10']);
+    SupplementIntake::factory()->planned($resumed)->create(['local_date' => '2026-12-07', 'amount' => '2.5']);
+
+    $page = Livewire::actingAs($owner)->test('pages::fitness.supplement-analytics')
+        ->set('rangeInput.preset', 'custom')->set('rangeInput.start', '2026-11-23')->set('rangeInput.end', '2026-12-15');
+
+    $page->assertSeeText(['Weekly recording consistency · All supplements', 'View weekly values', '13%', '1 of 8 eligible slots recorded', '10 mg', '2.5 g'])
+        ->assertSeeHtml('id="supplement-consistency-title"')
+        ->assertSeeHtml('y="38" text-anchor="end" fill="currentColor" font-size="17">100</text>')
+        ->assertSeeHtml('y="228" text-anchor="end" fill="currentColor" font-size="17">0</text>')
+        ->assertSeeHtml('wire:key="supplement-consistency-reading-2026-11-23"')
+        ->assertDontSeeHtml('wire:key="supplement-consistency-reading-2026-11-30"')
+        ->assertSeeHtml('wire:key="supplement-consistency-reading-2026-12-14"')
+        ->assertDontSeeHtml('wire:key="supplement-consistency-line-0"')
+        ->assertSeeHtml('wire:key="supplement-consistency-line-1"')
+        ->assertSeeHtml('aria-valuetext="1 of 16 eligible slots recorded"')
+        ->assertSeeHtml('aria-valuetext="1 of 1 eligible slots recorded"');
+
+    $page->set('supplementInput', (string) $occasional->id)
+        ->assertSeeText(['Weekly recording consistency · Occasional supplement', '100%', '10 mg'])
+        ->assertDontSeeText(['13%', '2.5 g'])
+        ->assertDontSeeHtml('wire:key="supplement-consistency-reading-2026-12-14"')
+        ->assertDontSeeHtml('<polyline');
+
+    $page->set('supplementInput', '')->assertSeeText('13%');
 });

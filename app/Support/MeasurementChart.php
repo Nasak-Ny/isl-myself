@@ -63,15 +63,16 @@ final class MeasurementChart
      * @param  Period  $period
      * @param  list<Reading>  $readings  Readings converted to their display units.
      * @param  array{int, int}|null  $scale  A fixed whole-number range, such as a one-to-five rating.
+     * @param  positive-int  $tickStep  The tick interval for a fixed scale.
      * @return array{
      *     points: list<array{x: float, y: float, date: CarbonImmutable, value: string}>,
      *     values: list<array{y: float, label: string}>,
      *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
      * }
      */
-    public static function series(array $period, array $readings, ?array $scale = null): array
+    public static function series(array $period, array $readings, ?array $scale = null, int $tickStep = 1): array
     {
-        $axes = self::axes($period, array_map(fn (array $reading): float => (float) $reading['value'], $readings), $scale);
+        $axes = self::axes($period, array_map(fn (array $reading): float => (float) $reading['value'], $readings), $scale, $tickStep);
 
         return [
             'points' => self::points($readings, $axes['x'], $axes['y']),
@@ -96,13 +97,14 @@ final class MeasurementChart
      * @param  Period  $period
      * @param  list<float>  $values
      * @param  array{int, int}|null  $scale
+     * @param  positive-int  $tickStep
      * @return array{
      *     x: callable(CarbonImmutable): float, y: callable(float): float,
      *     values: list<array{y: float, label: string}>,
      *     dates: list<array{x: float, date: CarbonImmutable, anchor: string}>
      * }
      */
-    private static function axes(array $period, array $values, ?array $scale = null): array
+    private static function axes(array $period, array $values, ?array $scale = null, int $tickStep = 1): array
     {
         if ($scale === null) {
             $smallest = $values === [] ? 0 : min($values);
@@ -115,7 +117,7 @@ final class MeasurementChart
             $ceil = ceil($maximum / $step) * $step;
         } else {
             [$floor, $ceil] = $scale;
-            $step = 1;
+            $step = $tickStep;
         }
         $y = fn (float $value): float => round(222 - 190 * ($value - $floor) / ($ceil - $floor), 2);
 

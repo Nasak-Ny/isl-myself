@@ -122,5 +122,5 @@ test('supplement reports render Khmer labels without translating saved product o
     $this->actingAs($owner)->get(route('fitness.supplements.history'))->assertOk()
         ->assertSeeText(['ប្រវត្តិអាហារបំប៉ន', 'Sample supplement', 'Sample slot']);
     $this->get(route('fitness.supplements.analytics'))->assertOk()
-        ->assertSeeText(['វិភាគអាហារបំប៉ន', 'អត្រាកត់ត្រា']);
+        ->assertSeeText(['វិភាគអាហារបំប៉ន', 'អត្រាកត់ត្រាប្រចាំសប្តាហ៍', 'តាមអាហារបំប៉ន']);
 });
