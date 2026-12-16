@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        'progress-photos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/progress-photos'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

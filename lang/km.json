@@ -1943,5 +1943,17 @@
     "No supplement activity on this date.": "មិនមានសកម្មភាពអាហារបំប៉ននៅថ្ងៃនេះទេ។",
     "Daily recording consistency": "អត្រាកត់ត្រាប្រចាំថ្ងៃ",
     "Dates without eligible slots leave gaps.": "ថ្ងៃដែលគ្មានវគ្គដែលអាចកត់ត្រា បង្ហាញជាចន្លោះទទេ។",
-    "View daily values": "មើលតម្លៃប្រចាំថ្ងៃ"
+    "View daily values": "មើលតម្លៃប្រចាំថ្ងៃ",
+    "Photo processing is unavailable on this server.": "ម៉ាស៊ីនមេនេះមិនអាចដំណើរការរូបថតបានទេ។",
+    "Strict JPEG decoding is unavailable on this server.": "ម៉ាស៊ីនមេនេះមិនអាចផ្ទៀងផ្ទាត់រូបភាព JPEG យ៉ាងតឹងរ៉ឹងបានទេ។",
+    "This photo exceeds the server’s processing capacity.": "រូបថតនេះលើសសមត្ថភាពដំណើរការរបស់ម៉ាស៊ីនមេ។",
+    "Choose a valid still JPEG, PNG or WebP within the photo limits.": "សូមជ្រើសរើសរូបភាព JPEG, PNG ឬ WebP ដែលមិនមានចលនា និងស្ថិតក្នុងដែនកំណត់។",
+    "Another photo upload is in progress.": "កំពុងផ្ទុកឡើងរូបថតមួយទៀត។",
+    "The uploaded photo could not be read.": "មិនអាចអានរូបថតដែលបានផ្ទុកឡើងទេ។",
+    "This upload token was already used for another submission.": "លេខសម្គាល់ការផ្ទុកឡើងនេះបានប្រើរួចហើយ។",
+    "Photo storage is busy. Please try again.": "កន្លែងផ្ទុករូបថតកំពុងរវល់។ សូមព្យាយាមម្ដងទៀត។",
+    "The photo date cannot be in the future.": "កាលបរិច្ឆេទរូបថតមិនអាចជាថ្ងៃអនាគតទេ។",
+    "Your progress photo storage quota has been reached.": "កន្លែងផ្ទុករូបថតវឌ្ឍនភាពរបស់អ្នកបានដល់ដែនកំណត់ហើយ។",
+    "The photo could not be saved. Please try again.": "មិនអាចរក្សាទុករូបថតបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+    "This photo changed. Reload it before deleting.": "រូបថតនេះបានផ្លាស់ប្ដូរ។ សូមបើកឡើងវិញមុនពេលលុប។"
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountEligibilityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FitnessWorkspaceController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ProgressPhotoController;
 use App\Http\Controllers\WorkoutOverviewController;
 use App\Http\Middleware\EnsureEligibilityAcknowledged;
 use App\Http\Middleware\EnsureOnboardingCompleted;
@@ -51,6 +52,9 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
         Route::livewire('fitness/body-progress', 'pages::fitness.body-progress')->name('fitness.body-progress');
         Route::livewire('fitness/body-progress/history', 'pages::fitness.measurement-history')->name('fitness.body-progress.history');
         Route::livewire('fitness/body-progress/analytics', 'pages::fitness.progress-analytics')->name('fitness.body-progress.analytics');
+        Route::get('fitness/body-progress/photos/{photo}/{variant}', [ProgressPhotoController::class, 'show'])
+            ->whereNumber('photo')->whereIn('variant', ['image', 'thumbnail'])->name('fitness.body-progress.photos.show');
+        Route::post('fitness/body-progress/photos', [ProgressPhotoController::class, 'store'])->name('fitness.body-progress.photos.store');
         Route::livewire('fitness/exercises', 'pages::fitness.exercises')->name('fitness.exercises');
         Route::livewire('fitness/foods', 'pages::fitness.foods')->name('fitness.foods');
         Route::livewire('fitness/foods/recipes', 'pages::fitness.recipes')->name('fitness.foods.recipes');
