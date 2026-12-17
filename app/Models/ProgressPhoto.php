@@ -20,6 +20,12 @@ final class ProgressPhoto extends Model
 
     protected $attributes = ['revision' => 0];
 
+    /** @return array<string, string> */
+    public static function angleLabels(): array
+    {
+        return ['front' => 'Front view', 'side' => 'Side view', 'back' => 'Back view', 'other' => 'Other angle'];
+    }
+
     protected function casts(): array
     {
         return ['photo_date' => 'immutable_date:Y-m-d', 'revision' => 'integer'];

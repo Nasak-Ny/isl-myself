@@ -1166,6 +1166,16 @@ A synthetic 5000 × 5000 JPEG at exactly 10,485,760 bytes produced verified 1920
 
 **Management.** An owner can open the full image, update its date, angle and notes, or confirm permanent deletion. Dates cannot be later than the account's current local date. An owner row lock, revision check and scoped photo lookup protect metadata edits and keep the stored image variants intact. Confirmed deletion uses the existing durable purge queue. Meaningful upload and metadata drafts prompt before discard.
 
-**Remaining scope.** Comparison and final Body Progress navigation are deferred to P6-021. Export, account deletion cleanup and restoration verification remain P6-022 work. Desktop and 360 px visual verification remain pending because browser controls were unavailable. Khmer copy awaits native-speaker review.
+**Rollout.** P6-021 adds comparison and the Body Progress gallery link. Export, account deletion cleanup and restoration verification remain P6-022 work. Desktop and 360 px visual verification remain pending because browser controls were unavailable. Khmer copy awaits native-speaker review.
 
 **Verification.** The focused SQLite suite passed 37 tests with 319 assertions. Full local CI passed 1,139 tests with 11,765 assertions, Pint and PHPStan. The asset build and Git whitespace checks passed. Five JavaScript tests covered browser-local draft handling, preview URL cleanup, progress, validation and submission retries. Disposable MariaDB 10.4.32 applied all 43 migrations. A competing deletion waited for an edit and rejected its stale revision after 215 ms. The edit preserved the image identity, and a subsequent confirmed deletion recorded its purge.
+
+### P6-021 — Photo Comparison & Body Progress Integration (FT-12)
+
+**Navigation.** The Body Progress header links to Progress Photos alongside measurement history and analytics. The gallery links to its dedicated comparison page. Both pages inherit Body Progress discovery and fitness access. Hiding Body Progress removes its usual workspace entry points and preserves authorized direct access.
+
+**Comparison.** Two independent slots use one paginated thumbnail picker for the account's photos. Either slot can be changed or the pair swapped. Distinct photos can share a date or angle. Full images use a two-column layout on larger screens and stack on mobile. Each image preserves its aspect ratio and displays its date and angle. The absolute difference uses saved civil dates, including zero days for two photos on the same date.
+
+**Privacy and unavailable selections.** Selection state stays on the comparison page. Both image variants use the existing authenticated, owner-only delivery route. A missing file shows a fallback in its slot. A deleted photo can be replaced without losing the other selection. General dashboards contain no progress photo thumbnails. Persistent uploads remain disabled until P6-022.
+
+**Verification.** The focused suite passed 36 tests with 521 assertions. Full local CI passed 1,145 tests with 11,875 assertions, Pint and PHPStan. The asset build and Git whitespace checks passed. An isolated HTTP preview verified the Body Progress entry point and private no-store comparison response. Desktop and 360 px visual checks remain pending because Chrome controls could not complete the preview. Khmer copy awaits native-speaker review.

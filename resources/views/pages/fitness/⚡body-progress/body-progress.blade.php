@@ -11,17 +11,18 @@
         <flux:breadcrumbs.item aria-current="page">{{ __('Body Progress') }}</flux:breadcrumbs.item>
     </flux:breadcrumbs>
 
-    <section aria-labelledby="body-progress-heading" class="flex min-w-0 flex-col gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:flex-row sm:items-center sm:gap-6 sm:p-9 dark:border-emerald-400/15 dark:bg-[#123427]">
+    <section aria-labelledby="body-progress-heading" class="grid min-w-0 gap-4 rounded-3xl border border-emerald-100 bg-emerald-50 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-9 xl:grid-cols-[auto_minmax(0,1fr)_auto] dark:border-emerald-400/15 dark:bg-[#123427]">
         <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-700 sm:size-14 dark:bg-white/10 dark:text-emerald-200">
             <flux:icon.chart-bar class="size-6" aria-hidden="true" />
         </div>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0">
             <h1 id="body-progress-heading" class="text-3xl leading-tight font-semibold wrap-anywhere text-emerald-950 sm:text-4xl dark:text-white">{{ __('Body Progress') }}</h1>
             <p class="mt-2 text-sm leading-relaxed text-emerald-900 sm:text-base dark:text-emerald-50/90">{{ __('Log the measurements you want to track and see your latest recorded values.') }}</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
             <flux:button :href="route('fitness.body-progress.history')" wire:navigate variant="ghost" icon="clock">{{ __('View history') }}</flux:button>
             <flux:button :href="route('fitness.body-progress.analytics')" wire:navigate variant="ghost" icon="chart-bar">{{ __('Analytics') }}</flux:button>
+            <flux:button :href="route('fitness.body-progress.photos.index')" wire:navigate variant="ghost" icon="photo">{{ __('Progress Photos') }}</flux:button>
             <flux:button wire:click="newMeasurement" variant="primary" icon="plus">{{ __('Log measurements') }}</flux:button>
         </div>
     </section>

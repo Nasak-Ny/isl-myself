@@ -4,7 +4,7 @@
 @php
     $photos = $this->photos;
     $usage = $this->usage;
-    $angles = ['front' => __('Front view'), 'side' => __('Side view'), 'back' => __('Back view'), 'other' => __('Other angle')];
+    $angles = array_map(__(...), ProgressPhoto::angleLabels());
     $canUpload = auth()->user()->can('create', ProgressPhoto::class);
     $formatMiB = static fn (int $bytes): string => $bytes > 0 && $bytes < 104858 ? '<0.1' : rtrim(rtrim(number_format($bytes / 1048576, 1), '0'), '.');
 @endphp
@@ -25,11 +25,14 @@
                 <li>{{ __(':used of :limit MiB used', ['used' => $formatMiB($usage['bytes']), 'limit' => $formatMiB(config('progress-photos.max_bytes'))]) }}</li>
             </ul>
         </div>
-        @if ($canUpload)
-            <flux:modal.trigger name="progress-photo-upload">
-                <flux:button type="button" variant="primary" icon="arrow-up-tray">{{ __('Upload photo') }}</flux:button>
-            </flux:modal.trigger>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            <flux:button :href="route('fitness.body-progress.photos.compare')" wire:navigate icon="photo">{{ __('Compare photos') }}</flux:button>
+            @if ($canUpload)
+                <flux:modal.trigger name="progress-photo-upload">
+                    <flux:button type="button" variant="primary" icon="arrow-up-tray">{{ __('Upload photo') }}</flux:button>
+                </flux:modal.trigger>
+            @endif
+        </div>
     </header>
 
     <flux:card :aria-label="__('Filter photos')" class="grid min-w-0 items-start gap-3 border-zinc-200/80! sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] dark:border-white/10!">

@@ -1999,5 +1999,18 @@
     "Photo preview unavailable.": "មិនអាចមើលរូបថតជាមុនបានទេ។",
     "Uploading photo…": "កំពុងបង្ហោះរូបថត…",
     "Processing photo…": "កំពុងដំណើរការរូបថត…",
-    "Upload progress": "ដំណើរការបង្ហោះ"
+    "Upload progress": "ដំណើរការបង្ហោះ",
+    "Compare photos": "ប្រៀបធៀបរូបថត",
+    "First photo": "រូបថតទីមួយ",
+    "Second photo": "រូបថតទីពីរ",
+    "Choose two photos to compare.": "ជ្រើសរើសរូបថតពីរសន្លឹកដើម្បីប្រៀបធៀប។",
+    "Choose photo": "ជ្រើសរើសរូបថត",
+    "Change photo": "ប្ដូររូបថត",
+    "Choose :side": "ជ្រើសរើស :side",
+    "Change :side": "ប្ដូរ :side",
+    "Swap photos": "ប្ដូរទីតាំងរូបថត",
+    "Choose a different photo for each side.": "ជ្រើសរើសរូបថតខុសគ្នាសម្រាប់ទីតាំងនីមួយៗ។",
+    "No other progress photos are available.": "គ្មានរូបថតវឌ្ឍនភាពផ្សេងទៀតទេ។",
+    "Select photo :number, :angle from :date": "ជ្រើសរើសរូបថតទី :number មុំ :angle ថ្ងៃទី :date",
+    ":count calendar day apart|:count calendar days apart": "ឃ្លាតគ្នា :count ថ្ងៃ|ឃ្លាតគ្នា :count ថ្ងៃ"
 }
