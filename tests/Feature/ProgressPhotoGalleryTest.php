@@ -71,6 +71,7 @@ test('the gallery form posts multipart with CSRF and a replay refreshes the gall
         ->get(route('fitness.body-progress.photos.index'))->assertOk()
         ->assertSee('enctype="multipart/form-data"', false)
         ->assertSee('name="_token"', false)->assertSee('gallery-csrf')->assertSee('progressPhotoUpload')
+        ->assertSeeText(['Drag and drop a photo', 'Browse files', 'Replace photo', 'Remove photo', 'JPEG, PNG or WebP, up to 10 MiB.'])
         ->assertDontSee('wire:model="photo"', false);
 
     $payload = [
@@ -90,6 +91,14 @@ test('the gallery form posts multipart with CSRF and a replay refreshes the gall
         ->assertSee(route('fitness.body-progress.photos.show', [$id, 'thumbnail'], false))
         ->assertSeeText('1 of 300 photos');
     $this->assertDatabaseCount('progress_photos', 1);
+});
+
+test('the upload controls are localized in Khmer', function () {
+    config(['progress-photos.uploads_enabled' => true]);
+    $owner = User::factory()->onboarded()->create(['locale' => 'km']);
+
+    $this->actingAs($owner)->get(route('fitness.body-progress.photos.index'))->assertOk()
+        ->assertSeeText(['អូស និងទម្លាក់រូបថត', 'រកមើលឯកសារ', 'ប្ដូររូបថត', 'ដករូបថតចេញ']);
 });
 
 test('details render private variants and escaped notes with a missing-file fallback', function () {

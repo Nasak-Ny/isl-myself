@@ -58,33 +58,56 @@ function uploader(context) {
         delete globalThis.XMLHttpRequest;
         delete globalThis.window;
     });
-    const component = progressPhotoUpload({ failed: 'Retry upload', unavailable: 'Uploads unavailable', tooLarge: 'File too large' });
-    component.$refs = { form };
+    const component = progressPhotoUpload({
+        failed: 'Retry upload',
+        unavailable: 'Uploads unavailable',
+        tooLarge: 'File too large',
+        invalidFile: 'Invalid image',
+        singleFile: 'Select one photo',
+        previewUnavailable: 'Preview unavailable',
+    }, 'en');
+    component.$refs = {
+        form,
+        browsePhotos: { focus: () => focused.push('browse') },
+        replacePhoto: { focus: () => focused.push('replace') },
+    };
     component.$nextTick = (callback) => callback();
     component.$wire = { uploadFinished: (id) => refreshed.push(id) };
     component.setupDialog({ querySelector: () => dialog });
-    function choose(selected = file) {
-        form.values.photo = selected;
-        component.previewFile({ target: { files: selected ? [selected] : [] } });
+    function choose(selected = file, ready = true) {
+        const input = { value: selected?.name ?? '', files: selected ? [selected] : [] };
+        component.previewFile({ target: input });
+        assert.equal(input.value, '');
+        if (ready) component.previewLoaded(component.previewUrl);
     }
-    return { component, requests, file, form, revoked, refreshed, focused, choose };
+    const drop = (...files) => component.dropFiles({ dataTransfer: { files } });
+    return { component, requests, file, form, revoked, refreshed, focused, choose, drop };
 }
 
-test('preview URLs stay local and are revoked on replacement, close and destruction', (context) => {
-    const { component, requests, file, revoked, form, choose } = uploader(context);
+test('preview URLs stay local and are revoked on replacement, removal, close and destruction', (context) => {
+    const { component, requests, file, revoked, form, focused, choose } = uploader(context);
     assert.equal(component.isDirty(), false);
     form.values.notes = '  ';
     assert.equal(component.isDirty(), false);
     choose();
     assert.equal(component.isDirty(), true);
     assert.equal(component.previewUrl, 'blob:fixture.jpg');
+    assert.equal(component.fileSize, '50 B');
+    assert.deepEqual(focused, ['replace']);
     choose({ ...file, name: 'second.jpg' });
     assert.deepEqual(revoked, ['blob:fixture.jpg']);
+    form.values.notes = 'Keep my draft';
+    component.removeFile();
+    assert.equal(component.canUpload, false);
+    assert.equal(component.isDirty(), true);
+    assert.equal(form.values.notes, 'Keep my draft');
+    assert.equal(focused.at(-1), 'browse');
+    choose();
     component.closeUpload();
     assert.equal(component.isDirty(), false);
     choose();
     component.destroy();
-    assert.deepEqual(revoked, ['blob:fixture.jpg', 'blob:second.jpg', 'blob:fixture.jpg']);
+    assert.deepEqual(revoked, ['blob:fixture.jpg', 'blob:second.jpg', 'blob:fixture.jpg', 'blob:fixture.jpg']);
     assert.equal(component.previewUrl, '');
     assert.deepEqual(requests, []);
 });
@@ -123,10 +146,11 @@ test('validation preserves the draft and changing it starts a new submission', a
     assert.equal(component.errors.photo, 'File too large');
     assert.equal(requests.length, 0);
     choose();
+    focused.length = 0;
     component.upload();
     await requests[0].finish(422, { errors: { photo_date: ['Invalid date'] } });
     assert.equal(component.errors.photo_date, 'Invalid date');
-    assert.equal(form.values.photo, file);
+    assert.equal(component.file, file);
     assert.deepEqual(focused, ['photo_date']);
 
     form.values.photo_date = '2026-12-14';
@@ -135,4 +159,49 @@ test('validation preserves the draft and changing it starts a new submission', a
     assert.notEqual(requests[1].data.get('submission_token'), requests[0].data.get('submission_token'));
     component.destroy();
     assert.equal(requests[1].aborted, true);
+});
+
+test('a dropped image is prepared locally and enters the existing multipart flow only after it previews', (context) => {
+    const { component, requests, file, drop } = uploader(context);
+    const dropped = { ...file, name: 'dropped.webp', size: 1024 * 1024 + 512 * 1024, type: 'image/webp' };
+    const drag = { dataTransfer: { types: ['Files'] } };
+    component.dragOver(drag);
+    assert.equal(component.dragging, true);
+    assert.equal(drag.dataTransfer.dropEffect, 'copy');
+    component.dragLeave({ currentTarget: { contains: () => false }, relatedTarget: null });
+    assert.equal(component.dragging, false);
+
+    drop(dropped);
+    assert.equal(component.file, dropped);
+    assert.equal(component.fileSize, '1.5 MiB');
+    assert.equal(component.canUpload, false);
+    component.upload();
+    assert.equal(requests.length, 0);
+    component.previewLoaded(component.previewUrl);
+    assert.equal(component.canUpload, true);
+    component.upload();
+    assert.equal(requests[0].data.get('photo'), dropped);
+});
+
+test('invalid drops preserve the current draft and a failed image preview blocks submission', (context) => {
+    const { component, requests, file, revoked, choose, drop } = uploader(context);
+    choose();
+    drop(file, file);
+    assert.equal(component.errors.photo, 'Select one photo');
+    drop({ ...file, name: 'other.pdf', type: 'application/pdf' });
+    assert.equal(component.errors.photo, 'Invalid image');
+    drop({ ...file, size: 0 });
+    assert.equal(component.errors.photo, 'Invalid image');
+    assert.equal(component.file, file);
+    assert.equal(revoked.length, 0);
+
+    choose({ ...file, name: 'mobile.PNG', type: '' }, false);
+    assert.equal(component.previewUrl, 'blob:mobile.PNG');
+    component.previewFailed('blob:fixture.jpg');
+    assert.equal(component.errors.photo, undefined);
+    component.previewFailed(component.previewUrl);
+    assert.equal(component.errors.photo, 'Preview unavailable');
+    assert.equal(component.canUpload, false);
+    component.upload();
+    assert.equal(requests.length, 0);
 });

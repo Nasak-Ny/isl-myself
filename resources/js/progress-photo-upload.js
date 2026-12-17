@@ -1,12 +1,13 @@
 import { draftValuesChanged } from './workout-draft-guard.js';
 
 const maxPhotoBytes = 10 * 1024 * 1024;
-const previewTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function progressPhotoUpload(messages) {
+export function progressPhotoUpload(messages, locale) {
     let request;
     let dialog;
     let baseline;
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
     const metadata = (data) => ({
         photo_date: data.get('photo_date'),
@@ -15,7 +16,10 @@ export function progressPhotoUpload(messages) {
     });
 
     return {
+        file: null,
+        dragging: false,
         previewUrl: '',
+        previewReady: false,
         previewMissing: false,
         uploading: false,
         closing: false,
@@ -25,6 +29,17 @@ export function progressPhotoUpload(messages) {
         submissionToken: null,
         confirmation: null,
 
+        get fileSize() {
+            const bytes = this.file?.size ?? 0;
+            if (bytes >= 1024 * 1024) return `${number.format(bytes / (1024 * 1024))} MiB`;
+            if (bytes >= 1024) return `${number.format(bytes / 1024)} KiB`;
+            return `${number.format(bytes)} B`;
+        },
+
+        get canUpload() {
+            return this.previewReady && this.file !== null && !this.uploading && !this.saved && !this.closing && !this.confirmation;
+        },
+
         setupDialog(element) {
             dialog = element.querySelector('dialog');
             dialog.setAttribute('aria-labelledby', 'progress-photo-upload-heading');
@@ -32,32 +47,95 @@ export function progressPhotoUpload(messages) {
         },
 
         previewFile(event) {
-            this.clearPreview();
-            this.submissionToken = null;
             const file = event.target.files[0];
-            if (file && file.size <= maxPhotoBytes && (previewTypes.includes(file.type) || !file.type)) {
-                this.previewUrl = URL.createObjectURL(file);
+            event.target.value = '';
+            if (file) this.selectFile(file);
+        },
+
+        dragOver(event) {
+            if (this.uploading || this.saved || !event.dataTransfer?.types.includes('Files')) return;
+            event.dataTransfer.dropEffect = 'copy';
+            this.dragging = true;
+        },
+
+        dragLeave(event) {
+            if (!event.currentTarget.contains(event.relatedTarget)) this.dragging = false;
+        },
+
+        dropFiles(event) {
+            this.dragging = false;
+            const files = event.dataTransfer?.files;
+            if (this.uploading || this.saved || !files?.length) return;
+            if (files.length > 1) {
+                this.errors.photo = messages.singleFile;
+                return;
             }
+            this.selectFile(files[0]);
+        },
+
+        selectFile(file) {
+            if (this.uploading || this.saved) return;
+            if (file.size > maxPhotoBytes) {
+                this.errors.photo = messages.tooLarge;
+                return;
+            }
+            const supported = file.type
+                ? photoTypes.includes(file.type)
+                : /\.(jpe?g|png|webp)$/i.test(file.name);
+            if (!file.size || !supported) {
+                this.errors.photo = messages.invalidFile;
+                return;
+            }
+
+            this.clearFile();
+            this.file = file;
+            this.previewUrl = URL.createObjectURL(file);
+            delete this.errors.photo;
+            delete this.errors.general;
+            this.$nextTick(() => this.$refs.replacePhoto?.focus());
+        },
+
+        previewLoaded(url) {
+            if (this.previewUrl && url === this.previewUrl) this.previewReady = true;
+        },
+
+        previewFailed(url) {
+            if (!this.previewUrl || url !== this.previewUrl) return;
+            this.previewReady = false;
+            this.previewMissing = true;
+            this.errors.photo = messages.previewUnavailable;
+        },
+
+        removeFile() {
+            if (this.uploading || this.saved) return;
+            this.clearFile();
+            delete this.errors.photo;
+            delete this.errors.general;
+            this.$nextTick(() => this.$refs.browsePhotos?.focus());
         },
 
         inputsChanged(event) {
             const field = event.target.name;
+            if (field === 'photo') return;
             this.submissionToken = null;
             delete this.errors[field];
             delete this.errors.general;
         },
 
-        clearPreview() {
+        clearFile() {
             if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+            this.file = null;
+            this.dragging = false;
             this.previewUrl = '';
+            this.previewReady = false;
             this.previewMissing = false;
+            this.submissionToken = null;
         },
 
         resetUpload() {
-            this.clearPreview();
+            this.clearFile();
             this.$refs.form.reset();
             this.continueEditing(false);
-            this.submissionToken = null;
             this.errors = {};
             this.progress = null;
             this.saved = false;
@@ -65,13 +143,13 @@ export function progressPhotoUpload(messages) {
 
         destroy() {
             request?.abort();
-            this.clearPreview();
+            this.clearFile();
         },
 
         isDirty() {
             if (!baseline || this.saved) return false;
             const data = new FormData(this.$refs.form);
-            return Boolean(data.get('photo')?.name) || draftValuesChanged(baseline, metadata(data), []);
+            return this.file !== null || draftValuesChanged(baseline, metadata(data), []);
         },
 
         requestDiscard(destination = null) {
@@ -128,16 +206,13 @@ export function progressPhotoUpload(messages) {
         },
 
         upload() {
-            if (this.uploading || this.saved || this.confirmation) return;
+            if (!this.canUpload) return;
             const form = this.$refs.form;
             const data = new FormData(form);
             this.errors = {};
-            if (data.get('photo')?.size > maxPhotoBytes) {
-                this.errors = { photo: messages.tooLarge };
-                return;
-            }
 
             this.submissionToken ??= crypto.randomUUID();
+            data.set('photo', this.file);
             data.set('submission_token', this.submissionToken);
             this.uploading = true;
             this.progress = null;
@@ -154,7 +229,7 @@ export function progressPhotoUpload(messages) {
                 request = null;
                 if ((status === 201 || status === 200) && Number.isInteger(response?.id)) {
                     this.saved = true;
-                    this.clearPreview();
+                    this.clearFile();
                     form.reset();
                     try {
                         await this.$wire.uploadFinished(response.id);
@@ -171,7 +246,11 @@ export function progressPhotoUpload(messages) {
                 this.errors = uploadErrors(status, response, messages);
                 this.$nextTick(() => {
                     const firstField = Object.keys(this.errors).find((field) => field !== 'general');
-                    if (firstField) form.elements.namedItem(firstField)?.focus();
+                    if (firstField === 'photo') {
+                        this.$refs.replacePhoto?.focus();
+                    } else if (firstField) {
+                        form.elements.namedItem(firstField)?.focus();
+                    }
                 });
             };
             request.onerror = () => {
