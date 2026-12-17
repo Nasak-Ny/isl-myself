@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\User;
+use App\Support\AccountDeletionLedger;
 use App\Support\ProgressPhotoFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -11,6 +12,8 @@ use RuntimeException;
 
 final class DeleteProgressPhoto
 {
+    public function __construct(private AccountDeletionLedger $ledger, private ProgressPhotoFiles $files) {}
+
     public function delete(User $actor, int $id, int $revision): void
     {
         DB::transaction(function () use ($actor, $id, $revision): void {
@@ -22,9 +25,9 @@ final class DeleteProgressPhoto
                 throw ValidationException::withMessages(['photo' => __('This photo changed. Reload it before deleting.')]);
             }
 
-            DB::table(ProgressPhotoFiles::TASKS)->insert([
-                'storage_key' => $photo->storage_key, 'kind' => 'purge', 'available_at' => now(),
-            ]);
+            $db = $owner->getConnection();
+            $this->files->queuePurge($db, [$photo->storage_key]);
+            $this->ledger->recordPhotos($db, [$photo->storage_key]);
             if ($photo->delete() !== true) {
                 throw new RuntimeException('The progress photo deletion did not commit.');
             }

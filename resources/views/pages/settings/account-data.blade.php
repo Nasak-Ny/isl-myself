@@ -10,6 +10,7 @@
                 <div class="space-y-2">
                     <flux:text>{{ __('Your account, profiles, preferences, goals, body measurements, workouts, nutrition, recovery check-ins, habits and journal entries. Archived records and records from hidden modules are included.') }}</flux:text>
                     <flux:text>{{ __('The download is a versioned JSON file that software can read.') }}</flux:text>
+                    <flux:text>{{ __('JSON includes progress photo details. Download JPEGs individually from Progress Photos.') }}</flux:text>
                 </div>
 
                 <flux:callout icon="lock-closed">

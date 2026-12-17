@@ -23,6 +23,16 @@ final class ProgressPhotoController extends Controller
 
     public function show(Request $request, string $photo, string $variant, ProgressPhotoFiles $files): Response|StreamedResponse
     {
+        return $this->deliver($request, $photo, $variant, $files);
+    }
+
+    public function download(Request $request, string $photo, ProgressPhotoFiles $files): Response|StreamedResponse
+    {
+        return $this->deliver($request, $photo, 'image', $files, download: true);
+    }
+
+    private function deliver(Request $request, string $photo, string $variant, ProgressPhotoFiles $files, bool $download = false): Response|StreamedResponse
+    {
         $owner = $request->user();
         abort_unless($owner instanceof User && $owner->can('viewAny', ProgressPhoto::class), 403);
         $record = $owner->progressPhotos()->useWritePdo()->find($photo);
@@ -39,13 +49,21 @@ final class ProgressPhotoController extends Controller
             return response('', 404, self::PRIVATE_HEADERS);
         }
 
-        return response()->stream(static function () use ($stream): void {
+        $send = static function () use ($stream): void {
             try {
                 fpassthru($stream);
             } finally {
                 fclose($stream);
             }
-        }, 200, self::PRIVATE_HEADERS + ['Content-Type' => 'image/jpeg', 'Content-Disposition' => 'inline']);
+        };
+        $headers = self::PRIVATE_HEADERS + ['Content-Type' => 'image/jpeg'];
+        if ($download) {
+            $filename = 'progress-photo-'.$record->photo_date->toDateString().'-'.$record->id.'.jpg';
+
+            return response()->streamDownload($send, $filename, $headers);
+        }
+
+        return response()->stream($send, 200, $headers + ['Content-Disposition' => 'inline']);
     }
 
     public function store(Request $request, StoreProgressPhoto $store): JsonResponse

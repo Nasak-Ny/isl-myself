@@ -58,6 +58,8 @@ Route::middleware(['auth', 'verified', EnsureEligibilityAcknowledged::class])->g
             ->middleware('cache.headers:private;no_store')->name('fitness.body-progress.photos.compare');
         Route::get('fitness/body-progress/photos/{photo}/{variant}', [ProgressPhotoController::class, 'show'])
             ->whereNumber('photo')->whereIn('variant', ['image', 'thumbnail'])->name('fitness.body-progress.photos.show');
+        Route::get('fitness/body-progress/photos/{photo}/download', [ProgressPhotoController::class, 'download'])
+            ->whereNumber('photo')->name('fitness.body-progress.photos.download');
         Route::post('fitness/body-progress/photos', [ProgressPhotoController::class, 'store'])->name('fitness.body-progress.photos.store');
         Route::livewire('fitness/exercises', 'pages::fitness.exercises')->name('fitness.exercises');
         Route::livewire('fitness/foods', 'pages::fitness.foods')->name('fitness.foods');

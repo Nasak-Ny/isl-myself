@@ -2,8 +2,11 @@
 
 namespace App\Actions;
 
+use App\Models\ProgressPhoto;
 use App\Models\User;
+use App\Support\AccountDeletionLedger;
 use App\Support\AccountResetTokens;
+use App\Support\ProgressPhotoFiles;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
@@ -16,6 +19,8 @@ use SensitiveParameter;
 
 class DeleteAccount
 {
+    public function __construct(private AccountDeletionLedger $ledger, private ProgressPhotoFiles $photos) {}
+
     public function delete(int $accountId, int $authenticationVersion, #[SensitiveParameter] string $password): bool
     {
         $db = (new User)->getConnection();
@@ -35,25 +40,50 @@ class DeleteAccount
                 throw ValidationException::withMessages(['password' => trans('auth.password')]);
             }
 
-            $this->ensureSafeCascades($db, $user->id);
-
-            $broker = Password::broker(config()->string('fortify.passwords'));
-            $tokens = $broker instanceof PasswordBroker ? $broker->getRepository() : null;
-            if (! $tokens instanceof AccountResetTokens || $tokens->getConnection() !== $db) {
-                throw new RuntimeException('The password token store is not on the account database connection.');
-            }
-            if (config('session.driver') === 'database' && DB::connection(config('session.connection')) !== $db) {
-                throw new RuntimeException('The session store is not on the account database connection.');
-            }
-
-            $tokens->delete($user);
-            $db->table(config()->string('session.table'))->where('user_id', $user->id)->delete();
-            if ($user->delete() !== true) {
-                throw new RuntimeException('The account deletion was cancelled before commit.');
-            }
+            $this->deleteLocked($db, $user);
 
             return true;
         }, attempts: 3);
+    }
+
+    public function deleteRestoredAccount(int $accountId, string $reference): void
+    {
+        if (! app()->runningInConsole() || ! app()->environment('restore')) {
+            throw new RuntimeException('Account deletion replay requires the isolated restore environment.');
+        }
+
+        $db = (new User)->getConnection();
+        $db->transaction(function () use ($db, $accountId, $reference): void {
+            $user = User::query()->lockForUpdate()->find($accountId);
+            if ($user !== null && hash_equals(AccountDeletionLedger::accountReference($user), $reference)) {
+                $this->deleteLocked($db, $user);
+            }
+        }, attempts: 3);
+    }
+
+    private function deleteLocked(Connection $db, User $user): void
+    {
+        $this->ensureSafeCascades($db, $user->id);
+
+        $broker = Password::broker(config()->string('fortify.passwords'));
+        $tokens = $broker instanceof PasswordBroker ? $broker->getRepository() : null;
+        if (! $tokens instanceof AccountResetTokens || $tokens->getConnection() !== $db) {
+            throw new RuntimeException('The password token store is not on the account database connection.');
+        }
+        if (config('session.driver') === 'database' && DB::connection(config('session.connection')) !== $db) {
+            throw new RuntimeException('The session store is not on the account database connection.');
+        }
+
+        $keys = array_values($user->progressPhotos()->get(['storage_key'])
+            ->map(fn (ProgressPhoto $photo): string => $photo->storage_key)->all());
+        $this->photos->queuePurge($db, $keys);
+        $this->ledger->recordPhotos($db, $keys);
+        $this->ledger->recordAccount($db, $user);
+        $tokens->delete($user);
+        $db->table(config()->string('session.table'))->where('user_id', $user->id)->delete();
+        if ($user->delete() !== true) {
+            throw new RuntimeException('The account deletion was cancelled before commit.');
+        }
     }
 
     private function ensureSafeCascades(Connection $db, int $accountId): void

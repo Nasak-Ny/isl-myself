@@ -52,7 +52,8 @@
                         @if (filled($photo->notes))
                             <flux:text class="whitespace-pre-wrap wrap-anywhere">{{ $photo->notes }}</flux:text>
                         @endif
-                        <div class="flex justify-end">
+                        <div class="flex flex-wrap justify-end gap-2">
+                            <flux:button :href="route('fitness.body-progress.photos.download', $photo->id)" icon="arrow-down-tray">{{ __('Download JPEG') }}</flux:button>
                             <flux:button type="button" variant="ghost" x-on:click="requestDiscard()">{{ __('Close') }}</flux:button>
                         </div>
                     </div>

@@ -31,14 +31,14 @@ beforeEach(function () {
     $this->travelTo(now()->setDate(2026, 12, 16)->startOfDay()->addHours(10));
 });
 
-test('photo writes remain disabled by default and outside the test environment', function () {
+test('photo writes require opt-in in tests and remain blocked in production', function () {
     $owner = User::factory()->onboarded()->create();
     $this->actingAs($owner)->post(route('fitness.body-progress.photos.store'), progressPhotoSubmission(), ['Accept' => 'application/json'])->assertNotFound();
 
     config(['progress-photos.uploads_enabled' => true]);
     $environment = $this->app->environment();
     try {
-        $this->app->instance('env', 'local');
+        $this->app->instance('env', 'production');
         expect($owner->can('create', ProgressPhoto::class))->toBeFalse();
     } finally {
         $this->app->instance('env', $environment);

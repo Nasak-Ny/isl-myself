@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ProgressPhoto;
+use Illuminate\Database\Connection;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -109,11 +110,29 @@ final class ProgressPhotoFiles
         }
     }
 
+    /** @param list<string> $keys */
+    public function queuePurge(Connection $db, array $keys): void
+    {
+        $availableAt = now();
+        $tasks = array_map(static function (string $key) use ($availableAt): array {
+            if (! self::validKey($key)) {
+                throw new RuntimeException('Invalid progress photo storage reference.');
+            }
+
+            return ['storage_key' => $key, 'kind' => 'purge', 'available_at' => $availableAt];
+        }, $keys);
+        foreach (array_chunk($tasks, 200) as $chunk) {
+            $db->table(self::TASKS)->upsert($chunk, ['storage_key'], ['kind', 'available_at']);
+        }
+    }
+
     /** @return array{cleaned: int, deferred: int} */
-    public function cleanDue(): array
+    public function cleanDue(bool $purgeOnly = false): array
     {
         $result = ['cleaned' => 0, 'deferred' => 0];
-        $tasks = DB::table(self::TASKS)->useWritePdo()->where('available_at', '<=', now())->orderBy('available_at')->orderBy('id')->limit(100)->get();
+        $tasks = DB::table(self::TASKS)->useWritePdo()->where('available_at', '<=', now())
+            ->when($purgeOnly, fn ($query) => $query->where('kind', 'purge'))
+            ->orderBy('available_at')->orderBy('id')->limit(100)->get();
 
         foreach ($tasks as $task) {
             $lock = null;

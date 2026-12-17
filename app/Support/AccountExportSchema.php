@@ -123,6 +123,12 @@ final class AccountExportSchema
             'left_thigh_cm' => 2, 'right_thigh_cm' => 2, 'left_calf_cm' => 2, 'right_calf_cm' => 2,
             'notes' => 'text', ...self::TIMESTAMPS,
         ],
+        'progress_photos' => [
+            'id' => 'id', 'photo_date' => 'date', 'angle' => 'text', 'notes' => 'text',
+            'image_width' => 'id', 'image_height' => 'id', 'image_bytes' => 'id',
+            'thumbnail_width' => 'id', 'thumbnail_height' => 'id', 'thumbnail_bytes' => 'id',
+            ...self::TIMESTAMPS,
+        ],
         'exercises' => [
             ...self::EXERCISE_REFERENCE, 'instructions' => 'text', 'instructions_km' => 'text',
             'common_mistakes' => 'text', 'common_mistakes_km' => 'text', ...self::TIMESTAMPS,

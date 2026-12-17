@@ -33,6 +33,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $email_verified_at
  * @property Carbon|null $suspended_at
  * @property int $auth_version
+ * @property string|null $deletion_identity
  * @property string $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -45,7 +46,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read FitnessProfile|null $fitnessProfile
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'auth_version'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'auth_version', 'deletion_identity'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -59,6 +60,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'onboarding_step' => self::FIRST_ONBOARDING_STEP,
         'auth_version' => 0,
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            $user->deletion_identity ??= (string) Str::uuid();
+        });
+    }
 
     public function hasCompletedOnboarding(): bool
     {

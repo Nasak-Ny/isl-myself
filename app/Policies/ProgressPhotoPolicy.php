@@ -4,7 +4,9 @@ namespace App\Policies;
 
 use App\Models\ProgressPhoto;
 use App\Models\User;
+use App\Support\AccountDeletionLedger;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Schema;
 
 final class ProgressPhotoPolicy
 {
@@ -22,9 +24,15 @@ final class ProgressPhotoPolicy
 
     public function create(User $user): Response
     {
-        return app()->runningUnitTests() && config('progress-photos.uploads_enabled') === true && $this->viewAny($user)
+        if ((! app()->isLocal() && ! app()->runningUnitTests())
+            || config('progress-photos.uploads_enabled') !== true || ! $this->viewAny($user)
+            || ! Schema::hasTable(AccountDeletionLedger::TABLE)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->hasVerifiedEmail()
             ? Response::allow()
-            : Response::denyAsNotFound();
+            : Response::deny(__('Verify your email before adding progress photos.'), 'verification-required');
     }
 
     public function delete(User $user, ProgressPhoto $photo): Response

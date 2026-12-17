@@ -57,21 +57,40 @@ php artisan db:seed --class=FoodCatalogImageSeeder --force --no-interaction
 php artisan db:seed --class=FoodServingSeeder --force --no-interaction
 ```
 
-**Jobs and maintenance.** No application schedules are registered in the repository. Fortify's current verification and recovery mail is synchronous. Supervise `php artisan queue:work --no-interaction` if the release uses database-backed jobs. Inspect `php artisan schedule:list --no-interaction` in staging. Once scheduled work is approved and registered, run `php artisan schedule:run --no-interaction` each minute from the designated scheduler. Verify monitoring and overlap controls for any retention, expired-token, session, or orphan-media cleanup before enabling it.
+**Jobs and maintenance.** The progress photo cleanup is scheduled every 15 minutes with overlap protection. Fortify's current verification and recovery mail is synchronous. Supervise `php artisan queue:work --no-interaction` if the release uses database-backed jobs. Inspect `php artisan schedule:list --no-interaction` in staging and run `php artisan schedule:run --no-interaction` each minute from the designated scheduler. Verify monitoring and overlap controls for other maintenance jobs before enabling them.
 
 ### Private progress photo runtime
 
-- Before enabling persistent uploads after P6-022, verify GD has JPEG, PNG and WebP support and enable Fileinfo on the web and maintenance runtimes. The existing GD implementation reads orientation without the EXIF extension. Set `gd.jpeg_ignore_warning=0` so corrupt JPEGs fail closed. Set `upload_max_filesize=10M` and `post_max_size=12M` or higher and configure the proxy body limit to allow multipart overhead. Start verification with a `256M` PHP worker limit and measure memory and processing time at the 25-megapixel ceiling under concurrent requests. Apply request and worker limits appropriate to the deployed host.
-- The P6-019 CLI and isolated HTTP probe both used PHP 8.5.12 with all three GD codecs and Fileinfo. Both showed 2 MiB file uploads, 8 MiB POST bodies, 128 MiB memory and ignored JPEG warnings. This does not verify the production web runtime. JPEG source processing remains disabled where GD ignores decoding warnings.
+- Under `APP_ENV=local`, verified accounts with completed onboarding can add photos after running the P6-022 migration. Use `PROGRESS_PHOTO_UPLOADS_ENABLED=false` to turn off local uploads. The upload policy blocks production even if the setting is enabled. Revisit that gate only after a production rehearsal verifies the runtime, private storage and locks, deletion ledger coverage, restore process, and privacy requirements.
+- Verify GD has JPEG, PNG and WebP support and enable Fileinfo on the web and maintenance runtimes. Set `gd.jpeg_ignore_warning=0` so corrupt JPEGs fail closed. Set `upload_max_filesize=10M` and `post_max_size=12M` or higher and allow multipart overhead at the proxy. The local P6-019 CLI and HTTP tests used PHP 8.5.12 and a `256M` worker limit. Recheck the deployed values and measure memory and processing time at the 25-megapixel ceiling under concurrent requests.
 - Keep the dedicated progress-photo disk persistent, outside the document root and general signed-file disk. Keep PHP upload scratch files out of backups and deny cross-origin access and proxy caching for private image routes. All processes writing or cleaning the private disk must share working filesystem locks. Verify this explicitly before introducing multiple hosts. Quota defaults are 300 photos and 250 MiB per account including thumbnails. Configure them through `PROGRESS_PHOTO_MAX_COUNT` and `PROGRESS_PHOTO_MAX_BYTES`.
-- Run `php artisan photos:cleanup --no-interaction` from the maintenance runtime. Before release, schedule and monitor it so deferred purges are retried and abandoned staging is cleaned after its 24-hour eligibility boundary. Preserve its durable task table in backups. Back up committed derivatives consistently with metadata, exclude staging and lock files, and reconcile individual photo deletions as well as account deletions before reopening a restored installation.
+- Run `php artisan photos:cleanup --no-interaction` for an immediate pass. Verify the scheduler and monitor failures so file removal is retried and abandoned staging is cleaned after its 24-hour eligibility boundary. Include the durable task table in database backups. Back up committed derivatives consistently with their metadata and exclude staging and lock files.
 
 ## Backup and deletion-safe recovery
 
 1. Agree on acceptable data loss and recovery time. Use encrypted, access-controlled backups with off-host copies. Capture the MariaDB database, the matching persistent media, the deployed release identifier, and the secrets needed for recovery through separate protected escrow. Take a consistent snapshot of database and media, pausing writes when needed. For InnoDB logical backups, use `mariadb-dump --single-transaction --quick` and avoid concurrent schema changes during the dump. Monitor backup failures and expiry. [MariaDB dump documentation](https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump)
 2. Restore into an isolated environment with outbound mail and pending jobs disabled. Verify the database schema, media references, timestamp behavior, and backup integrity. Keep recovered data inaccessible to the public during reconciliation.
-3. Use the approved, independently protected deletion ledger to replay completed deletions since the restore point, matching stable account instances. Verify that deleted accounts and dependents are absent and other users and shared media survive. Hold reopening when the ledger or reconciliation is incomplete. Invalidate recovered sessions, remembered sign-ins, and reset tokens. Review restored jobs and administrative permissions before enabling services.
+3. Use the [deletion reconciliation procedure](#replaying-account-and-photo-deletions) to replay completed account and photo deletions. Verify that deleted accounts, dependent rows, and their photo files are absent and that other users and shared media survive. Invalidate recovered sessions, remembered sign-ins, and reset tokens. Review restored jobs and administrative permissions before enabling services.
 4. Rehearse the procedure with a synthetic account deleted after the backup. Record the elapsed recovery time and evidence that it stays deleted. Expire backups, point-in-time recovery data, and ledger entries under the approved schedule. The [P5-009 retention proposal](02-feature-specification.md#proposed-retention-and-restoration) is the starting point, including 90 days for audit records and 30 days for backups. Live deletion and backup expiry are separate events.
+
+### Replaying account and photo deletions
+
+1. Protect the authoritative `account_data_deletions` ledger independently of the backup being restored. Preserve committed changes through the recovery cutoff using a separate replica or point-in-time log. Before capturing the manifest, stop account and photo writes and let in-flight transactions finish. Record the UTC cutoff. Export from the current writer or an independently verified replay of the ledger through that cutoff.
+
+   ```sh
+   php artisan privacy:export-deletion-ledger /protected/deletions.enc --no-interaction
+   ```
+
+   Store the encrypted manifest off-host and keep the applicable application encryption key in protected escrow. Export creates a new file. Verify the capture time and provenance. An older restored database alone cannot establish a complete deletion history. Keep the restored installation offline if the authoritative ledger is unavailable or incomplete.
+
+2. With the restored application offline, set `APP_ENV=restore` in its separate runtime configuration and point its database, session store, and dedicated private photo disk at the restored copies. Verify those targets before applying migrations and reconciling. Supply the recorded UTC cutoff and the authenticated manifest.
+
+   ```sh
+   php artisan migrate --force --no-interaction
+   php artisan privacy:reconcile-deletions /protected/deletions.enc --through=2026-12-17T10:00:00Z --apply --no-interaction
+   ```
+
+3. Replay checks account identity before cascading account deletion, removes matching photo metadata, and drains the durable file purge queue. Replaying the same manifest is safe. Require a successful exit, no pending purges, and a check that unrelated accounts and files survived. For storage failures, repair the isolated disk and replay before reopening. Retain the reconciled ledger and protect it in subsequent recovery copies. Production approval still requires a rehearsal with the chosen off-host capture and retention controls.
 
 ## Pre-launch verification
 

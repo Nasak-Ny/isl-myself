@@ -1,11 +1,14 @@
 @use('App\Models\ProgressPhoto')
 @use('App\Support\DateDisplay')
+@use('Illuminate\Support\Facades\Gate')
 
 @php
     $photos = $this->photos;
     $usage = $this->usage;
     $angles = array_map(__(...), ProgressPhoto::angleLabels());
-    $canUpload = auth()->user()->can('create', ProgressPhoto::class);
+    $uploadAccess = Gate::inspect('create', ProgressPhoto::class);
+    $canUpload = $uploadAccess->allowed();
+    $needsVerification = $uploadAccess->code() === 'verification-required';
     $formatMiB = static fn (int $bytes): string => $bytes > 0 && $bytes < 104858 ? '<0.1' : rtrim(rtrim(number_format($bytes / 1048576, 1), '0'), '.');
 @endphp
 
@@ -29,11 +32,20 @@
             <flux:button :href="route('fitness.body-progress.photos.compare')" wire:navigate icon="photo">{{ __('Compare photos') }}</flux:button>
             @if ($canUpload)
                 <flux:modal.trigger name="progress-photo-upload">
-                    <flux:button type="button" variant="primary" icon="arrow-up-tray">{{ __('Upload photo') }}</flux:button>
+                    <flux:button type="button" variant="primary" icon="arrow-up-tray">{{ __('Add photo') }}</flux:button>
                 </flux:modal.trigger>
             @endif
         </div>
     </header>
+
+    @if ($needsVerification)
+        <flux:callout icon="envelope">
+            <flux:callout.text>{{ __('Verify your email before adding progress photos.') }}</flux:callout.text>
+            <x-slot name="actions">
+                <flux:button :href="route('verification.notice')" size="sm">{{ __('Verify your email address') }}</flux:button>
+            </x-slot>
+        </flux:callout>
+    @endif
 
     <flux:card :aria-label="__('Filter photos')" class="grid min-w-0 items-start gap-3 border-zinc-200/80! sm:grid-cols-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] dark:border-white/10!">
         <flux:input type="date" wire:model.live.change="filterStart" :label="__('Start date')" />
@@ -63,7 +75,9 @@
                     <flux:text>{{ __('Try a different date range or clear the filters.') }}</flux:text>
                 @else
                     <flux:heading level="3">{{ __('You have no progress photos yet.') }}</flux:heading>
-                    <flux:text>{{ $canUpload ? __('Upload a photo to get started.') : __('Photo uploads are currently unavailable.') }}</flux:text>
+                    @unless ($needsVerification)
+                        <flux:text>{{ $canUpload ? __('Upload a photo to get started.') : __('Photo uploads are currently unavailable.') }}</flux:text>
+                    @endunless
                 @endif
             </flux:card>
         @else

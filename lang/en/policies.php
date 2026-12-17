@@ -28,6 +28,7 @@ return [
                 'title' => 'Private records and administration',
                 'paragraphs' => [
                     'Personal records are private by default. Administrative permissions let authorized operators manage account status or maintain the shared exercise and food catalogs. These permissions do not give operators general access to your private fitness, nutrition or journal records.',
+                    'Progress photos are optional. The app stores a normalized copy and a thumbnail on private storage, along with the date, angle and notes you supply. It removes embedded image metadata during processing. Only the account owner can view or download the stored images.',
                 ],
             ],
             [
@@ -47,6 +48,7 @@ return [
                 'paragraphs' => [
                     'An active account with verified email and recent password confirmation can download its data as JSON under Settings → Account Data. Deletion also requires your current password and explicit acknowledgement. Any administrative permissions must be revoked before self-service deletion. These options do not require acceptance of a newer policy version.',
                     'Deletion permanently removes your account and owned records from the live database. Limited administrative audit records can remain, and historical backups may contain a copy until they expire. Other accounts and shared catalog records remain. The request channel for people who cannot use self-service and the retention schedule must be approved before public release.',
+                    'The JSON export includes progress photo details. To save an image, download its JPEG individually from Progress Photos. Deleting a photo or account removes live access and queues the private copies for removal, with retries if storage is temporarily unavailable. A restricted ledger keeps the minimum references needed to keep deletions in effect when recovering a backup.',
                 ],
             ],
         ],

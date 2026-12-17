@@ -21,6 +21,7 @@ class ExportAccountData
             'goals' => 'goals', 'target_revisions' => 'fitness_goal_targets', 'phases' => 'fitness_phases',
             'phase_goals' => 'fitness_phase_goal', 'measurements' => 'body_measurements',
             'schedule_windows' => 'goal_schedule_windows', 'period_completions' => 'goal_period_completions',
+            'progress_photos' => 'progress_photos',
         ],
         'workouts' => [
             'exercises' => 'exercises', 'exercise_muscles' => 'exercise_muscles', 'programs' => 'workout_programs',
